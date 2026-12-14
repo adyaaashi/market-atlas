@@ -11,73 +11,81 @@ st.set_page_config(page_title="Market Atlas", page_icon="🧭", layout="wide")
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 :root {
-  --abyss:#061725; --deep:#082235; --ocean:#10384A; --kelp:#789B8A;
-  --seafoam:#A4D5C8; --glass:#B8D0C8; --pearl:#E8F0EB; --ivory:#F3F3ED;
+  --abyss:#0B2028; --deep:#102D35; --ocean:#173F46; --kelp:#6D9186;
+  --seafoam:#A5BDB0; --glass:#C4D4CD; --pearl:#E7EEEA; --ivory:#F1F2EC;
   --lilac:#B9B0D2; --rose:#CDAEBB;
 }
 html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
 .stApp {
-  background:
-    radial-gradient(ellipse at 8% 18%, rgba(77,133,133,.15), transparent 34%),
-    radial-gradient(ellipse at 88% 4%, rgba(94,128,145,.20), transparent 31%),
-    radial-gradient(ellipse at 72% 82%, rgba(91,121,112,.10), transparent 36%),
-    linear-gradient(155deg,#0A293A 0%,#071E30 44%,#051522 100%);
+  background-color:#0B2028;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgba(67,111,105,.17), transparent 38%),
+    radial-gradient(ellipse at 88% 2%, rgba(50,103,112,.15), transparent 34%),
+    radial-gradient(ellipse at 72% 90%, rgba(79,111,99,.09), transparent 38%),
+    linear-gradient(145deg,#102D35 0%,#0D2730 48%,#091B23 100%);
   color:var(--ivory);
 }
-[data-testid="stHeader"] { background:rgba(5,21,34,.76); }
+.stApp::before {
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  opacity:.10;
+  background-image:repeating-linear-gradient(0deg,rgba(225,239,231,.035) 0px,rgba(225,239,231,.035) 1px,transparent 1px,transparent 3px);
+  mix-blend-mode:soft-light;
+}
+[data-testid="stHeader"] { background:rgba(9,27,35,.78); }
 [data-testid="stSidebar"] { display:none; }
 .block-container { max-width:1500px; padding-top:1.5rem; padding-bottom:3rem; }
 h1,h2,h3,.atlas-serif {
-  font-family:'Cormorant Garamond',Georgia,serif !important;
-  letter-spacing:.012em; color:var(--pearl) !important;
+  font-family:'Space Grotesk',sans-serif !important;
+  letter-spacing:-.035em; color:var(--pearl) !important;
+  font-weight:600 !important;
 }
-h1 { font-size:clamp(2.8rem,6vw,5.2rem) !important; line-height:.95 !important; font-weight:500 !important; }
-h2 { font-size:2.2rem !important; font-weight:500 !important; }
-h3 { font-size:1.65rem !important; font-weight:500 !important; }
-p, label, [data-testid="stCaptionContainer"] { color:#B8CBC8; }
+h1 { font-size:clamp(2.65rem,5.5vw,4.7rem) !important; line-height:1.02 !important; }
+h2 { font-size:2rem !important; }
+h3 { font-size:1.45rem !important; letter-spacing:-.025em; }
+p, label, [data-testid="stCaptionContainer"] { color:#B8C9C5; }
 [data-testid="stMetric"] {
-  background:linear-gradient(145deg,rgba(24,66,77,.62),rgba(8,34,51,.68));
-  border:1px solid rgba(164,213,200,.19); padding:14px 18px; border-radius:16px;
-  box-shadow:inset 0 1px 0 rgba(232,240,235,.035);
+  background:rgba(22,57,63,.66);
+  border:1px solid rgba(165,189,176,.17); padding:14px 18px; border-radius:14px;
+  box-shadow:inset 0 1px 0 rgba(231,238,234,.025);
 }
-[data-testid="stMetricLabel"] { color:#A9C5BE !important; letter-spacing:.08em; }
-[data-testid="stMetricValue"] { color:#F3F3ED !important; font-family:'Cormorant Garamond',Georgia,serif; }
-div[data-testid="stSelectbox"] > label, div[data-testid="stTextInput"] > label { color:#DCE8E1; font-weight:600; }
+[data-testid="stMetricLabel"] { color:#A5BDB0 !important; letter-spacing:.075em; }
+[data-testid="stMetricValue"] { color:#F1F2EC !important; font-family:'Space Grotesk',sans-serif; font-weight:600; }
+div[data-testid="stSelectbox"] > label, div[data-testid="stTextInput"] > label { color:#DCE7E1; font-weight:600; }
 div[data-baseweb="select"] > div, div[data-baseweb="input"] > div {
-  background:rgba(14,52,68,.88); border:1px solid rgba(164,213,200,.24);
-  border-radius:12px; color:#F3F3ED;
+  background:rgba(18,53,61,.92); border:1px solid rgba(165,189,176,.23);
+  border-radius:10px; color:#F1F2EC;
 }
 .stButton button, [data-testid="stPopover"] > button, .stLinkButton a {
-  border-radius:999px; border:1px solid rgba(164,213,200,.34);
-  background:linear-gradient(135deg,rgba(27,76,85,.96),rgba(10,43,59,.98));
-  color:#F3F3ED; transition:all .22s ease;
+  border-radius:999px; border:1px solid rgba(165,189,176,.30);
+  background:linear-gradient(135deg,rgba(38,83,81,.96),rgba(17,54,62,.98));
+  color:#F1F2EC; transition:all .2s ease;
 }
 .stButton button:hover, [data-testid="stPopover"] > button:hover, .stLinkButton a:hover {
-  border-color:#A4D5C8; color:#fff; transform:translateY(-1px);
-  box-shadow:0 0 20px rgba(132,195,181,.13);
+  border-color:#A5BDB0; color:#fff; transform:translateY(-1px);
+  box-shadow:0 0 18px rgba(132,177,160,.12);
 }
-[data-testid="stExpander"] {
-  border:1px solid rgba(164,213,200,.17); border-radius:14px;
-  background:linear-gradient(145deg,rgba(18,57,70,.54),rgba(7,29,44,.42));
+[data-testid="stExpander] {
+  border:1px solid rgba(165,189,176,.16); border-radius:12px;
+  background:rgba(17,49,57,.58);
 }
-[data-testid="stExpander"] summary { color:#F3F3ED; }
-hr { border-color:rgba(164,213,200,.19); }
-.atlas-kicker { color:#A4C8BD; text-transform:uppercase; letter-spacing:.19em; font-size:.68rem; font-weight:700; }
-.atlas-subtitle { color:#B8CBC8; font-size:1rem; max-width:680px; line-height:1.65; }
-.atlas-compass { width:74px; height:74px; filter:drop-shadow(0 5px 18px rgba(88,163,151,.20)); }
-.atlas-brandline { border-bottom:1px solid rgba(164,213,200,.22); padding-bottom:1.15rem; margin-bottom:1.6rem; }
+[data-testid="stExpander"] summary { color:#F1F2EC; }
+hr { border-color:rgba(165,189,176,.17); }
+.atlas-kicker { color:#A5BDB0; text-transform:uppercase; letter-spacing:.17em; font-size:.68rem; font-weight:700; }
+.atlas-subtitle { color:#B8C9C5; font-size:1rem; max-width:680px; line-height:1.65; }
+.atlas-compass { width:74px; height:74px; filter:drop-shadow(0 5px 16px rgba(88,151,137,.16)); }
+.atlas-brandline { border-bottom:1px solid rgba(165,189,176,.19); padding-bottom:1.15rem; margin-bottom:1.6rem; }
 .atlas-panel {
-  background:linear-gradient(145deg,rgba(22,66,77,.68),rgba(6,27,42,.70));
-  border:1px solid rgba(164,213,200,.19); border-radius:18px; padding:18px 20px;
-  box-shadow:inset 0 1px 0 rgba(232,240,235,.035);
+  background:rgba(19,53,60,.70);
+  border:1px solid rgba(165,189,176,.17); border-radius:15px; padding:18px 20px;
+  box-shadow:inset 0 1px 0 rgba(231,238,234,.025);
 }
 [data-testid="stPlotlyChart"] {
-  border:1px solid rgba(164,213,200,.18); border-radius:18px; overflow:hidden;
-  box-shadow:0 14px 42px rgba(0,0,0,.12);
+  border:1px solid rgba(165,189,176,.16); border-radius:15px; overflow:hidden;
+  box-shadow:0 12px 36px rgba(0,0,0,.14);
 }
-::selection { background:rgba(164,213,200,.30); color:#fff; }
+::selection { background:rgba(165,189,176,.28); color:#fff; }
 </style>
 """, unsafe_allow_html=True)
 
