@@ -351,18 +351,18 @@ if page == "Market Map":
         )
     ]
 
-    st.caption(
-        f"Showing {len(visible_nodes)} entities and "
-        f"{len(visible_relationships)} recorded relationships and "
-        f"{len(candidate_relationships)} discovered candidates."
-    )
-
     candidate_relationships = [
         candidate for candidate in discovered_candidates
         if float(candidate.get("confidence", 0) or 0) >= 0.70
         and candidate.get("source_id") in visible_ids
         and candidate.get("target_id") in visible_ids
     ] if include_candidates else []
+
+    st.caption(
+        f"Showing {len(visible_nodes)} entities, "
+        f"{len(visible_relationships)} recorded relationships, and "
+        f"{len(candidate_relationships)} discovered candidates."
+    )
 
     fig = go.Figure()
     for relationship in visible_relationships:
