@@ -12,33 +12,72 @@ st.set_page_config(page_title="Market Atlas", page_icon="🧭", layout="wide")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-:root { --abyss:#071D33; --ocean:#103D50; --emerald:#087E78; --glass:#B5C9BD; --ivory:#F4F3EC; --seafoam:#83CFC1; }
+:root {
+  --abyss:#061725; --deep:#082235; --ocean:#10384A; --kelp:#789B8A;
+  --seafoam:#A4D5C8; --glass:#B8D0C8; --pearl:#E8F0EB; --ivory:#F3F3ED;
+  --lilac:#B9B0D2; --rose:#CDAEBB;
+}
 html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
-.stApp { background: radial-gradient(ellipse at 85% 0%, #123B4B 0%, #0A263B 34%, #071D33 75%); color:var(--ivory); }
-[data-testid="stHeader"] { background:rgba(7,29,51,.82); }
+.stApp {
+  background:
+    radial-gradient(ellipse at 8% 18%, rgba(77,133,133,.15), transparent 34%),
+    radial-gradient(ellipse at 88% 4%, rgba(94,128,145,.20), transparent 31%),
+    radial-gradient(ellipse at 72% 82%, rgba(91,121,112,.10), transparent 36%),
+    linear-gradient(155deg,#0A293A 0%,#071E30 44%,#051522 100%);
+  color:var(--ivory);
+}
+[data-testid="stHeader"] { background:rgba(5,21,34,.76); }
 [data-testid="stSidebar"] { display:none; }
 .block-container { max-width:1500px; padding-top:1.5rem; padding-bottom:3rem; }
-h1,h2,h3,.atlas-serif { font-family:'Cormorant Garamond',Georgia,serif !important; letter-spacing:.01em; color:#F4F3EC !important; }
+h1,h2,h3,.atlas-serif {
+  font-family:'Cormorant Garamond',Georgia,serif !important;
+  letter-spacing:.012em; color:var(--pearl) !important;
+}
 h1 { font-size:clamp(2.8rem,6vw,5.2rem) !important; line-height:.95 !important; font-weight:500 !important; }
 h2 { font-size:2.2rem !important; font-weight:500 !important; }
 h3 { font-size:1.65rem !important; font-weight:500 !important; }
-p, label, [data-testid="stCaptionContainer"] { color:#B5C9BD; }
-[data-testid="stMetric"] { background:rgba(16,61,80,.52); border:1px solid rgba(197,166,106,.22); padding:14px 18px; border-radius:16px; }
-[data-testid="stMetricLabel"] { color:#B5C9BD !important; }
-[data-testid="stMetricValue"] { color:#F4F3EC !important; font-family:'Cormorant Garamond',Georgia,serif; }
+p, label, [data-testid="stCaptionContainer"] { color:#B8CBC8; }
+[data-testid="stMetric"] {
+  background:linear-gradient(145deg,rgba(24,66,77,.62),rgba(8,34,51,.68));
+  border:1px solid rgba(164,213,200,.19); padding:14px 18px; border-radius:16px;
+  box-shadow:inset 0 1px 0 rgba(232,240,235,.035);
+}
+[data-testid="stMetricLabel"] { color:#A9C5BE !important; letter-spacing:.08em; }
+[data-testid="stMetricValue"] { color:#F3F3ED !important; font-family:'Cormorant Garamond',Georgia,serif; }
 div[data-testid="stSelectbox"] > label, div[data-testid="stTextInput"] > label { color:#DCE8E1; font-weight:600; }
-div[data-baseweb="select"] > div, div[data-baseweb="input"] > div { background:#103D50; border:1px solid rgba(181,201,189,.3); border-radius:12px; color:#F4F3EC; }
-.stButton button, [data-testid="stPopover"] > button, .stLinkButton a { border-radius:999px; border:1px solid rgba(197,166,106,.55); background:linear-gradient(135deg,#16495A,#0C3448); color:#F4F3EC; transition:all .2s ease; }
-.stButton button:hover, [data-testid="stPopover"] > button:hover, .stLinkButton a:hover { border-color:#83CFC1; color:#fff; transform:translateY(-1px); }
-[data-testid="stExpander"] { border:1px solid rgba(181,201,189,.2); border-radius:14px; background:rgba(16,61,80,.32); }
-[data-testid="stExpander"] summary { color:#F4F3EC; }
-hr { border-color:rgba(197,166,106,.28); }
-.atlas-kicker { color:#B5C9BD; text-transform:uppercase; letter-spacing:.19em; font-size:.68rem; font-weight:700; }
-.atlas-subtitle { color:#B5C9BD; font-size:1rem; max-width:680px; line-height:1.65; }
-.atlas-compass { width:74px; height:74px; filter:drop-shadow(0 5px 15px rgba(0,0,0,.25)); }
-.atlas-brandline { border-bottom:1px solid rgba(197,166,106,.3); padding-bottom:1.15rem; margin-bottom:1.6rem; }
-.atlas-panel { background:linear-gradient(145deg,rgba(16,61,80,.75),rgba(7,29,51,.62)); border:1px solid rgba(197,166,106,.22); border-radius:18px; padding:18px 20px; }
-[data-testid="stPlotlyChart"] { border:1px solid rgba(181,201,189,.16); border-radius:18px; overflow:hidden; }
+div[data-baseweb="select"] > div, div[data-baseweb="input"] > div {
+  background:rgba(14,52,68,.88); border:1px solid rgba(164,213,200,.24);
+  border-radius:12px; color:#F3F3ED;
+}
+.stButton button, [data-testid="stPopover"] > button, .stLinkButton a {
+  border-radius:999px; border:1px solid rgba(164,213,200,.34);
+  background:linear-gradient(135deg,rgba(27,76,85,.96),rgba(10,43,59,.98));
+  color:#F3F3ED; transition:all .22s ease;
+}
+.stButton button:hover, [data-testid="stPopover"] > button:hover, .stLinkButton a:hover {
+  border-color:#A4D5C8; color:#fff; transform:translateY(-1px);
+  box-shadow:0 0 20px rgba(132,195,181,.13);
+}
+[data-testid="stExpander"] {
+  border:1px solid rgba(164,213,200,.17); border-radius:14px;
+  background:linear-gradient(145deg,rgba(18,57,70,.54),rgba(7,29,44,.42));
+}
+[data-testid="stExpander"] summary { color:#F3F3ED; }
+hr { border-color:rgba(164,213,200,.19); }
+.atlas-kicker { color:#A4C8BD; text-transform:uppercase; letter-spacing:.19em; font-size:.68rem; font-weight:700; }
+.atlas-subtitle { color:#B8CBC8; font-size:1rem; max-width:680px; line-height:1.65; }
+.atlas-compass { width:74px; height:74px; filter:drop-shadow(0 5px 18px rgba(88,163,151,.20)); }
+.atlas-brandline { border-bottom:1px solid rgba(164,213,200,.22); padding-bottom:1.15rem; margin-bottom:1.6rem; }
+.atlas-panel {
+  background:linear-gradient(145deg,rgba(22,66,77,.68),rgba(6,27,42,.70));
+  border:1px solid rgba(164,213,200,.19); border-radius:18px; padding:18px 20px;
+  box-shadow:inset 0 1px 0 rgba(232,240,235,.035);
+}
+[data-testid="stPlotlyChart"] {
+  border:1px solid rgba(164,213,200,.18); border-radius:18px; overflow:hidden;
+  box-shadow:0 14px 42px rgba(0,0,0,.12);
+}
+::selection { background:rgba(164,213,200,.30); color:#fff; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -232,7 +271,7 @@ compass_svg = """
   <circle cx="60" cy="60" r="44" fill="none" stroke="#B5C9BD" stroke-width=".65" opacity=".42"/>
   <circle cx="60" cy="60" r="35" fill="none" stroke="#83CFC1" stroke-width=".55" opacity=".5"/>
   <g stroke-linejoin="round" stroke-linecap="round">
-    <path d="M60 17 C64 31 67 44 60 60 C53 44 56 31 60 17Z" fill="#E8D7AE" stroke="#83CFC1" stroke-width="1"/>
+    <path d="M60 17 C64 31 67 44 60 60 C53 44 56 31 60 17Z" fill="#D8E9D9" stroke="#83CFC1" stroke-width="1"/>
     <path d="M60 103 C56 89 53 76 60 60 C67 76 64 89 60 103Z" fill="#087E78" stroke="#83CFC1" stroke-width="1"/>
     <path d="M17 60 C31 56 44 53 60 60 C44 67 31 64 17 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
     <path d="M103 60 C89 64 76 67 60 60 C76 53 89 56 103 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
@@ -241,7 +280,7 @@ compass_svg = """
     <path d="M89 89 L67 67 L60 60 L67 73Z" fill="#83CFC1" opacity=".8"/>
     <path d="M31 89 L53 67 L60 60 L53 73Z" fill="#83CFC1" opacity=".8"/>
   </g>
-  <circle cx="60" cy="60" r="10.5" fill="#087E78" stroke="#E2C88F" stroke-width="1.4"/>
+  <circle cx="60" cy="60" r="10.5" fill="#087E78" stroke="#B9D9C9" stroke-width="1.4"/>
   <circle cx="60" cy="60" r="5.2" fill="#0B2B3D" stroke="#B5C9BD" stroke-width=".7"/>
   <circle cx="60" cy="60" r="2.1" fill="#F4F3EC"/>
   <path d="M60 7 L62 11 L60 14 L58 11Z" fill="#83CFC1"/>
@@ -261,7 +300,7 @@ st.markdown(f"""
   transform:{compass_rotation}; transition:transform .7s cubic-bezier(.2,.8,.2,1) !important;
 }}
 .st-key-atlas_nav_toggle button:hover {{
-  border:0 !important; box-shadow:0 0 22px rgba(197,166,106,.18) !important;
+  border:0 !important; box-shadow:0 0 22px rgba(132,195,181,.13) !important;
   filter:brightness(1.12); transform:{'rotate(58deg) scale(1.035)' if st.session_state.atlas_nav_open else 'rotate(10deg) scale(1.035)'};
 }}
 .atlas-nav-unfold {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
@@ -272,7 +311,7 @@ st.markdown(f"""
 .st-key-atlas_navigation {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
 .st-key-atlas_navigation [role="radiogroup"] {{ gap:.55rem; }}
 .st-key-atlas_navigation label {{
-  border:1px solid rgba(197,166,106,.28); border-radius:999px;
+  border:1px solid rgba(164,213,200,.19); border-radius:999px;
   padding:.45rem .9rem; background:rgba(16,61,80,.48);
 }}
 .st-key-atlas_navigation label:hover {{ border-color:#83CFC1; }}
@@ -331,10 +370,10 @@ if page == "Market Map":
     if view_mode == "Ecosystem overview":
         st.caption("Each node represents a specialized subsector, grouped by its parent sector. Company counts reflect the current curated registry, not the total market.")
         sector_colors = {
-            "Semiconductors": "#70B6C8", "AI and Computing": "#27B89A",
-            "Telecommunications and Networks": "#83CFC1", "Software and Security": "#B7C9D9",
-            "Robotics and Industrial Technology": "#A6B99F", "Energy and Power": "#D6A85F",
-            "Consumer Technology": "#C5A6D5", "Aerospace and Space": "#D99B83",
+            "Semiconductors": "#8ABBC5", "AI and Computing": "#82BDAA",
+            "Telecommunications and Networks": "#A4D5C8", "Software and Security": "#A8C4D0",
+            "Robotics and Industrial Technology": "#A9B8A5", "Energy and Power": "#91B9B0",
+            "Consumer Technology": "#C7B8D5", "Aerospace and Space": "#B3B7D0",
         }
         fig = go.Figure()
         sector_positions = {}
@@ -350,7 +389,7 @@ if page == "Market Map":
                 row["_x"], row["_y"] = x, y
                 fig.add_trace(go.Scatter(
                     x=[sx, x], y=[sy, y], mode="lines",
-                    line={"color": "rgba(181,201,189,.24)", "width": 1.2},
+                    line={"color": "rgba(164,213,200,.25)", "width": 1.2},
                     hoverinfo="skip", showlegend=False,
                 ))
             fig.add_trace(go.Scatter(
@@ -371,7 +410,7 @@ if page == "Market Map":
             text=subsector_labels, textposition="bottom center",
             textfont={"size": 9, "color": "#F4F3EC"},
             customdata=subsector_meta,
-            marker={"size": subsector_sizes, "color": "#D6A85F", "line": {"width": 1, "color": "#F4F3EC"}},
+            marker={"size": subsector_sizes, "color": "#9CCFC0", "line": {"width": 1, "color": "#DDEBE4"}},
             hovertemplate="<b>%{text}</b><br>Sector: %{customdata[1]}<br>Registered companies: %{customdata[2]}<extra>Subsector</extra>",
             showlegend=False,
         ))
@@ -379,7 +418,7 @@ if page == "Market Map":
             template="plotly_dark", height=760, margin={"l": 25, "r": 25, "t": 35, "b": 25},
             xaxis={"visible": False}, yaxis={"visible": False},
             plot_bgcolor="#071D33", paper_bgcolor="#071D33",
-            hoverlabel={"bgcolor": "#103D50", "font": {"color": "#F4F3EC"}},
+            hoverlabel={"bgcolor": "#123B4A", "font": {"color": "#F4F3EC"}},
         )
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": True})
         st.subheader("Browse subsectors")
