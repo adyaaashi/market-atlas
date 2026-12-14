@@ -223,6 +223,7 @@ st.markdown(f"""
   from {{opacity:0; transform:translateY(-8px) scale(.96);}}
   to {{opacity:1; transform:translateY(0) scale(1);}}
 }}
+.st-key-atlas_navigation {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
 .st-key-atlas_navigation [role="radiogroup"] {{ gap:.55rem; }}
 .st-key-atlas_navigation label {{
   border:1px solid rgba(197,166,106,.28); border-radius:999px;
@@ -246,7 +247,6 @@ with title_col:
     """, unsafe_allow_html=True)
 
 if st.session_state.atlas_nav_open:
-    st.markdown('<div class="atlas-nav-unfold">', unsafe_allow_html=True)
     st.radio(
         "Navigate the atlas",
         ["Market Map", "Entity Directory", "News Monitor", "About"],
@@ -254,7 +254,6 @@ if st.session_state.atlas_nav_open:
         key="atlas_navigation",
         label_visibility="collapsed",
     )
-    st.markdown('</div>', unsafe_allow_html=True)
 
 page = st.session_state.atlas_navigation
 
