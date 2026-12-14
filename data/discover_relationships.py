@@ -120,7 +120,7 @@ def discover_from_records(entities, articles):
     entity_lookup = {entity["entity_id"]: entity for entity in entities}
     candidates = []
     for article in articles:
-        text = " ".join([article.get("title", ""), article.get("summary", "")]).strip()
+        # A headline and RSS summary are separate evidence regions; do not let a company mentioned only in the summary become paired with a headline relationship.\n        text = ". ".join(part.strip() for part in [article.get("title", ""), article.get("summary", "")] if part and part.strip())
         sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
         article_key = article.get("article_id") or article.get("url", "")
         for sentence in sentences:
