@@ -1,14 +1,18 @@
-"""Conservative relationship-candidate discovery from article metadata.
+"""Evidence-led relationship candidate discovery for Market Atlas.
 
-Only explicit relationship language creates a candidate. A sentence that merely
-mentions two companies is retained as context in Source Intelligence, not drawn
-as a relationship edge. When several companies occur in one sentence, the pair
-closest to the relationship trigger is selected rather than connecting every pair.
+This module deliberately favors precision over recall: a co-mention is never
+enough. Candidates require an explicit relationship phrase in the same
+sentence as two known companies. Every result retains its source excerpt and
+claim status for human review. Scores are triage signals, not probabilities.
 """
 import csv
 import hashlib
+import json
 import re
+from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -20,40 +24,74 @@ FIELDS = [
     "candidate_id", "source_id", "target_id", "source_name", "target_name",
     "relationship_type", "confidence", "review_status", "article_title",
     "article_url", "published", "source_name_publication", "matched_entities",
-    "discovery_reason",
+    "discovery_reason", "claim_status", "relationship_scope", "direction",
+    "evidence_excerpt", "evidence_count", "independent_source_count",
+    "source_domain", "score_components", "evidence_items",
 ]
 
+# Additional aliases are intentionally conservative. Add aliases only when
+# they unambiguously identify the entity.
 ALIASES = {
     "C004": ["AWS", "Amazon Web Services"],
-    "C006": ["Taiwan Semiconductor Manufacturing Company"],
+    "C006": ["Taiwan Semiconductor Manufacturing Company", "Taiwan Semiconductor"],
     "C010": ["ChatGPT maker OpenAI"],
-    "C013": ["Samsung"],
+    "C013": ["Samsung Electronics"],
     "C019": ["Oracle Cloud"],
     "C022": ["Huawei Technologies"],
     "C034": ["Apple Inc."],
 }
 
+# Patterns describe explicit claims, not general topic words. The first group
+# captures a useful actor phrase where possible; role direction is still
+# marked "uncertain" unless the wording gives a defensible order.
 RELATION_PATTERNS = [
-    ("acquisition", re.compile(r"\b(acquir(?:e|es|ed|ing)|acquisition|bought|buyout|merger|merg(?:e|ed|er))\b", re.I), 0.91),
-    ("strategic_partnership", re.compile(r"\b(partner(?:s|ed|ing|ship)?|collaborat(?:e|es|ed|ion)|joint venture|strategic alliance|agreement with)\b", re.I), 0.86),
-    ("investment", re.compile(r"\b(invest(?:s|ed|ment|ing)|funding round|stake in|backs|backed)\b", re.I), 0.84),
-    ("manufacturing_or_supply", re.compile(r"\b(suppl(?:y|ies|ied|ier)|manufactur(?:e|es|ed|ing) for|fabricat(?:e|es|ed) for|wafer production|component supplier)\b", re.I), 0.82),
-    ("compute_or_cloud", re.compile(r"\b(compute capacity|cloud capacity|cloud provider|host(?:s|ed|ing) on|powered by|runs on|cloud infrastructure)\b", re.I), 0.80),
-    ("customer_or_deployment", re.compile(r"\b(customer of|adopt(?:s|ed|ing)|deploy(?:s|ed|ing)|uses [^.;]{0,70} platform|selected [^.;]{0,70} as)\b", re.I), 0.76),
-    ("technology_integration", re.compile(r"\b(integrat(?:e|es|ed|ion)|interoperab(?:le|ility)|built with|works with)\b", re.I), 0.73),
+    ("acquisition", re.compile(r"\\b(acquir(?:e|es|ed|ing)|acquisition of|bought|buyout of|merg(?:e|es|ed|er|ing) with)\\b", re.I), 1.00),
+    ("strategic_partnership", re.compile(r"\\b(partner(?:s|ed|ing|ship)? with|strategic alliance with|joint venture with|collaborat(?:e|es|ed|ing) with|agreement with)\\b", re.I), 0.96),
+    ("investment", re.compile(r"\\b(invest(?:s|ed|ing) in|investment in|funding round in|takes? a stake in|backs?|backed)\\b", re.I), 0.94),
+    ("manufacturing_or_supply", re.compile(r"\\b(suppl(?:y|ies|ied) .{0,45} to|supplier to|manufactur(?:e|es|ed|ing) for|fabricat(?:e|es|ed) for|produces? .{0,45} for)\\b", re.I), 0.91),
+    ("compute_or_cloud", re.compile(r"\\b(host(?:s|ed|ing) .{0,45} on|runs? on|powered by|provid(?:e|es|ed) .{0,45} compute to|cloud provider for)\\b", re.I), 0.89),
+    ("customer_or_deployment", re.compile(r"\\b(customer of|becomes? a customer of|selected .{0,45} as|deploy(?:s|ed|ing) .{0,45} from|adopt(?:s|ed|ing) .{0,45} from)\\b", re.I), 0.87),
+    ("technology_integration", re.compile(r"\\b(integrat(?:e|es|ed|ing) with|built with|works? with|incorporat(?:e|es|ed|ing) .{0,45} into)\\b", re.I), 0.82),
+    ("research_collaboration", re.compile(r"\\b(research collaboration with|jointly develop(?:s|ed|ing) with|co-develop(?:s|ed|ing))\\b", re.I), 0.90),
 ]
+
+NEGATION_RE = re.compile(
+    r"\\b(den(?:y|ies|ied)|disput(?:e|es|ed)|not|never|no longer|did not|has not|"
+    r"hasn't|isn't|wasn't|without|reject(?:s|ed))\\b", re.I
+)
+UNCERTAINTY_RE = re.compile(
+    r"\\b(report(?:edly|s?)|rumou?red|rumou?rs?|alleg(?:e|es|ed|edly)|"
+    r"may|might|could|would|plans? to|planned to|propos(?:e|es|ed)|"
+    r"consider(?:s|ed|ing)|explor(?:e|es|ed|ing)|talks? to|in talks? with|"
+    r"subject to|if approved|potential(?:ly)?)\\b", re.I
+)
+FUTURE_RE = re.compile(r"\\b(plans? to|will |set to |intends? to|announced plans? to)\\b", re.I)
+
+# Publisher classes are deliberately broad and transparent. Company-owned
+# announcements are useful primary evidence but do not count as independent
+# journalism when repeated by syndicated outlets.
+HIGH_CREDIBILITY_DOMAINS = {
+    "reuters.com", "apnews.com", "bloomberg.com", "ft.com",
+    "wsj.com", "cnbc.com", "theverge.com", "techcrunch.com",
+    "nytimes.com", "bbc.com", "theinformation.com",
+}
+PRIMARY_SOURCE_DOMAINS = {
+    "openai.com", "microsoft.com", "about.google", "blog.google",
+    "amazon.com", "aboutamazon.com", "nvidia.com", "amd.com",
+    "apple.com", "oracle.com", "samsung.com", "tsmc.com",
+}
 
 
 def read_csv(path):
     if not path.exists():
         return []
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        return list(csv.DictReader(handle))
+        return list(csv.DictReader(handle, skipinitialspace=True))
 
 
 def write_csv(path, rows):
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS)
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -63,103 +101,273 @@ def compile_entity_patterns(entities):
     for entity in entities:
         entity_id = entity.get("entity_id", "")
         name = entity.get("name", "")
-        if not entity_id or not name:
+        if not entity_id or not name or entity.get("entity_type", "").casefold() != "company":
             continue
-        for alias in sorted(set([name] + ALIASES.get(entity_id, [])), key=len, reverse=True):
+        aliases = sorted(set([name] + ALIASES.get(entity_id, [])), key=len, reverse=True)
+        for alias in aliases:
             patterns.append((
                 entity_id, name,
                 re.compile(r"(?<![A-Za-z0-9])" + re.escape(alias) + r"(?![A-Za-z0-9])", re.I),
+                len(alias),
             ))
-    return patterns
+    return sorted(patterns, key=lambda item: item[3], reverse=True)
 
 
 def detect_mentions(text, patterns):
-    found = {}
-    for entity_id, name, pattern in patterns:
-        match = pattern.search(text or "")
-        if match:
-            found[entity_id] = {"name": name, "start": match.start(), "end": match.end()}
-    return found
+    """Return all non-overlapping company mentions, preferring longest aliases."""
+    matches = []
+    for entity_id, name, pattern, _ in patterns:
+        for match in pattern.finditer(text or ""):
+            matches.append({
+                "entity_id": entity_id, "name": name,
+                "start": match.start(), "end": match.end(),
+                "surface": match.group(0),
+            })
+    matches.sort(key=lambda item: (item["start"], -(item["end"] - item["start"])))
+    accepted = []
+    for mention in matches:
+        if any(mention["start"] < old["end"] and mention["end"] > old["start"] for old in accepted):
+            continue
+        accepted.append(mention)
+    # Repeated mentions of one company do not create extra endpoints.
+    return accepted
 
 
 def find_explicit_relationship(text):
     matches = []
-    for relation_type, pattern, confidence in RELATION_PATTERNS:
-        match = pattern.search(text)
-        if match:
-            matches.append((match.start(), match.end(), relation_type, confidence, match.group(0)))
+    for relation_type, pattern, strength in RELATION_PATTERNS:
+        for match in pattern.finditer(text or ""):
+            matches.append({
+                "start": match.start(), "end": match.end(),
+                "type": relation_type, "strength": strength,
+                "trigger": match.group(0),
+            })
     if not matches:
         return None
-    # The earliest explicit relationship trigger is the most reproducible signal.
-    start, end, relation_type, confidence, trigger = min(matches, key=lambda item: item[0])
-    return {"start": start, "end": end, "type": relation_type, "confidence": confidence, "trigger": trigger}
+    return min(matches, key=lambda item: (item["start"], -(item["end"] - item["start"])))
 
 
 def select_pair(mentions, trigger):
-    """Choose the pair whose mention span is closest to the explicit trigger."""
-    ordered = sorted(mentions.items(), key=lambda item: item[1]["start"])
+    """Choose the closest pair around the trigger; never create all-to-all edges."""
     best = None
-    for index, (first_id, first) in enumerate(ordered):
-        for second_id, second in ordered[index + 1:]:
-            left, right = sorted([first_id, second_id])
-            gap_start, gap_end = first["end"], second["start"]
-            if trigger["end"] < gap_start:
-                distance = gap_start - trigger["end"]
-            elif trigger["start"] > gap_end:
-                distance = trigger["start"] - gap_end
+    for i, first in enumerate(mentions):
+        for second in mentions[i + 1:]:
+            # Prefer one mention on each side of the relationship phrase.
+            if first["end"] <= trigger["start"] and second["start"] >= trigger["end"]:
+                side_penalty = 0
+                distance = (trigger["start"] - first["end"]) + (second["start"] - trigger["end"])
+                direction = "left_to_right"
             else:
-                distance = 0
-            candidate = (distance, first["start"], left, right, first, second)
+                side_penalty = 1
+                distance = min(
+                    abs(first["end"] - trigger["start"]),
+                    abs(second["end"] - trigger["start"]),
+                ) + abs(second["start"] - first["end"]) * 0.25
+                direction = "uncertain"
+            candidate = (side_penalty, distance, first["start"], second["start"], first, second, direction)
             if best is None or candidate[:4] < best[:4]:
                 best = candidate
     return best
 
 
+def classify_claim(sentence, trigger):
+    before = sentence[max(0, trigger["start"] - 55):trigger["start"]]
+    after = sentence[trigger["end"]:trigger["end"] + 55]
+    if NEGATION_RE.search(before) or re.match(r"\\s*(?:not|never|no longer)\\b", after, re.I):
+        return "negated"
+    if UNCERTAINTY_RE.search(sentence):
+        return "uncertain"
+    if FUTURE_RE.search(sentence):
+        return "planned"
+    return "asserted"
+
+
+def source_domain(url):
+    try:
+        host = (urlparse(url or "").hostname or "").lower()
+        return host[4:] if host.startswith("www.") else host
+    except ValueError:
+        return ""
+
+
+def source_quality(domain):
+    if any(domain == item or domain.endswith("." + item) for item in HIGH_CREDIBILITY_DOMAINS):
+        return 1.0, "independent_publisher"
+    if any(domain == item or domain.endswith("." + item) for item in PRIMARY_SOURCE_DOMAINS):
+        return 0.82, "primary_source"
+    return 0.65, "other_source"
+
+
+def recency_score(published):
+    if not published:
+        return 0.45
+    parsed = None
+    for fmt in (None, "%Y-%m-%d", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            parsed = datetime.fromisoformat(published.replace("Z", "+00:00")) if fmt is None else datetime.strptime(published[:len(fmt)], fmt)
+            break
+        except (ValueError, TypeError):
+            continue
+    if parsed is None:
+        try:
+            from email.utils import parsedate_to_datetime
+            parsed = parsedate_to_datetime(published)
+        except (TypeError, ValueError, OverflowError):
+            return 0.45
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    age_days = max(0, (datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).days)
+    return max(0.2, 1.0 - min(age_days, 1460) / 1825)
+
+
+def score_candidate(language_strength, role_clarity, context_quality, source_score, corroboration, recency):
+    """Weighted review-priority score from 0-100; explicitly not a probability."""
+    parts = {
+        "language": round(language_strength * 30, 1),
+        "role_clarity": round(role_clarity * 20, 1),
+        "context": round(context_quality * 20, 1),
+        "source": round(source_score * 15, 1),
+        "corroboration": round(corroboration * 10, 1),
+        "recency": round(recency * 5, 1),
+    }
+    return round(sum(parts.values()), 1), parts
+
+
 def discover_from_records(entities, articles):
     patterns = compile_entity_patterns(entities)
     entity_lookup = {entity["entity_id"]: entity for entity in entities}
-    candidates = []
+    raw = []
+
     for article in articles:
-        # A headline and RSS summary are separate evidence regions; do not let a company mentioned only in the summary become paired with a headline relationship.
-        text = ". ".join(part.strip().rstrip(".!?") for part in [article.get("title", ""), article.get("summary", "")] if part and part.strip())
-        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
+        # Keep headline and summary as separate evidence regions. This prevents
+        # an unrelated company in the RSS summary being paired with the headline.
+        regions = [
+            ("headline", (article.get("title") or "").strip()),
+            ("summary", (article.get("summary") or "").strip()),
+        ]
         article_key = article.get("article_id") or article.get("url", "")
-        for sentence in sentences:
-            mentions = detect_mentions(sentence, patterns)
-            if len(mentions) < 2:
+        for region_name, region_text in regions:
+            if not region_text:
                 continue
-            trigger = find_explicit_relationship(sentence)
-            if trigger is None:
-                continue
-            selected = select_pair(mentions, trigger)
-            if selected is None:
-                continue
-            _, _, left_id, right_id, _, _ = selected
-            left, right = entity_lookup[left_id], entity_lookup[right_id]
-            candidate_id = hashlib.sha256(
-                (article_key + "|" + left_id + "|" + right_id + "|" + trigger["type"]).encode("utf-8")
-            ).hexdigest()[:14].upper()
-            candidates.append({
-                "candidate_id": "D" + candidate_id,
-                "source_id": left_id,
-                "target_id": right_id,
-                "source_name": left.get("name", ""),
-                "target_name": right.get("name", ""),
-                "relationship_type": trigger["type"],
-                "confidence": f"{trigger['confidence']:.2f}",
-                "review_status": "Needs review",
-                "article_title": article.get("title", ""),
-                "article_url": article.get("url", ""),
-                "published": article.get("published", ""),
-                "source_name_publication": article.get("source_name", ""),
-                "matched_entities": left.get("name", "") + "; " + right.get("name", ""),
-                "discovery_reason": (
-                    f"Explicit '{trigger['trigger']}' language; selected the company pair "
-                    "closest to that phrase. Requires human source review."
-                ),
-            })
-    unique = {candidate["candidate_id"]: candidate for candidate in candidates}
-    return sorted(unique.values(), key=lambda item: (float(item["confidence"]), item["published"]), reverse=True)
+            sentences = [part.strip() for part in re.split(r"(?<=[.!?])\\s+", region_text) if part.strip()]
+            for sentence in sentences:
+                mentions = detect_mentions(sentence, patterns)
+                distinct = {m["entity_id"] for m in mentions}
+                if len(distinct) < 2:
+                    continue
+                trigger = find_explicit_relationship(sentence)
+                if trigger is None:
+                    continue
+                claim_status = classify_claim(sentence, trigger)
+                if claim_status == "negated":
+                    continue
+                selected = select_pair(mentions, trigger)
+                if selected is None:
+                    continue
+                _, _, _, _, first, second, direction = selected
+                if first["entity_id"] == second["entity_id"]:
+                    continue
+                left_id, right_id = first["entity_id"], second["entity_id"]
+                left, right = entity_lookup[left_id], entity_lookup[right_id]
+                domain = source_domain(article.get("url", ""))
+                source_score, source_kind = source_quality(domain)
+                # Role clarity is lower when the sentence does not place one
+                # entity on each side of the relationship trigger.
+                role_clarity = 1.0 if direction == "left_to_right" else 0.55
+                context_quality = 1.0 if region_name == "headline" else 0.82
+                score, components = score_candidate(
+                    trigger["strength"], role_clarity, context_quality,
+                    source_score, 0.0, recency_score(article.get("published", "")),
+                )
+                raw.append({
+                    "source_id": left_id, "target_id": right_id,
+                    "source_name": left.get("name", ""), "target_name": right.get("name", ""),
+                    "relationship_type": trigger["type"], "score": score,
+                    "components": components, "claim_status": claim_status,
+                    "direction": direction, "domain": domain, "source_kind": source_kind,
+                    "article": article, "excerpt": sentence[:900],
+                    "trigger": trigger["trigger"], "region": region_name,
+                })
+
+    # Aggregate evidence by directed relationship. One article can contribute
+    # only once, and repeated URLs/domains do not inflate corroboration.
+    groups = defaultdict(list)
+    for item in raw:
+        key = (item["source_id"], item["target_id"], item["relationship_type"])
+        groups[key].append(item)
+
+    results = []
+    for key, items in groups.items():
+        items.sort(key=lambda x: (x["score"], x["article"].get("published", "")), reverse=True)
+        unique_urls = {}
+        for item in items:
+            url = item["article"].get("url", "")
+            if url:
+                unique_urls.setdefault(url, item)
+        evidence_items = list(unique_urls.values())
+        independent_domains = {
+            item["domain"] for item in evidence_items
+            if item["source_kind"] == "independent_publisher" and item["domain"]
+        }
+        primary = items[0]
+        corroboration = min(1.0, max(0, len(independent_domains) - 1) / 2)
+        score, components = score_candidate(
+            primary["components"]["language"] / 30,
+            primary["components"]["role_clarity"] / 20,
+            primary["components"]["context"] / 20,
+            primary["components"]["source"] / 15,
+            corroboration,
+            primary["components"]["recency"] / 5,
+        )
+        if primary["claim_status"] == "uncertain":
+            score = round(score * 0.72, 1)
+        elif primary["claim_status"] == "planned":
+            score = round(score * 0.82, 1)
+        if len(independent_domains) >= 2:
+            review_status = "Needs review - corroborated"
+        elif primary["claim_status"] == "uncertain":
+            review_status = "Needs review - uncertain claim"
+        elif primary["claim_status"] == "planned":
+            review_status = "Needs review - planned relationship"
+        else:
+            review_status = "Needs review"
+        article = primary["article"]
+        candidate_id = "D" + hashlib.sha256(
+            "|".join(key).encode("utf-8")
+        ).hexdigest()[:14].upper()
+        evidence_payload = [{
+            "title": item["article"].get("title", ""),
+            "url": item["article"].get("url", ""),
+            "published": item["article"].get("published", ""),
+            "publisher": item["article"].get("source_name", ""),
+            "excerpt": item["excerpt"],
+            "domain": item["domain"],
+        } for item in evidence_items]
+        results.append({
+            "candidate_id": candidate_id,
+            "source_id": primary["source_id"], "target_id": primary["target_id"],
+            "source_name": primary["source_name"], "target_name": primary["target_name"],
+            "relationship_type": primary["relationship_type"],
+            "confidence": f"{score:.1f}", "review_status": review_status,
+            "article_title": article.get("title", ""), "article_url": article.get("url", ""),
+            "published": article.get("published", ""),
+            "source_name_publication": article.get("source_name", ""),
+            "matched_entities": primary["source_name"] + "; " + primary["target_name"],
+            "discovery_reason": (
+                f"Detected explicit '{primary['trigger']}' language in the {primary['region']}; "
+                f"aggregated {len(evidence_items)} distinct article(s) from "
+                f"{len(independent_domains)} independent publisher domain(s). "
+                "Score is a review-priority signal, not a verified probability."
+            ),
+            "claim_status": primary["claim_status"], "relationship_scope": "direct",
+            "direction": primary["direction"], "evidence_excerpt": primary["excerpt"],
+            "evidence_count": str(len(evidence_items)),
+            "independent_source_count": str(len(independent_domains)),
+            "source_domain": primary["domain"],
+            "score_components": json.dumps(components, sort_keys=True),
+            "evidence_items": json.dumps(evidence_payload, ensure_ascii=False),
+        })
+    return sorted(results, key=lambda item: (float(item["confidence"]), item["published"]), reverse=True)
 
 
 def discover_relationships():
