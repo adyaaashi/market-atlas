@@ -225,6 +225,14 @@ def collect_news():
     updated_states = list(state_lookup.values())
     save_source_state(updated_states)
 
+    # Rebuild relationship candidates whenever new article data is collected.
+    try:
+        from discover_relationships import discover_relationships
+        discovered = discover_relationships()
+        print(f"Relationship candidates discovered: {len(discovered)}")
+    except Exception as error:
+        print(f"Relationship discovery error: {error}")
+
     print("\n--------------------------------")
     print(f"New articles collected: {len(new_articles)}")
     print(f"Total articles stored: {len(all_articles)}")
