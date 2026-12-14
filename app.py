@@ -366,7 +366,7 @@ if page == "Market Map":
         st.stop()
 
     sector_names = sorted({row["sector"] for row in taxonomy})
-    view_mode = st.radio("Explore level", ["Ecosystem overview", "Subsector detail"], horizontal=True, key="map_explore_level")
+    view_mode = st.radio("Explore level", ["Ecosystem overview", "Company connections", "Subsector detail"], horizontal=True, key="map_explore_level")
     if view_mode == "Ecosystem overview":
         st.caption("Each node represents a specialized subsector, grouped by its parent sector. Company counts reflect the current curated registry, not the total market.")
         sector_colors = {
@@ -438,6 +438,106 @@ if page == "Market Map":
                         st.write(", ".join(company_names))
                     else:
                         st.caption("Coverage area established; company registry still needs to be populated.")
+    elif view_mode == "Company connections":
+        company_nodes = [node for node in nodes if node.get("entity_type") == "Company"]
+        company_lookup = {node["entity_id"]: node for node in company_nodes}
+        confirmed_connections = [
+            relationship for relationship in documented_relationships
+            if relationship.get("source_id") in company_lookup
+            and relationship.get("target_id") in company_lookup
+            and relationship.get("source_id") != relationship.get("target_id")
+        ]
+
+        st.caption("A network of company-to-company relationships with recorded evidence. Only relationships marked Documented or Verified appear as solid connections; illustrative taxonomy links are intentionally excluded.")
+        if not confirmed_connections:
+            st.info("No documented company-to-company relationships are available yet.")
+        else:
+            network_positions = force_layout(company_nodes, confirmed_connections)
+            network = go.Figure()
+            edge_x, edge_y = [], []
+            for relationship in confirmed_connections:
+                x0, y0 = network_positions[relationship["source_id"]]
+                x1, y1 = network_positions[relationship["target_id"]]
+                edge_x.extend([x0, x1, None])
+                edge_y.extend([y0, y1, None])
+            network.add_trace(go.Scatter(
+                x=edge_x, y=edge_y, mode="lines",
+                line={"width": 2.2, "color": "rgba(164,213,200,.72)"},
+                hoverinfo="skip", showlegend=False,
+            ))
+            connected_ids = {
+                entity_id
+                for relationship in confirmed_connections
+                for entity_id in (relationship["source_id"], relationship["target_id"])
+            }
+            visible_ids = sorted(connected_ids, key=lambda item: company_lookup[item]["name"])
+            network.add_trace(go.Scatter(
+                x=[network_positions[item][0] for item in visible_ids],
+                y=[network_positions[item][1] for item in visible_ids],
+                mode="markers+text",
+                text=[company_lookup[item]["name"] for item in visible_ids],
+                textposition="top center",
+                textfont={"size": 12, "color": "#F4F3EC"},
+                customdata=[company_lookup[item].get("description", "") for item in visible_ids],
+                marker={"size": 25, "color": "#A4D5C8", "line": {"width": 1.5, "color": "#E8F0EB"}},
+                hovertemplate="<b>%{text}</b><br>%{customdata}<extra>Company</extra>",
+                showlegend=False,
+            ))
+            network.update_layout(
+                template="plotly_dark", height=620,
+                margin={"l": 25, "r": 25, "t": 35, "b": 25},
+                xaxis={"visible": False}, yaxis={"visible": False},
+                plot_bgcolor="#071D33", paper_bgcolor="#071D33",
+                hoverlabel={"bgcolor": "#123B4A", "font": {"color": "#F4F3EC"}},
+            )
+            st.plotly_chart(network, width="stretch", config={"displayModeBar": True})
+
+            st.subheader("Explore a connection")
+            st.caption("Select a company pair to read the relationship explanation and open its supporting source.")
+            connection_options = {}
+            for relationship in confirmed_connections:
+                source_name = company_lookup[relationship["source_id"]]["name"]
+                target_name = company_lookup[relationship["target_id"]]["name"]
+                label = f"{source_name} ↔ {target_name} · {relationship.get('relationship_type', 'Relationship')}"
+                connection_options[label] = relationship
+            selected_label = st.selectbox(
+                "Company relationship", list(connection_options),
+                key="market_map_selected_connection",
+            )
+            selected_connection = connection_options[selected_label]
+            st.markdown(f"### {selected_label}")
+            st.write(selected_connection.get("description", "No explanation has been recorded."))
+            st.caption(f"Evidence status: {selected_connection.get('evidence_status', 'Unspecified')}")
+            linked_evidence = evidence_by_relationship.get(selected_connection["relationship_id"], [])
+            if linked_evidence:
+                for evidence in linked_evidence:
+                    st.write(evidence.get("evidence_summary", ""))
+                    if evidence.get("source_url", "").startswith(("https://", "http://")):
+                        st.markdown(f"[{evidence.get('source_title', 'Open source')}]({evidence['source_url']})")
+                    st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')}")
+            else:
+                st.caption("No linked source record is available for this relationship.")
+
+            st.divider()
+            st.subheader("Unverified discovery leads")
+            st.caption("Automatically surfaced research leads are kept separate from documented connections.")
+            candidate_company_pairs = [
+                candidate for candidate in discovered_candidates
+                if candidate.get("source_id") in company_lookup
+                and candidate.get("target_id") in company_lookup
+                and candidate.get("review_status") != "Rejected"
+            ]
+            if candidate_company_pairs:
+                for candidate in candidate_company_pairs[:12]:
+                    source_name = candidate.get("source_name") or company_lookup[candidate["source_id"]]["name"]
+                    target_name = candidate.get("target_name") or company_lookup[candidate["target_id"]]["name"]
+                    with st.expander(f"{source_name} ↔ {target_name} · {candidate.get('relationship_type', 'Potential relationship')}"):
+                        st.write(candidate.get("discovery_reason", ""))
+                        st.caption("Unverified lead — review the source before treating this as a business relationship.")
+                        if candidate.get("article_url", "").startswith(("https://", "http://")):
+                            st.markdown(f"[Read source article]({candidate['article_url']})")
+            else:
+                st.caption("No company-to-company discovery leads are waiting for review.")
     else:
         chosen_subsector = st.selectbox(
             "Choose a subsector", [row["subsector"] for row in taxonomy],
