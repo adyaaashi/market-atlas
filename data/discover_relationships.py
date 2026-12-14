@@ -61,7 +61,7 @@ NEGATION_RE = re.compile(
 )
 UNCERTAINTY_RE = re.compile(
     r"\b(report(?:edly|s?)|rumou?red|rumou?rs?|alleg(?:e|es|ed|edly)|"
-    r"may|might|could|would|plans? to|planned to|propos(?:e|es|ed)|"
+    r"may|might|could|would|planned to|propos(?:e|es|ed)|"
     r"consider(?:s|ed|ing)|explor(?:e|es|ed|ing)|talks? to|in talks? with|"
     r"subject to|if approved|potential(?:ly)?)\b", re.I
 )
