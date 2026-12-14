@@ -197,7 +197,7 @@ st.markdown("""
 .st-key-atlas_nav_toggle button::before {
   content:"";
   position:absolute; z-index:1; pointer-events:none;
-  left:69%; top:31%; width:62px; height:52px;
+  left:69%; top:47%; width:62px; height:52px;
   border-radius:50%;
   background:radial-gradient(ellipse at 38% 32%, rgba(146,245,220,.95), rgba(31,157,151,.92) 48%, rgba(4,65,75,.96) 100%);
   border:1px solid rgba(229,255,241,.78);
@@ -207,7 +207,7 @@ st.markdown("""
 .st-key-atlas_nav_toggle button::after {
   content:"";
   position:absolute; z-index:2; pointer-events:none;
-  left:70%; top:28%; width:58px; height:58px;
+  left:70%; top:45%; width:58px; height:58px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='43' fill='none' stroke='%23e9fff1' stroke-width='1.5' opacity='.72'/%3E%3Cpath d='M50 7 L58 43 L50 50 L42 43 Z' fill='%23f5fff3' stroke='%23d6f5e5' stroke-width='1'/%3E%3Cpath d='M50 93 L58 57 L50 50 L42 57 Z' fill='%2350cbb2' stroke='%23d6f5e5' stroke-width='1'/%3E%3Cpath d='M7 50 L43 42 L50 50 L43 58 Z' fill='%23d7f8e9'/%3E%3Cpath d='M93 50 L57 42 L50 50 L57 58 Z' fill='%230f7d7a'/%3E%3Cpath d='M50 18 L53 47 L50 50 L47 47 Z' fill='%23ffffff' opacity='.8'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23073b43' stroke='%23f4fff1' stroke-width='2'/%3E%3C/svg%3E");
   background-size:contain; background-repeat:no-repeat; background-position:center;
   filter:drop-shadow(0 2px 5px rgba(0,0,0,.55));
@@ -243,6 +243,7 @@ brand_col, title_col = st.columns([1.45, 7.55], vertical_alignment="center")
 with brand_col:
     if st.button(" ", key="atlas_nav_toggle", help="Open the atlas navigation"):
         st.session_state.atlas_nav_open = not st.session_state.atlas_nav_open
+    st.caption("Queen conch: H. Zell · Wikimedia Commons · CC BY-SA 3.0")
 with title_col:
     st.markdown("""
     <div class="atlas-brandline">
