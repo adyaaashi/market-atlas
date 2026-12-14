@@ -263,13 +263,18 @@ def discover_from_records(entities, articles):
                 _, _, _, _, first, second, direction = selected
                 if first["entity_id"] == second["entity_id"]:
                     continue
-                left_id, right_id = first["entity_id"], second["entity_id"]
+                # The current rules identify a pair but do not reliably parse
+                # grammatical subject/object roles. Canonicalize the pair so
+                # differently ordered headlines aggregate instead of creating
+                # duplicate reverse-direction edges.
+                left_id, right_id = sorted([first["entity_id"], second["entity_id"]])
                 left, right = entity_lookup[left_id], entity_lookup[right_id]
+                direction = "undetermined"
                 domain = source_domain(article.get("url", ""))
                 source_score, source_kind = source_quality(domain)
                 # Role clarity is lower when the sentence does not place one
                 # entity on each side of the relationship trigger.
-                role_clarity = 1.0 if direction == "left_to_right" else 0.55
+                role_clarity = 0.55  # Pair detected; semantic actor/recipient not yet parsed.
                 context_quality = 1.0 if region_name == "headline" else 0.82
                 score, components = score_candidate(
                     trigger["strength"], role_clarity, context_quality,
