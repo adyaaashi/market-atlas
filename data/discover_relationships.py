@@ -23,7 +23,6 @@ FIELDS = [
 
 # Aliases help the matcher recognize common names used in reporting.
 ALIASES = {
-    "C003": ["Google", "Google DeepMind", "Google Cloud"],
     "C004": ["AWS", "Amazon Web Services"],
     "C006": ["Taiwan Semiconductor Manufacturing Company"],
     "C010": ["ChatGPT maker OpenAI"],
@@ -31,7 +30,6 @@ ALIASES = {
     "C019": ["Oracle Cloud"],
     "C022": ["Huawei Technologies"],
     "C034": ["Apple Inc."],
-    "C039": ["Starlink"],
 }
 
 RELATION_PATTERNS = [
