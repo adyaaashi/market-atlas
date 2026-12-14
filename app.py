@@ -64,10 +64,18 @@ def load_csv(path):
         return []
     with path.open("r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file, skipinitialspace=True)
-        return [
-            {key: (value or "").strip() for key, value in row.items()}
-            for row in reader
-        ]
+        records = []
+        for row in reader:
+            record = {}
+            for key, value in row.items():
+                # DictReader stores overflow columns under a None key as a list.
+                if key is None:
+                    continue
+                if isinstance(value, list):
+                    value = ", ".join(str(part) for part in value if part is not None)
+                record[key] = str(value or "").strip()
+            records.append(record)
+        return records
 
 
 def force_layout(nodes, relationships):
