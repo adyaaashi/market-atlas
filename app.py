@@ -173,7 +173,7 @@ valid_relationships = [
     if r.get("source_id") in node_lookup and r.get("target_id") in node_lookup
 ]
 documented_relationships = [r for r in valid_relationships if r.get("evidence_status", "").casefold() in {"documented", "verified"}]
-positions = force_layout(nodes, documented_relationships)
+positions = force_layout(nodes, valid_relationships)
 
 # Optional data files.
 articles = load_csv(NEWS_FILE)
