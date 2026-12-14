@@ -187,7 +187,7 @@ except Exception as discovery_error:
     st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
 def intelligence_fingerprint():
     watched_files = [
-        ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE, CANDIDATES_FILE
+        ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE
     ]
     return tuple(
         (str(path), path.stat().st_mtime_ns, path.stat().st_size)
@@ -196,7 +196,7 @@ def intelligence_fingerprint():
 
 
 @st.cache_data(show_spinner=False)
-def load_article_intelligence(_fingerprint):
+def load_article_intelligence(fingerprint):
     from intelligence_engine import build_intelligence
     return build_intelligence()
 
