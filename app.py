@@ -283,27 +283,18 @@ if "atlas_navigation" not in st.session_state:
 
 compass_svg = """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <path d="M84 31
-    C68 15 40 22 29 43
-    C14 72 34 101 63 99
-    C91 97 104 70 91 49
-    C80 30 53 30 41 46
-    C29 63 39 83 57 86
-    C73 89 85 75 80 61
-    C76 49 61 45 52 53
-    C44 61 49 73 59 75
-    C67 76 72 69 69 63
-    C67 59 62 58 59 61"
-    fill="none" stroke="#A5C0B4" stroke-width="2.4"
-    stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="84" cy="31" r="2.3" fill="#A5C0B4"/>
+  <g fill="none" stroke="#A5C0B4" stroke-width="4.5" stroke-linecap="round">
+    <path d="M22 36 H98"/>
+    <path d="M22 60 H98"/>
+    <path d="M22 84 H98"/>
+  </g>
 </svg>"""
 compass_data = base64.b64encode(compass_svg.encode("utf-8")).decode("ascii")
 compass_rotation = "scale(1.04)" if st.session_state.atlas_nav_open else "scale(1)"
 st.markdown(f"""
 <style>
 .st-key-atlas_nav_toggle button {{
-  width:100px !important; height:100px !important; min-height:100px !important;
+  width:108px !important; height:108px !important; min-height:108px !important;
   padding:0 !important; border:0 !important; border-radius:50% !important;
   background-color:transparent !important;
   background-image:url("data:image/svg+xml;base64,{compass_data}") !important;
