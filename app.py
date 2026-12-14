@@ -11,7 +11,7 @@ st.set_page_config(page_title="Market Atlas", page_icon="🧭", layout="wide")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-:root { --abyss:#071D33; --ocean:#103D50; --emerald:#087E78; --glass:#B5C9BD; --ivory:#F4F3EC; --brass:#C5A66A; }
+:root { --abyss:#071D33; --ocean:#103D50; --emerald:#087E78; --glass:#B5C9BD; --ivory:#F4F3EC; --seafoam:#83CFC1; }
 html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
 .stApp { background: radial-gradient(ellipse at 85% 0%, #123B4B 0%, #0A263B 34%, #071D33 75%); color:var(--ivory); }
 [data-testid="stHeader"] { background:rgba(7,29,51,.82); }
@@ -22,21 +22,21 @@ h1 { font-size:clamp(2.8rem,6vw,5.2rem) !important; line-height:.95 !important; 
 h2 { font-size:2.2rem !important; font-weight:500 !important; }
 h3 { font-size:1.65rem !important; font-weight:500 !important; }
 p, label, [data-testid="stCaptionContainer"] { color:#B5C9BD; }
-[data-testid="stMetric"] { background:rgba(16,61,80,.52); border:1px solid rgba(197,166,106,.22); padding:14px 18px; border-radius:16px; }
+[data-testid="stMetric"] { background:rgba(16,61,80,.52); border:1px solid rgba(131,207,193,.20); padding:14px 18px; border-radius:16px; }
 [data-testid="stMetricLabel"] { color:#B5C9BD !important; }
 [data-testid="stMetricValue"] { color:#F4F3EC !important; font-family:'Cormorant Garamond',Georgia,serif; }
 div[data-testid="stSelectbox"] > label, div[data-testid="stTextInput"] > label { color:#DCE8E1; font-weight:600; }
 div[data-baseweb="select"] > div, div[data-baseweb="input"] > div { background:#103D50; border:1px solid rgba(181,201,189,.3); border-radius:12px; color:#F4F3EC; }
-.stButton button, [data-testid="stPopover"] > button, .stLinkButton a { border-radius:999px; border:1px solid rgba(197,166,106,.55); background:linear-gradient(135deg,#16495A,#0C3448); color:#F4F3EC; transition:all .2s ease; }
-.stButton button:hover, [data-testid="stPopover"] > button:hover, .stLinkButton a:hover { border-color:#C5A66A; color:#fff; transform:translateY(-1px); }
+.stButton button, [data-testid="stPopover"] > button, .stLinkButton a { border-radius:999px; border:1px solid rgba(131,207,193,.42); background:linear-gradient(135deg,#16495A,#0C3448); color:#F4F3EC; transition:all .2s ease; }
+.stButton button:hover, [data-testid="stPopover"] > button:hover, .stLinkButton a:hover { border-color:#83CFC1; color:#fff; transform:translateY(-1px); }
 [data-testid="stExpander"] { border:1px solid rgba(181,201,189,.2); border-radius:14px; background:rgba(16,61,80,.32); }
 [data-testid="stExpander"] summary { color:#F4F3EC; }
-hr { border-color:rgba(197,166,106,.28); }
+hr { border-color:rgba(131,207,193,.24); }
 .atlas-kicker { color:#B5C9BD; text-transform:uppercase; letter-spacing:.19em; font-size:.68rem; font-weight:700; }
 .atlas-subtitle { color:#B5C9BD; font-size:1rem; max-width:680px; line-height:1.65; }
 .atlas-compass { width:74px; height:74px; filter:drop-shadow(0 5px 15px rgba(0,0,0,.25)); }
-.atlas-brandline { border-bottom:1px solid rgba(197,166,106,.3); padding-bottom:1.15rem; margin-bottom:1.6rem; }
-.atlas-panel { background:linear-gradient(145deg,rgba(16,61,80,.75),rgba(7,29,51,.62)); border:1px solid rgba(197,166,106,.22); border-radius:18px; padding:18px 20px; }
+.atlas-brandline { border-bottom:1px solid rgba(131,207,193,.28); padding-bottom:1.15rem; margin-bottom:1.6rem; }
+.atlas-panel { background:linear-gradient(145deg,rgba(16,61,80,.75),rgba(7,29,51,.62)); border:1px solid rgba(131,207,193,.20); border-radius:18px; padding:18px 20px; }
 [data-testid="stPlotlyChart"] { border:1px solid rgba(181,201,189,.16); border-radius:18px; overflow:hidden; }
 </style>
 """, unsafe_allow_html=True)
@@ -52,7 +52,7 @@ COLORS = {
     "Company": "#27B89A",
     "Industry": "#70B6C8",
     "Technology": "#B7C9D9",
-    "Market Driver": "#C5A66A",
+    "Market Driver": "#83CFC1",
     "Event": "#A6B99F",
 }
 
@@ -175,32 +175,38 @@ if "atlas_navigation" not in st.session_state:
     st.session_state.atlas_navigation = "Market Map"
 
 compass_svg = """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="51" fill="#0B2B3D" stroke="#C5A66A" stroke-width="1.1" opacity=".98"/>
-  <circle cx="60" cy="60" r="44" fill="none" stroke="#B5C9BD" stroke-width=".65" opacity=".42"/>
-  <circle cx="60" cy="60" r="35" fill="none" stroke="#C5A66A" stroke-width=".55" opacity=".5"/>
-  <g stroke-linejoin="round" stroke-linecap="round">
-    <path d="M60 17 C64 31 67 44 60 60 C53 44 56 31 60 17Z" fill="#E8D7AE" stroke="#C5A66A" stroke-width="1"/>
-    <path d="M60 103 C56 89 53 76 60 60 C67 76 64 89 60 103Z" fill="#087E78" stroke="#C5A66A" stroke-width="1"/>
-    <path d="M17 60 C31 56 44 53 60 60 C44 67 31 64 17 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
-    <path d="M103 60 C89 64 76 67 60 60 C76 53 89 56 103 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
-    <path d="M31 31 L53 53 L60 60 L53 47Z" fill="#C5A66A" opacity=".8"/>
-    <path d="M89 31 L67 53 L60 60 L67 47Z" fill="#C5A66A" opacity=".8"/>
-    <path d="M89 89 L67 67 L60 60 L67 73Z" fill="#C5A66A" opacity=".8"/>
-    <path d="M31 89 L53 67 L60 60 L53 73Z" fill="#C5A66A" opacity=".8"/>
-  </g>
-  <circle cx="60" cy="60" r="10.5" fill="#087E78" stroke="#E2C88F" stroke-width="1.4"/>
-  <circle cx="60" cy="60" r="5.2" fill="#0B2B3D" stroke="#B5C9BD" stroke-width=".7"/>
-  <circle cx="60" cy="60" r="2.1" fill="#F4F3EC"/>
-  <path d="M60 7 L62 11 L60 14 L58 11Z" fill="#C5A66A"/>
-</svg>"""
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128">
+ <defs>
+  <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F4F3EC"/><stop offset=".45" stop-color="#B9D8D2"/><stop offset=".8" stop-color="#6D9F9C"/><stop offset="1" stop-color="#DCEBE2"/></linearGradient>
+  <linearGradient id="inner" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#16495A"/><stop offset=".6" stop-color="#087E78"/><stop offset="1" stop-color="#082B3C"/></linearGradient>
+  <radialGradient id="pool"><stop stop-color="#5CCDBB" stop-opacity=".9"/><stop offset=".7" stop-color="#087E78" stop-opacity=".8"/><stop offset="1" stop-color="#082B3C"/></radialGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <path d="M18 73 C26 61 31 48 43 40 L52 17 L64 35 L77 8 L86 34 L105 18 L108 42 C127 48 143 62 145 78 C148 95 131 108 112 111 C86 119 52 111 31 99 C18 92 12 83 18 73Z" fill="url(#shell)" stroke="#D5E8DF" stroke-width="1.5" stroke-linejoin="round"/>
+ <g fill="none" stroke="#F4F3EC" stroke-opacity=".62" stroke-width="1.5" stroke-linecap="round">
+  <path d="M48 39 C39 56 35 76 40 96"/><path d="M62 35 C52 56 49 82 55 106"/><path d="M77 33 C68 57 67 86 72 111"/><path d="M92 36 C86 58 86 87 91 112"/><path d="M107 42 C105 62 108 87 113 108"/><path d="M121 51 C122 68 128 86 133 93"/>
+ </g>
+ <path d="M39 72 C49 51 75 42 100 49 C122 55 137 72 132 88 C127 103 105 108 82 103 C58 99 37 89 39 72Z" fill="url(#inner)" stroke="#B9E2D8" stroke-opacity=".8" stroke-width="2"/>
+ <path d="M43 71 C61 54 91 50 116 64 C126 70 132 80 128 88 C116 78 101 72 82 73 C65 73 53 80 42 84Z" fill="url(#pool)" opacity=".9"/>
+ <g fill="none" stroke="#A9E8DC" stroke-linecap="round"><path d="M47 68 C66 55 96 55 119 68" stroke-width="1.3" opacity=".8"/><path d="M51 92 C70 101 103 103 123 89" opacity=".55"/><path d="M35 61 C47 52 57 49 68 48" opacity=".55"/></g>
+ <g transform="translate(88 77)" filter="url(#glow)" stroke-linejoin="round">
+  <circle r="25" fill="none" stroke="#A8E5D8" stroke-opacity=".45" stroke-width=".8"/>
+  <path d="M0 -23 C4 -10 4 -6 0 0 C-4 -6 -4 -10 0 -23Z" fill="#D9F5E9" stroke="#B9E8DC"/>
+  <path d="M0 23 C4 10 4 6 0 0 C-4 6 -4 10 0 23Z" fill="#2DAF9C" stroke="#A8E5D8"/>
+  <path d="M-23 0 C-10 -4 -6 -4 0 0 C-6 4 -10 4 -23 0Z" fill="#8BD6CA" stroke="#B9E8DC"/>
+  <path d="M23 0 C10 -4 6 -4 0 0 C6 4 10 4 23 0Z" fill="#247F83" stroke="#A8E5D8"/>
+  <path d="M-15 -15 L-4 -4 L0 0 L-4 -10Z M15 -15 L4 -4 L0 0 L4 -10Z M15 15 L4 4 L0 0 L4 10Z M-15 15 L-4 4 L0 0 L-4 10Z" fill="#D2F1E7" opacity=".72"/>
+  <circle r="6.5" fill="#075E59" stroke="#B9E8DC" stroke-width="1.5"/><circle r="2.4" fill="#DDF8EE"/>
+ </g>
+ <path d="M53 47 C64 42 75 41 85 43" fill="none" stroke="#FFF" stroke-width="1.2" opacity=".7"/><circle cx="119" cy="57" r="1.8" fill="#DDF8EE"/>
+</svg>""" 
 compass_data = base64.b64encode(compass_svg.encode("utf-8")).decode("ascii")
 compass_rotation = "rotate(45deg)" if st.session_state.atlas_nav_open else "rotate(0deg)"
 st.markdown(f"""
 <style>
 .st-key-atlas_nav_toggle button {{
-  width:88px !important; height:88px !important; min-height:88px !important;
-  padding:0 !important; border:0 !important; border-radius:50% !important;
+  width:124px !important; height:104px !important; min-height:104px !important;
+  padding:0 !important; border:0 !important; border-radius:22px !important;
   background-color:transparent !important;
   background-image:url("data:image/svg+xml;base64,{compass_data}") !important;
   background-position:center !important; background-repeat:no-repeat !important;
@@ -209,8 +215,8 @@ st.markdown(f"""
   transform:{compass_rotation}; transition:transform .7s cubic-bezier(.2,.8,.2,1) !important;
 }}
 .st-key-atlas_nav_toggle button:hover {{
-  border:0 !important; box-shadow:0 0 22px rgba(197,166,106,.18) !important;
-  filter:brightness(1.12); transform:{'rotate(58deg) scale(1.035)' if st.session_state.atlas_nav_open else 'rotate(10deg) scale(1.035)'};
+  border:0 !important; box-shadow:0 0 22px rgba(131,207,193,.18) !important;
+  filter:brightness(1.12); transform:{'rotate(7deg) scale(1.035)' if st.session_state.atlas_nav_open else 'rotate(-2deg) scale(1.035)'};
 }}
 .atlas-nav-unfold {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
 @keyframes atlasUnfold {{
@@ -220,10 +226,10 @@ st.markdown(f"""
 .st-key-atlas_navigation {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
 .st-key-atlas_navigation [role="radiogroup"] {{ gap:.55rem; }}
 .st-key-atlas_navigation label {{
-  border:1px solid rgba(197,166,106,.28); border-radius:999px;
+  border:1px solid rgba(131,207,193,.24); border-radius:999px;
   padding:.45rem .9rem; background:rgba(16,61,80,.48);
 }}
-.st-key-atlas_navigation label:hover {{ border-color:#C5A66A; }}
+.st-key-atlas_navigation label:hover {{ border-color:#83CFC1; }}
 </style>
 """, unsafe_allow_html=True)
 
