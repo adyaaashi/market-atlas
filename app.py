@@ -13,79 +13,82 @@ st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 :root {
-  --abyss:#0B2028; --deep:#102D35; --ocean:#173F46; --kelp:#6D9186;
-  --seafoam:#A5BDB0; --glass:#C4D4CD; --pearl:#E7EEEA; --ivory:#F1F2EC;
-  --lilac:#B9B0D2; --rose:#CDAEBB;
+  --abyss:#071A22; --deep:#0B252D; --ocean:#123942; --kelp:#72958A;
+  --seafoam:#A5C0B4; --mineral:#C6D6CF; --pearl:#E8EFEB; --ivory:#F2F3EE;
 }
-html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
-.stApp {
-  background-color:#0B2028;
+html, body, [class*="css"] { font-family:'DM Sans',sans-serif !important; }
+.stApp, [data-testid="stAppViewContainer"] {
+  background:#0A2028 !important;
   background-image:
-    radial-gradient(ellipse at 12% 8%, rgba(67,111,105,.17), transparent 38%),
-    radial-gradient(ellipse at 88% 2%, rgba(50,103,112,.15), transparent 34%),
-    radial-gradient(ellipse at 72% 90%, rgba(79,111,99,.09), transparent 38%),
-    linear-gradient(145deg,#102D35 0%,#0D2730 48%,#091B23 100%);
+    radial-gradient(ellipse at 16% 0%, rgba(61,111,105,.25) 0%, transparent 42%),
+    radial-gradient(ellipse at 92% 14%, rgba(39,91,104,.23) 0%, transparent 38%),
+    linear-gradient(132deg,#123640 0%,#0C2932 42%,#071A22 100%) !important;
   color:var(--ivory);
 }
+[data-testid="stAppViewContainer"] > .main { background:transparent !important; }
 .stApp::before {
-  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
-  opacity:.10;
-  background-image:repeating-linear-gradient(0deg,rgba(225,239,231,.035) 0px,rgba(225,239,231,.035) 1px,transparent 1px,transparent 3px);
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:1; opacity:.12;
+  background-image:repeating-linear-gradient(0deg,rgba(230,241,235,.045) 0px,rgba(230,241,235,.045) 1px,transparent 1px,transparent 4px);
   mix-blend-mode:soft-light;
 }
-[data-testid="stHeader"] { background:rgba(9,27,35,.78); }
+[data-testid="stHeader"] { background:rgba(7,26,34,.82) !important; }
 [data-testid="stSidebar"] { display:none; }
-.block-container { max-width:1500px; padding-top:1.5rem; padding-bottom:3rem; }
-h1,h2,h3,.atlas-serif {
+.block-container {
+  max-width:1720px !important;
+  padding:2.6rem 3.4rem 4rem !important;
+}
+[data-testid="stVerticalBlock"] { gap:1.35rem; }
+[data-testid="stHorizontalBlock"] { gap:1.4rem; }
+h1,h2,h3,.atlas-serif,
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3 {
   font-family:'Space Grotesk',sans-serif !important;
-  letter-spacing:-.035em; color:var(--pearl) !important;
-  font-weight:600 !important;
+  letter-spacing:-.035em; color:var(--pearl) !important; font-weight:600 !important;
 }
-h1 { font-size:clamp(2.65rem,5.5vw,4.7rem) !important; line-height:1.02 !important; }
-h2 { font-size:2rem !important; }
-h3 { font-size:1.45rem !important; letter-spacing:-.025em; }
-p, label, [data-testid="stCaptionContainer"] { color:#B8C9C5; }
+h1 { font-size:clamp(2.6rem,5vw,4.4rem) !important; line-height:1.05 !important; }
+h2 { font-size:2.1rem !important; }
+h3 { font-size:1.5rem !important; letter-spacing:-.025em; }
+p, label, [data-testid="stCaptionContainer"] { color:#C0D0CA; }
 [data-testid="stMetric"] {
-  background:rgba(22,57,63,.66);
-  border:1px solid rgba(165,189,176,.17); padding:14px 18px; border-radius:14px;
-  box-shadow:inset 0 1px 0 rgba(231,238,234,.025);
+  background:rgba(21,57,64,.78); border:1px solid rgba(165,192,180,.22);
+  padding:22px 24px; border-radius:16px; min-height:112px;
 }
-[data-testid="stMetricLabel"] { color:#A5BDB0 !important; letter-spacing:.075em; }
-[data-testid="stMetricValue"] { color:#F1F2EC !important; font-family:'Space Grotesk',sans-serif; font-weight:600; }
+[data-testid="stMetricLabel"] { color:#AFC8BD !important; letter-spacing:.09em; }
+[data-testid="stMetricValue"] { color:#F2F3EE !important; font-family:'Space Grotesk',sans-serif !important; font-weight:600; }
 div[data-testid="stSelectbox"] > label, div[data-testid="stTextInput"] > label { color:#DCE7E1; font-weight:600; }
 div[data-baseweb="select"] > div, div[data-baseweb="input"] > div {
-  background:rgba(18,53,61,.92); border:1px solid rgba(165,189,176,.23);
-  border-radius:10px; color:#F1F2EC;
+  background:rgba(16,49,58,.96); border:1px solid rgba(165,192,180,.26);
+  border-radius:11px; color:#F2F3EE;
 }
 .stButton button, [data-testid="stPopover"] > button, .stLinkButton a {
-  border-radius:999px; border:1px solid rgba(165,189,176,.30);
-  background:linear-gradient(135deg,rgba(38,83,81,.96),rgba(17,54,62,.98));
-  color:#F1F2EC; transition:all .2s ease;
+  border-radius:999px; border:1px solid rgba(165,192,180,.34);
+  background:rgba(32,76,77,.96); color:#F2F3EE; transition:all .2s ease;
+  padding:.58rem 1.1rem;
 }
 .stButton button:hover, [data-testid="stPopover"] > button:hover, .stLinkButton a:hover {
-  border-color:#A5BDB0; color:#fff; transform:translateY(-1px);
-  box-shadow:0 0 18px rgba(132,177,160,.12);
+  border-color:#A5C0B4; color:#fff; transform:translateY(-1px);
+  box-shadow:0 0 20px rgba(132,177,160,.15);
 }
-[data-testid="stExpander] {
-  border:1px solid rgba(165,189,176,.16); border-radius:12px;
-  background:rgba(17,49,57,.58);
+[data-testid="stExpander"] {
+  border:1px solid rgba(165,192,180,.2); border-radius:14px;
+  background:rgba(17,49,57,.72); padding:.25rem .5rem;
 }
-[data-testid="stExpander"] summary { color:#F1F2EC; }
-hr { border-color:rgba(165,189,176,.17); }
-.atlas-kicker { color:#A5BDB0; text-transform:uppercase; letter-spacing:.17em; font-size:.68rem; font-weight:700; }
-.atlas-subtitle { color:#B8C9C5; font-size:1rem; max-width:680px; line-height:1.65; }
-.atlas-compass { width:74px; height:74px; filter:drop-shadow(0 5px 16px rgba(88,151,137,.16)); }
-.atlas-brandline { border-bottom:1px solid rgba(165,189,176,.19); padding-bottom:1.15rem; margin-bottom:1.6rem; }
+[data-testid="stExpander"] summary { color:#F2F3EE; }
+hr { border-color:rgba(165,192,180,.22); margin:1.8rem 0 !important; }
+.atlas-kicker { color:#A5C0B4; text-transform:uppercase; letter-spacing:.18em; font-size:.7rem; font-weight:700; }
+.atlas-subtitle { color:#C0D0CA; font-size:1.05rem; max-width:760px; line-height:1.7; }
+.atlas-compass { width:74px; height:74px; }
+.atlas-brandline { border-bottom:1px solid rgba(165,192,180,.24); padding-bottom:1.8rem; margin-bottom:2rem; }
 .atlas-panel {
-  background:rgba(19,53,60,.70);
-  border:1px solid rgba(165,189,176,.17); border-radius:15px; padding:18px 20px;
-  box-shadow:inset 0 1px 0 rgba(231,238,234,.025);
+  background:rgba(18,53,61,.78); border:1px solid rgba(165,192,180,.22);
+  border-radius:17px; padding:24px 26px; margin:12px 0 18px;
 }
 [data-testid="stPlotlyChart"] {
-  border:1px solid rgba(165,189,176,.16); border-radius:15px; overflow:hidden;
-  box-shadow:0 12px 36px rgba(0,0,0,.14);
+  border:1px solid rgba(165,192,180,.2); border-radius:17px; overflow:hidden;
+  box-shadow:0 16px 44px rgba(0,0,0,.18);
 }
-::selection { background:rgba(165,189,176,.28); color:#fff; }
+::selection { background:rgba(165,192,180,.32); color:#fff; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -334,7 +337,7 @@ with title_col:
     st.markdown("""
     <div class="atlas-brandline">
       <div class="atlas-kicker">A global technology ecosystem intelligence platform</div>
-      <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(3rem,7vw,5.8rem);line-height:.92;color:#F4F3EC;letter-spacing:.015em;">MARKET ATLAS</div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(3rem,6.5vw,5.5rem);line-height:1.02;color:#E8EFEB;letter-spacing:-.055em;">MARKET ATLAS</div>
       <div class="atlas-subtitle" style="margin-top:10px;">Mapping the forces shaping the global technology economy.</div>
     </div>
     """, unsafe_allow_html=True)
