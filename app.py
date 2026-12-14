@@ -213,7 +213,7 @@ st.markdown(f"""
   background-size:contain !important; box-shadow:none !important;
   color:transparent !important; font-size:0 !important;
   transform:{compass_rotation}; transition:transform .7s cubic-bezier(.2,.8,.2,1) !important;
-}
+}}
 .st-key-atlas_nav_toggle button:hover {{
   border:0 !important; box-shadow:0 0 22px rgba(197,166,106,.18) !important;
   filter:brightness(1.12); transform:{'rotate(58deg) scale(1.035)' if st.session_state.atlas_nav_open else 'rotate(10deg) scale(1.035)'};
