@@ -185,6 +185,20 @@ try:
 except Exception as discovery_error:
     discovered_candidates = load_csv(CANDIDATES_FILE)
     st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
+try:
+    from intelligence_engine import build_intelligence
+    intelligence = build_intelligence()
+except Exception as intelligence_error:
+    intelligence = {"findings": [], "topics": [], "entity_topics": [], "summary": {}}
+    st.warning(f"Article intelligence is temporarily unavailable: {intelligence_error}")
+
+findings_by_entity = {}
+for finding in intelligence.get("findings", []):
+    findings_by_entity.setdefault(finding.get("entity_id", ""), []).append(finding)
+
+entity_topic_rows = intelligence.get("entity_topics", [])
+
+
 evidence_by_relationship = {}
 for item in relationship_evidence:
     evidence_by_relationship.setdefault(item.get("relationship_id", ""), []).append(item)
@@ -266,7 +280,7 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "About"],
+        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
@@ -659,6 +673,101 @@ elif page == "News Monitor":
                     f"**{source.get('name', source.get('source_id', 'Source'))}** · "
                     f"{state} · {source.get('source_type', 'Unclassified')}"
                 )
+
+
+elif page == "Source Intelligence":
+    st.markdown('<div class="atlas-kicker">What the sources are telling us</div>', unsafe_allow_html=True)
+    st.title("Source Intelligence")
+    st.caption("Company-organized findings extracted from collected article titles and RSS summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
+
+    company_nodes = sorted(
+        [node for node in nodes if node.get("entity_type") == "Company"],
+        key=lambda item: item.get("name", "")
+    )
+    source_companies = ["All companies"] + [node["name"] for node in company_nodes]
+    selected_company = st.selectbox("Company", source_companies, key="source_intel_company")
+    source_names = ["All sources"] + sorted({f.get("source_name", "") for f in intelligence.get("findings", []) if f.get("source_name")})
+    selected_source = st.selectbox("Publication", source_names, key="source_intel_source")
+    finding_types = ["All finding types"] + sorted({f.get("finding_type", "") for f in intelligence.get("findings", []) if f.get("finding_type")})
+    selected_finding_type = st.selectbox("Finding type", finding_types, key="source_intel_type")
+    finding_query = st.text_input("Search findings", placeholder="Try data centers, investment, memory...", key="source_intel_query")
+
+    selected_entity_ids = {
+        node["entity_id"] for node in company_nodes
+        if selected_company == "All companies" or node["name"] == selected_company
+    }
+    visible_findings = [
+        finding for finding in intelligence.get("findings", [])
+        if finding.get("entity_id") in selected_entity_ids
+        and (selected_source == "All sources" or finding.get("source_name") == selected_source)
+        and (selected_finding_type == "All finding types" or finding.get("finding_type") == selected_finding_type)
+        and (not finding_query or finding_query.casefold() in finding.get("excerpt", "").casefold() or finding_query.casefold() in finding.get("article_title", "").casefold())
+    ]
+    st.caption(f"{len(visible_findings)} extracted findings · {len({f.get('article_id') for f in visible_findings})} source articles")
+    if not visible_findings:
+        st.info("No findings match these filters yet. Collect more articles or broaden the filters.")
+    else:
+        grouped_findings = {}
+        for finding in visible_findings:
+            grouped_findings.setdefault(finding.get("entity_name", "Unknown company"), []).append(finding)
+        for company_name, company_findings in grouped_findings.items():
+            with st.expander(f"{company_name} · {len(company_findings)} findings", expanded=(selected_company != "All companies")):
+                for finding in company_findings:
+                    st.markdown(f"- **{finding.get('finding_type', 'Finding')}:** {finding.get('excerpt', '')}")
+                    article_url = finding.get("url", "")
+                    article_title = finding.get("article_title", "Open source article")
+                    publication = finding.get("source_name", "Unknown source")
+                    published = finding.get("published", "")
+                    metadata = " · ".join(part for part in [publication, published] if part)
+                    if article_url.startswith(("https://", "http://")):
+                        st.markdown(f"  [{article_title}]({article_url})")
+                    if metadata:
+                        st.caption(metadata)
+                    st.divider()
+
+    with st.expander("Extraction methodology"):
+        st.write("The current engine matches known company names and aliases in article titles and RSS summaries, then stores sentence-level excerpts as findings. Topic categories are matched using a maintained vocabulary. This is a transparent first-pass extraction system, not semantic verification or full-article analysis.")
+
+
+elif page == "Trend Explorer":
+    st.markdown('<div class="atlas-kicker">Patterns across the ecosystem</div>', unsafe_allow_html=True)
+    st.title("Trend Explorer")
+    st.caption("Explore normalized topics appearing in collected article titles and summaries. Counts represent distinct articles, not raw repeated keyword mentions.")
+    trend_mode = st.radio("Explore", ["Global trends", "Company trends"], horizontal=True, key="trend_mode")
+    if trend_mode == "Global trends":
+        topic_rows = intelligence.get("topics", [])
+        populated_topics = [row for row in topic_rows if row.get("article_count", 0)]
+        if populated_topics:
+            import pandas as pd
+            trend_df = pd.DataFrame(populated_topics).head(20).set_index("name")
+            st.bar_chart(trend_df["article_count"], horizontal=True)
+            st.dataframe(
+                [{"Topic": row["name"], "Articles": row["article_count"]} for row in populated_topics],
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.info("No topics have been identified yet. Collect articles to populate trend data.")
+    else:
+        trend_companies = sorted([node for node in nodes if node.get("entity_type") == "Company"], key=lambda item: item.get("name", ""))
+        selected_trend_company = st.selectbox("Company", [node["name"] for node in trend_companies], key="trend_company")
+        selected_trend_id = next((node["entity_id"] for node in trend_companies if node["name"] == selected_trend_company), "")
+        company_topics = [row for row in entity_topic_rows if row.get("entity_id") == selected_trend_id]
+        if company_topics:
+            import pandas as pd
+            trend_df = pd.DataFrame(company_topics).sort_values("article_count", ascending=True).tail(20).set_index("topic")
+            st.bar_chart(trend_df["article_count"], horizontal=True)
+            st.dataframe(
+                [{"Topic": row["topic"], "Articles": row["article_count"]} for row in sorted(company_topics, key=lambda item: item["article_count"], reverse=True)],
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.info("No topic associations have been found for this company in the currently collected articles.")
+
+    st.divider()
+    st.subheader("How to interpret these trends")
+    st.write("Topics are assigned using a transparent keyword vocabulary. A company-topic association means that the company and topic appeared in the same collected article; it does not prove a business relationship. Shared topics can help prioritize articles for further investigation, but they do not create confirmed connections.")
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
