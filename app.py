@@ -47,6 +47,7 @@ ENTITIES_FILE = DATA_DIR / "entities.csv"
 RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
 NEWS_FILE = DATA_DIR / "news_inbox.csv"
 SOURCES_FILE = DATA_DIR / "sources.csv"
+EVIDENCE_FILE = DATA_DIR / "relationship_evidence.csv"
 
 COLORS = {
     "Company": "#27B89A",
@@ -160,11 +161,16 @@ valid_relationships = [
     r for r in relationships
     if r.get("source_id") in node_lookup and r.get("target_id") in node_lookup
 ]
-positions = force_layout(nodes, valid_relationships)
+documented_relationships = [r for r in valid_relationships if r.get("evidence_status", "").casefold() in {"documented", "verified"}]
+positions = force_layout(nodes, documented_relationships)
 
 # Optional data files.
 articles = load_csv(NEWS_FILE)
 sources = load_csv(SOURCES_FILE)
+relationship_evidence = load_csv(EVIDENCE_FILE)
+evidence_by_relationship = {}
+for item in relationship_evidence:
+    evidence_by_relationship.setdefault(item.get("relationship_id", ""), []).append(item)
 
 
 # Atlas identity and illustrated compass navigation.
@@ -254,8 +260,8 @@ page = st.session_state.atlas_navigation
 metric_cols = st.columns(3)
 for column, label, value in zip(
     metric_cols,
-    ["ENTITIES MAPPED", "RECORDED CONNECTIONS", "ARTICLES COLLECTED"],
-    [len(nodes), len(valid_relationships), len(articles)],
+    ["ENTITIES MAPPED", "DOCUMENTED CONNECTIONS", "ARTICLES COLLECTED"],
+    [len(nodes), len(documented_relationships), len(articles)],
 ):
     with column:
         st.metric(label, value)
@@ -285,6 +291,7 @@ if page == "Market Map":
             r.get("evidence_status", "Unspecified") for r in valid_relationships
         })
         selected_status = st.selectbox("Evidence status", statuses)
+    include_hypotheses = st.checkbox("Include illustrative connections", value=False)
 
     base_nodes = [
         node for node in nodes
@@ -319,6 +326,10 @@ if page == "Market Map":
         and (
             selected_status == "All statuses"
             or r.get("evidence_status", "Unspecified") == selected_status
+        )
+        and (
+            include_hypotheses
+            or r.get("evidence_status", "").casefold() in {"documented", "verified"}
         )
     ]
 
@@ -451,11 +462,17 @@ if page == "Market Map":
                         f"· {relationship.get('evidence_status', 'Unspecified')}"
                     )
                     st.caption(relationship.get("description", ""))
+                    for evidence in evidence_by_relationship.get(relationship["relationship_id"], []):
+                        source_title = evidence.get("source_title", "Open source")
+                        source_url = evidence.get("source_url", "")
+                        if source_url.startswith(("https://", "http://")):
+                            st.markdown(f"**Evidence:** [{source_title}]({source_url})")
+                        st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
 
     st.divider()
     st.caption(
-        "Evidence note: current relationship records are illustrative. "
-        "Treat them as hypotheses until supported by traceable sources."
+        "Documented connections link to supporting sources. Illustrative connections remain hypotheses "
+        "and are hidden unless you enable them."
     )
 
 elif page == "Entity Directory":
@@ -520,6 +537,12 @@ elif page == "Entity Directory":
                     f"· {relationship.get('evidence_status', 'Unspecified')}"
                 )
                 st.caption(relationship.get("description", ""))
+                for evidence in evidence_by_relationship.get(relationship["relationship_id"], []):
+                    source_title = evidence.get("source_title", "Open source")
+                    source_url = evidence.get("source_url", "")
+                    if source_url.startswith(("https://", "http://")):
+                        st.markdown(f"**Evidence:** [{source_title}]({source_url})")
+                    st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
 
 elif page == "News Monitor":
     st.markdown('<div class="atlas-kicker">Signals from the world</div>', unsafe_allow_html=True)
@@ -599,5 +622,5 @@ elif page == "About":
         "- The current RSS source list is mostly company-controlled publishing.\\n"
         "- Article collection stores feed metadata and summaries, not full article text.\\n"
         "- Entity matching is a discovery aid, not a relevance or fact-checking system.\\n"
-        "- Existing network relationships are illustrative and are not independently verified."
+        "- The network distinguishes documented relationships from illustrative hypotheses. Documented edges link to their supporting sources."
     )
