@@ -233,6 +233,14 @@ def collect_news():
     except Exception as error:
         print(f"Relationship discovery error: {error}")
 
+    # Refresh the shared intelligence database after every collection run.
+    try:
+        from intelligence_engine import build_intelligence
+        intelligence = build_intelligence()
+        print(f"Article findings extracted: {intelligence['summary']['findings']}")
+    except Exception as error:
+        print(f"Article intelligence error: {error}")
+
     print("\n--------------------------------")
     print(f"New articles collected: {len(new_articles)}")
     print(f"Total articles stored: {len(all_articles)}")
