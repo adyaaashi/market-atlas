@@ -105,7 +105,7 @@ def discover_relationships():
         ]).strip()
         # Require both entities to appear in the same sentence. This avoids
         # connecting companies merely because a long article mentions both.
-        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\\s+", text) if part.strip()]
+        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
         article_key = article.get("article_id") or article.get("url", "")
 
         for sentence in sentences:
