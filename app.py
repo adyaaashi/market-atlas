@@ -5,7 +5,41 @@ from pathlib import Path
 import plotly.graph_objects as go
 import streamlit as st
 
-st.set_page_config(page_title="Market Atlas", page_icon="🌐", layout="wide")
+st.set_page_config(page_title="Market Atlas", page_icon="🧭", layout="wide")
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+:root { --abyss:#071D33; --ocean:#103D50; --emerald:#087E78; --glass:#B5C9BD; --ivory:#F4F3EC; --brass:#C5A66A; }
+html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+.stApp { background: radial-gradient(ellipse at 85% 0%, #123B4B 0%, #0A263B 34%, #071D33 75%); color:var(--ivory); }
+[data-testid="stHeader"] { background:rgba(7,29,51,.82); }
+[data-testid="stSidebar"] { display:none; }
+.block-container { max-width:1500px; padding-top:1.5rem; padding-bottom:3rem; }
+h1,h2,h3,.atlas-serif { font-family:'Cormorant Garamond',Georgia,serif !important; letter-spacing:.01em; color:#F4F3EC !important; }
+h1 { font-size:clamp(2.8rem,6vw,5.2rem) !important; line-height:.95 !important; font-weight:500 !important; }
+h2 { font-size:2.2rem !important; font-weight:500 !important; }
+h3 { font-size:1.65rem !important; font-weight:500 !important; }
+p, label, [data-testid="stCaptionContainer"] { color:#B5C9BD; }
+[data-testid="stMetric"] { background:rgba(16,61,80,.52); border:1px solid rgba(197,166,106,.22); padding:14px 18px; border-radius:16px; }
+[data-testid="stMetricLabel"] { color:#B5C9BD !important; }
+[data-testid="stMetricValue"] { color:#F4F3EC !important; font-family:'Cormorant Garamond',Georgia,serif; }
+div[data-testid="stSelectbox"] > label, div[data-testid="stTextInput"] > label { color:#DCE8E1; font-weight:600; }
+div[data-baseweb="select"] > div, div[data-baseweb="input"] > div { background:#103D50; border:1px solid rgba(181,201,189,.3); border-radius:12px; color:#F4F3EC; }
+.stButton button, [data-testid="stPopover"] > button, .stLinkButton a { border-radius:999px; border:1px solid rgba(197,166,106,.55); background:linear-gradient(135deg,#16495A,#0C3448); color:#F4F3EC; transition:all .2s ease; }
+.stButton button:hover, [data-testid="stPopover"] > button:hover, .stLinkButton a:hover { border-color:#C5A66A; color:#fff; transform:translateY(-1px); }
+[data-testid="stExpander"] { border:1px solid rgba(181,201,189,.2); border-radius:14px; background:rgba(16,61,80,.32); }
+[data-testid="stExpander"] summary { color:#F4F3EC; }
+hr { border-color:rgba(197,166,106,.28); }
+.atlas-kicker { color:#B5C9BD; text-transform:uppercase; letter-spacing:.19em; font-size:.68rem; font-weight:700; }
+.atlas-subtitle { color:#B5C9BD; font-size:1rem; max-width:680px; line-height:1.65; }
+.atlas-compass { width:74px; height:74px; filter:drop-shadow(0 5px 15px rgba(0,0,0,.25)); }
+.atlas-brandline { border-bottom:1px solid rgba(197,166,106,.3); padding-bottom:1.15rem; margin-bottom:1.6rem; }
+.atlas-panel { background:linear-gradient(145deg,rgba(16,61,80,.75),rgba(7,29,51,.62)); border:1px solid rgba(197,166,106,.22); border-radius:18px; padding:18px 20px; }
+[data-testid="stPlotlyChart"] { border:1px solid rgba(181,201,189,.16); border-radius:18px; overflow:hidden; }
+</style>
+""", unsafe_allow_html=True)
+
 
 DATA_DIR = Path(__file__).parent / "data"
 ENTITIES_FILE = DATA_DIR / "entities.csv"
@@ -14,11 +48,11 @@ NEWS_FILE = DATA_DIR / "news_inbox.csv"
 SOURCES_FILE = DATA_DIR / "sources.csv"
 
 COLORS = {
-    "Company": "#45C486",
-    "Industry": "#55A6E8",
-    "Technology": "#B99AF7",
-    "Market Driver": "#E9AE55",
-    "Event": "#EF8E65",
+    "Company": "#27B89A",
+    "Industry": "#70B6C8",
+    "Technology": "#B7C9D9",
+    "Market Driver": "#C5A66A",
+    "Event": "#A6B99F",
 }
 
 
@@ -131,25 +165,66 @@ positions = force_layout(nodes, valid_relationships)
 articles = load_csv(NEWS_FILE)
 sources = load_csv(SOURCES_FILE)
 
-st.sidebar.title("🌐 Market Atlas")
-st.sidebar.caption("Global Technology Ecosystem Intelligence")
-page = st.sidebar.radio(
-    "Workspace",
-    ["Market Map", "Entity Directory", "News Monitor", "About"],
-)
-st.sidebar.divider()
-st.sidebar.metric("Entities", len(nodes))
-st.sidebar.metric("Recorded relationships", len(valid_relationships))
-st.sidebar.metric("Collected articles", len(articles))
+
+# Atlas identity and compact compass navigation.
+st.markdown("""
+<div class="atlas-brandline">
+  <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+    <svg class="atlas-compass" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" aria-label="Market Atlas compass">
+      <circle cx="110" cy="110" r="87" fill="#103D50" stroke="#C5A66A" stroke-width="2"/>
+      <path d="M110 110 L110 23 A87 87 0 0 1 197 110 Z" fill="#F4F3EC"/>
+      <path d="M110 110 L197 110 A87 87 0 0 1 110 197 Z" fill="#087E78"/>
+      <path d="M110 110 L110 197 A87 87 0 0 1 23 110 Z" fill="#0B293B"/>
+      <path d="M110 110 L23 110 A87 87 0 0 1 110 23 Z" fill="#B5C9BD"/>
+      <circle cx="110" cy="110" r="87" fill="none" stroke="#C5A66A" stroke-width="2"/>
+      <path d="M110 23 V197 M23 110 H197" stroke="#C5A66A" stroke-width="1.2"/>
+      <circle cx="110" cy="110" r="11" fill="#C5A66A" stroke="#071D33" stroke-width="2"/>
+      <circle cx="110" cy="110" r="4" fill="#071D33"/>
+      <g fill="#C5A66A" font-size="11" text-anchor="middle" font-family="Georgia,serif">
+        <text x="110" y="14">N</text><text x="207" y="114">E</text><text x="110" y="215">S</text><text x="13" y="114">W</text>
+      </g>
+    </svg>
+    <div style="flex:1;min-width:240px;">
+      <div class="atlas-kicker">A global technology ecosystem intelligence platform</div>
+      <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(3rem,7vw,5.8rem);line-height:.92;color:#F4F3EC;letter-spacing:.015em;">MARKET ATLAS</div>
+      <div class="atlas-subtitle" style="margin-top:10px;">Mapping the forces shaping the global technology economy.</div>
+    </div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+nav_col, note_col = st.columns([1, 4])
+with nav_col:
+    with st.popover("✧  EXPLORE", help="Open the atlas navigation"):
+        page = st.radio(
+            "Navigate the atlas",
+            ["Market Map", "Entity Directory", "News Monitor", "About"],
+            key="atlas_navigation",
+            label_visibility="collapsed",
+        )
+with note_col:
+    st.markdown(
+        '<div style="padding:11px 4px;color:#B5C9BD;font-size:.84rem;">'
+        '✦ &nbsp; A living map of companies, technologies, capital, and influence'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+metric_cols = st.columns(3)
+for column, label, value in zip(
+    metric_cols,
+    ["ENTITIES MAPPED", "RECORDED CONNECTIONS", "ARTICLES COLLECTED"],
+    [len(nodes), len(valid_relationships), len(articles)],
+):
+    with column:
+        st.metric(label, value)
 if invalid_relationships:
-    st.sidebar.warning(f"{len(invalid_relationships)} relationships have invalid entity IDs.")
+    st.warning(f"{len(invalid_relationships)} relationships have invalid entity IDs.")
+st.divider()
 
 if page == "Market Map":
-    st.title("Market Atlas")
-    st.caption(
-        "Explore how companies, technologies, industries, and market drivers "
-        "connect across the global technology ecosystem."
-    )
+    st.markdown('<div class="atlas-kicker">Navigate the network</div>', unsafe_allow_html=True)
+    st.title("The Market Map")
+    st.markdown('<div class="atlas-subtitle">Explore how companies, technologies, industries, and market drivers connect across the global technology ecosystem.</div>', unsafe_allow_html=True)
 
     filter_col, search_col, status_col = st.columns([1, 1.5, 1])
     with filter_col:
@@ -251,7 +326,7 @@ if page == "Market Map":
         mode="markers+text",
         text=node_text,
         textposition="bottom center",
-        textfont={"size": 10, "color": "#E7EDF4"},
+        textfont={"size": 10, "color": "#F4F3EC"},
         customdata=node_customdata,
         marker={
             "size": 20,
@@ -273,13 +348,13 @@ if page == "Market Map":
         margin={"l": 25, "r": 25, "t": 20, "b": 25},
         xaxis={"visible": False, "fixedrange": False},
         yaxis={"visible": False, "fixedrange": False},
-        plot_bgcolor="#101820",
-        paper_bgcolor="#101820",
+        plot_bgcolor="#071D33",
+        paper_bgcolor="#071D33",
         dragmode="pan",
-        hoverlabel={"bgcolor": "#202B36", "font": {"color": "white"}},
+        hoverlabel={"bgcolor": "#103D50", "font": {"color": "#F4F3EC"}},
     )
 
-    st.subheader("Interactive relationship network")
+    st.subheader("The connected world")
     st.caption(
         "Drag to pan, scroll to zoom, and click a node to inspect its recorded connections. "
         "A relationship's presence in this map does not by itself establish that it is verified."
@@ -338,6 +413,7 @@ if page == "Market Map":
     )
 
 elif page == "Entity Directory":
+    st.markdown('<div class="atlas-kicker">The registry</div>', unsafe_allow_html=True)
     st.title("Entity Directory")
     st.caption(
         "Browse the persistent registry of companies, industries, technologies, events, and market drivers."
@@ -370,6 +446,7 @@ elif page == "Entity Directory":
             )
 
 elif page == "News Monitor":
+    st.markdown('<div class="atlas-kicker">Signals from the world</div>', unsafe_allow_html=True)
     st.title("News Monitor")
     st.caption(
         "Collected RSS metadata. A collected article is not automatically relevant, "
@@ -429,6 +506,7 @@ elif page == "News Monitor":
                 )
 
 elif page == "About":
+    st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
     st.title("About Market Atlas")
     st.write(
         "Market Atlas is an independent technology ecosystem intelligence project. "
