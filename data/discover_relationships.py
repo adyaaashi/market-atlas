@@ -103,39 +103,42 @@ def discover_relationships():
             article.get("title", ""),
             article.get("summary", ""),
         ]).strip()
-        mentions = detect_mentions(text, patterns)
-        if len(mentions) < 2:
-            continue
+        # Require both entities to appear in the same sentence. This avoids
+        # connecting companies merely because a long article mentions both.
+        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\\s+", text) if part.strip()]
+        article_key = article.get("article_id") or article.get("url", "")
 
-        relation_type, confidence, trigger = classify_relationship(text)
-        ordered = sorted(mentions.items(), key=lambda item: item[1]["position"])
-        # Pair entities in each article. Keep pair direction stable by entity ID;
-        # the text is not strong enough to infer direction reliably.
-        for index, (first_id, first) in enumerate(ordered):
-            for second_id, second in ordered[index + 1:]:
-                left_id, right_id = sorted([first_id, second_id])
-                left = next(item for item in entities if item["entity_id"] == left_id)
-                right = next(item for item in entities if item["entity_id"] == right_id)
-                article_key = article.get("article_id") or article.get("url", "")
-                candidate_id = hashlib.sha256(
-                    (article_key + "|" + left_id + "|" + right_id + "|" + relation_type).encode("utf-8")
-                ).hexdigest()[:14].upper()
-                candidates.append({
-                    "candidate_id": "D" + candidate_id,
-                    "source_id": left_id,
-                    "target_id": right_id,
-                    "source_name": left.get("name", ""),
-                    "target_name": right.get("name", ""),
-                    "relationship_type": relation_type,
-                    "confidence": f"{confidence:.2f}",
-                    "review_status": "Needs review",
-                    "article_title": article.get("title", ""),
-                    "article_url": article.get("url", ""),
-                    "published": article.get("published", ""),
-                    "source_name_publication": article.get("source_name", ""),
-                    "matched_entities": left.get("name", "") + "; " + right.get("name", ""),
-                    "discovery_reason": "Signal: " + trigger,
-                })
+        for sentence in sentences:
+            mentions = detect_mentions(sentence, patterns)
+            if len(mentions) < 2:
+                continue
+
+            relation_type, confidence, trigger = classify_relationship(sentence)
+            ordered = sorted(mentions.items(), key=lambda item: item[1]["position"])
+            for index, (first_id, first) in enumerate(ordered):
+                for second_id, second in ordered[index + 1:]:
+                    left_id, right_id = sorted([first_id, second_id])
+                    left = next(item for item in entities if item["entity_id"] == left_id)
+                    right = next(item for item in entities if item["entity_id"] == right_id)
+                    candidate_id = hashlib.sha256(
+                        (article_key + "|" + left_id + "|" + right_id + "|" + relation_type).encode("utf-8")
+                    ).hexdigest()[:14].upper()
+                    candidates.append({
+                        "candidate_id": "D" + candidate_id,
+                        "source_id": left_id,
+                        "target_id": right_id,
+                        "source_name": left.get("name", ""),
+                        "target_name": right.get("name", ""),
+                        "relationship_type": relation_type,
+                        "confidence": f"{confidence:.2f}",
+                        "review_status": "Needs review",
+                        "article_title": article.get("title", ""),
+                        "article_url": article.get("url", ""),
+                        "published": article.get("published", ""),
+                        "source_name_publication": article.get("source_name", ""),
+                        "matched_entities": left.get("name", "") + "; " + right.get("name", ""),
+                        "discovery_reason": "Same-sentence signal: " + trigger,
+                    })
 
     # Stable de-duplication; the same article/pair/type is represented once.
     unique = {}
