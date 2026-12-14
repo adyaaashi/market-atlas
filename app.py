@@ -31,7 +31,12 @@ html, body, [class*="css"] { font-family:'DM Sans',sans-serif !important; }
   background-image:repeating-linear-gradient(0deg,rgba(230,241,235,.045) 0px,rgba(230,241,235,.045) 1px,transparent 1px,transparent 4px);
   mix-blend-mode:soft-light;
 }
-[data-testid="stHeader"] { background:rgba(7,26,34,.82) !important; }
+[data-testid="stHeader"], header[data-testid="stHeader"] {
+  background:transparent !important; box-shadow:none !important;
+}
+[data-testid="stToolbar"], [data-testid="stDecoration"] {
+  background:transparent !important; border:0 !important; box-shadow:none !important;
+}
 [data-testid="stSidebar"] { display:none; }
 .block-container {
   max-width:1720px !important;
@@ -278,41 +283,38 @@ if "atlas_navigation" not in st.session_state:
 
 compass_svg = """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="51" fill="#0B2B3D" stroke="#83CFC1" stroke-width="1.1" opacity=".98"/>
-  <circle cx="60" cy="60" r="44" fill="none" stroke="#B5C9BD" stroke-width=".65" opacity=".42"/>
-  <circle cx="60" cy="60" r="35" fill="none" stroke="#83CFC1" stroke-width=".55" opacity=".5"/>
-  <g stroke-linejoin="round" stroke-linecap="round">
-    <path d="M60 17 C64 31 67 44 60 60 C53 44 56 31 60 17Z" fill="#D8E9D9" stroke="#83CFC1" stroke-width="1"/>
-    <path d="M60 103 C56 89 53 76 60 60 C67 76 64 89 60 103Z" fill="#087E78" stroke="#83CFC1" stroke-width="1"/>
-    <path d="M17 60 C31 56 44 53 60 60 C44 67 31 64 17 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
-    <path d="M103 60 C89 64 76 67 60 60 C76 53 89 56 103 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
-    <path d="M31 31 L53 53 L60 60 L53 47Z" fill="#83CFC1" opacity=".8"/>
-    <path d="M89 31 L67 53 L60 60 L67 47Z" fill="#83CFC1" opacity=".8"/>
-    <path d="M89 89 L67 67 L60 60 L67 73Z" fill="#83CFC1" opacity=".8"/>
-    <path d="M31 89 L53 67 L60 60 L53 73Z" fill="#83CFC1" opacity=".8"/>
-  </g>
-  <circle cx="60" cy="60" r="10.5" fill="#087E78" stroke="#B9D9C9" stroke-width="1.4"/>
-  <circle cx="60" cy="60" r="5.2" fill="#0B2B3D" stroke="#B5C9BD" stroke-width=".7"/>
-  <circle cx="60" cy="60" r="2.1" fill="#F4F3EC"/>
-  <path d="M60 7 L62 11 L60 14 L58 11Z" fill="#83CFC1"/>
+  <path d="M84 31
+    C68 15 40 22 29 43
+    C14 72 34 101 63 99
+    C91 97 104 70 91 49
+    C80 30 53 30 41 46
+    C29 63 39 83 57 86
+    C73 89 85 75 80 61
+    C76 49 61 45 52 53
+    C44 61 49 73 59 75
+    C67 76 72 69 69 63
+    C67 59 62 58 59 61"
+    fill="none" stroke="#A5C0B4" stroke-width="2.4"
+    stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="84" cy="31" r="2.3" fill="#A5C0B4"/>
 </svg>"""
 compass_data = base64.b64encode(compass_svg.encode("utf-8")).decode("ascii")
-compass_rotation = "rotate(45deg)" if st.session_state.atlas_nav_open else "rotate(0deg)"
+compass_rotation = "scale(1.04)" if st.session_state.atlas_nav_open else "scale(1)"
 st.markdown(f"""
 <style>
 .st-key-atlas_nav_toggle button {{
-  width:88px !important; height:88px !important; min-height:88px !important;
+  width:100px !important; height:100px !important; min-height:100px !important;
   padding:0 !important; border:0 !important; border-radius:50% !important;
   background-color:transparent !important;
   background-image:url("data:image/svg+xml;base64,{compass_data}") !important;
   background-position:center !important; background-repeat:no-repeat !important;
   background-size:contain !important; box-shadow:none !important;
   color:transparent !important; font-size:0 !important;
-  transform:{compass_rotation}; transition:transform .7s cubic-bezier(.2,.8,.2,1) !important;
+  transform:{compass_rotation}; transition:transform .25s ease, filter .25s ease !important;
 }}
 .st-key-atlas_nav_toggle button:hover {{
   border:0 !important; box-shadow:0 0 22px rgba(132,195,181,.13) !important;
-  filter:brightness(1.12); transform:{'rotate(58deg) scale(1.035)' if st.session_state.atlas_nav_open else 'rotate(10deg) scale(1.035)'};
+  filter:brightness(1.12); transform:scale(1.06);
 }}
 .atlas-nav-unfold {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
 @keyframes atlasUnfold {{
