@@ -34,13 +34,13 @@ ALIASES = {
 }
 
 RELATION_PATTERNS = [
-    ("acquisition", re.compile(r"\\b(acquir(?:e|es|ed|ing)|acquisition|bought|buyout|merger|merg(?:e|ed|er))\\b", re.I), 0.91),
-    ("strategic_partnership", re.compile(r"\\b(partner(?:s|ed|ing|ship)?|collaborat(?:e|es|ed|ion)|joint venture|strategic alliance|agreement with)\\b", re.I), 0.86),
-    ("investment", re.compile(r"\\b(invest(?:s|ed|ment|ing)|funding round|stake in|backs|backed)\\b", re.I), 0.84),
-    ("manufacturing_or_supply", re.compile(r"\\b(suppl(?:y|ies|ied|ier)|manufactur(?:e|es|ed|ing) for|fabricat(?:e|es|ed) for|wafer production|component supplier)\\b", re.I), 0.82),
-    ("compute_or_cloud", re.compile(r"\\b(compute capacity|cloud capacity|cloud provider|host(?:s|ed|ing) on|powered by|runs on|cloud infrastructure)\\b", re.I), 0.80),
-    ("customer_or_deployment", re.compile(r"\\b(customer of|adopt(?:s|ed|ing)|deploy(?:s|ed|ing)|uses [^.;]{0,70} platform|selected [^.;]{0,70} as)\\b", re.I), 0.76),
-    ("technology_integration", re.compile(r"\\b(integrat(?:e|es|ed|ion)|interoperab(?:le|ility)|built with|works with)\\b", re.I), 0.73),
+    ("acquisition", re.compile(r"\b(acquir(?:e|es|ed|ing)|acquisition|bought|buyout|merger|merg(?:e|ed|er))\b", re.I), 0.91),
+    ("strategic_partnership", re.compile(r"\b(partner(?:s|ed|ing|ship)?|collaborat(?:e|es|ed|ion)|joint venture|strategic alliance|agreement with)\b", re.I), 0.86),
+    ("investment", re.compile(r"\b(invest(?:s|ed|ment|ing)|funding round|stake in|backs|backed)\b", re.I), 0.84),
+    ("manufacturing_or_supply", re.compile(r"\b(suppl(?:y|ies|ied|ier)|manufactur(?:e|es|ed|ing) for|fabricat(?:e|es|ed) for|wafer production|component supplier)\b", re.I), 0.82),
+    ("compute_or_cloud", re.compile(r"\b(compute capacity|cloud capacity|cloud provider|host(?:s|ed|ing) on|powered by|runs on|cloud infrastructure)\b", re.I), 0.80),
+    ("customer_or_deployment", re.compile(r"\b(customer of|adopt(?:s|ed|ing)|deploy(?:s|ed|ing)|uses [^.;]{0,70} platform|selected [^.;]{0,70} as)\b", re.I), 0.76),
+    ("technology_integration", re.compile(r"\b(integrat(?:e|es|ed|ion)|interoperab(?:le|ility)|built with|works with)\b", re.I), 0.73),
 ]
 
 
@@ -121,7 +121,7 @@ def discover_from_records(entities, articles):
     candidates = []
     for article in articles:
         text = " ".join([article.get("title", ""), article.get("summary", "")]).strip()
-        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\\s+", text) if part.strip()]
+        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
         article_key = article.get("article_id") or article.get("url", "")
         for sentence in sentences:
             mentions = detect_mentions(sentence, patterns)
