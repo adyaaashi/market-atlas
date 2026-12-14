@@ -229,7 +229,7 @@ st.markdown(f"""
   border:1px solid rgba(197,166,106,.28); border-radius:999px;
   padding:.45rem .9rem; background:rgba(16,61,80,.48);
 }}
-.st-key-atlas_navigation label:hover {{ border-color:#C5A66A; }}}
+.st-key-atlas_navigation label:hover {{ border-color:#C5A66A; }}
 </style>
 """, unsafe_allow_html=True)
 
