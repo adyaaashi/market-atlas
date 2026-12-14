@@ -1,0 +1,924 @@
+article_id,entity_id,entity_name,entity_type,article_title,article_url,published,match_location
+S001_5,C010,OpenAI,Company,Investing in San Francisco,https://openai.com/index/investing-in-san-francisco-housing,"Thu, 10 Dec 2026 15:00:00 GMT",Title or summary
+S001_7,C010,OpenAI,Company,Honoring human rights defenders,https://openai.com/index/honoring-human-rights-defenders,"Thu, 10 Dec 2026 14:00:00 GMT",Title or summary
+S001_9,C010,OpenAI,Company,Additional privacy information for Australian users,https://openai.com/policies/au-privacy-information,"Thu, 10 Dec 2026 12:00:00 GMT",Title or summary
+S001_11,C010,OpenAI,Company,Reconstructing molecular structures with AI,https://openai.com/index/reconstructing-molecular-structures-with-ai,"Thu, 10 Dec 2026 08:00:00 GMT",Title or summary
+S001_13,C010,OpenAI,Company,OpenAI and Moonshot partner to introduce earlier interventions to help prevent violence-related harm,https://openai.com/index/violence-interventions-in-chatgpt,"Wed, 09 Dec 2026 18:00:00 GMT",Title or summary
+S001_15,C010,OpenAI,Company,How Mazda and OpenAI are rethinking automotive design with Astra,https://openai.com/index/mazda-openai-automotive-design-astra,"Wed, 09 Dec 2026 16:00:00 GMT",Title or summary
+S001_19,C010,OpenAI,Company,Scaling a coordinated response to critical vulnerabilities,https://openai.com/index/vulnerability-response-with-ai,"Tue, 08 Dec 2026 18:00:00 GMT",Title or summary
+S001_23,C010,OpenAI,Company,Millennium expands access to OpenAI models and expertise,https://openai.com/index/millennium-expands-openai-access,"Tue, 08 Dec 2026 05:00:00 GMT",Title or summary
+S001_25,C010,OpenAI,Company,Joint statement from OpenAI and Anthropic on recent advances in cryptography,https://openai.com/index/joint-statement-recent-advances-cryptography,"Sat, 05 Dec 2026 09:00:00 GMT",Title or summary
+S001_25,C011,Anthropic,Company,Joint statement from OpenAI and Anthropic on recent advances in cryptography,https://openai.com/index/joint-statement-recent-advances-cryptography,"Sat, 05 Dec 2026 09:00:00 GMT",Title or summary
+S001_33,C010,OpenAI,Company,Intuit and OpenAI build NightFalcon to secure complex workflows,https://openai.com/business/customer-stories/intuit,"Thu, 03 Dec 2026 14:00:00 GMT",Title or summary
+S001_37,C010,OpenAI,Company,The demand for frontier intelligence,https://openai.com/index/the-demand-for-frontier-intelligence,"Wed, 02 Dec 2026 20:00:00 GMT",Title or summary
+S001_41,C010,OpenAI,Company,OpenAI and Salesforce expand partnership to bring Salesforce workflows to ChatGPT and dots,https://openai.com/index/expanding-our-salesforce-partnership,"Wed, 02 Dec 2026 01:05:00 GMT",Title or summary
+S001_43,C002,Microsoft,Company,Joint statement on transition to post-quantum cryptography,https://openai.com/index/joint-statement-post-quantum-cryptography,"Wed, 02 Dec 2026 08:00:00 GMT",Title or summary
+S001_43,C004,Amazon,Company,Joint statement on transition to post-quantum cryptography,https://openai.com/index/joint-statement-post-quantum-cryptography,"Wed, 02 Dec 2026 08:00:00 GMT",Title or summary
+S001_43,C010,OpenAI,Company,Joint statement on transition to post-quantum cryptography,https://openai.com/index/joint-statement-post-quantum-cryptography,"Wed, 02 Dec 2026 08:00:00 GMT",Title or summary
+S001_43,C011,Anthropic,Company,Joint statement on transition to post-quantum cryptography,https://openai.com/index/joint-statement-post-quantum-cryptography,"Wed, 02 Dec 2026 08:00:00 GMT",Title or summary
+S001_45,C010,OpenAI,Company,How GoDaddy brings OpenAI Daybreak into everyday security work,https://openai.com/business/customer-stories/godaddy,"Wed, 02 Dec 2026 00:00:00 GMT",Title or summary
+S001_51,C010,OpenAI,Company,OpenAI and AWS expand partnership at re:Invent,https://openai.com/index/openai-aws-reinvent-2026,"Tue, 01 Dec 2026 16:30:00 GMT",Title or summary
+S001_53,C010,OpenAI,Company,Netomi unlocks the agentic web for the enterprise,https://openai.com/business/customer-stories/netomi-2026,"Mon, 30 Nov 2026 08:00:00 GMT",Title or summary
+S001_55,C010,OpenAI,Company,People must remain in control of the future,https://openai.com/index/people-must-remain-in-control-of-the-future,"Mon, 30 Nov 2026 00:00:00 GMT",Title or summary
+S001_69,C010,OpenAI,Company,OpenAI and Cisco introduce Shirudo,https://openai.com/index/introducing-shirudo,"Mon, 23 Nov 2026 21:20:00 GMT",Title or summary
+S001_71,C010,OpenAI,Company,Connected intelligence for in-house legal,https://openai.com/business/learn/connected-intelligence-for-in-house-legal,"Mon, 23 Nov 2026 08:00:00 GMT",Title or summary
+S001_77,C010,OpenAI,Company,Combatting adversarial distillation,https://openai.com/index/combatting-adversarial-distillation,"Fri, 20 Nov 2026 10:00:00 GMT",Title or summary
+S001_83,C010,OpenAI,Company,How OpenAI’s Performance Factory keeps ChatGPT fast,https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast,"Thu, 19 Nov 2026 08:00:00 GMT",Title or summary
+S001_93,C010,OpenAI,Company,The silent consensus,https://openai.com/index/the-silent-consensus,"Wed, 18 Nov 2026 10:00:00 GMT",Title or summary
+S001_95,C010,OpenAI,Company,Research acceleration: The jagged frontier,https://openai.com/index/research-acceleration-jagged-frontier,"Wed, 18 Nov 2026 08:00:00 GMT",Title or summary
+S001_101,C010,OpenAI,Company,Managing frontier AI risk: From training to deployment,https://openai.com/index/managing-frontier-ai-risk,"Wed, 18 Nov 2026 06:00:00 GMT",Title or summary
+S001_103,C010,OpenAI,Company,Advancing chip design with OpenAI models,https://openai.com/index/advancing-chip-design-with-our-models,"Wed, 18 Nov 2026 00:00:00 GMT",Title or summary
+S001_105,C010,OpenAI,Company,Le Groupe Figaro and OpenAI partner to bring Le Figaro journalism to ChatGPT,https://openai.com/index/le-groupe-figaro-and-openai-announce-partnership,"Wed, 18 Nov 2026 00:00:00 GMT",Title or summary
+S001_109,C010,OpenAI,Company,Strengthening NATO and allied cyber defenses with AI,https://openai.com/index/strengthening-nato-allied-cyber-defences-ai,"Tue, 17 Nov 2026 00:00:00 GMT",Title or summary
+S001_115,C010,OpenAI,Company,Introducing OpenAI for Chile,https://openai.com/index/introducing-openai-for-chile,"Tue, 17 Nov 2026 00:00:00 GMT",Title or summary
+S001_123,C010,OpenAI,Company,How Revolut raises ambition without lowering the bar,https://openai.com/business/customer-stories/revolut,"Mon, 16 Nov 2026 09:30:00 GMT",Title or summary
+S001_125,C010,OpenAI,Company,LVMH’s Media Division announces strategic partnership with OpenAI,https://openai.com/index/lvmh-media-division-partnership,"Mon, 16 Nov 2026 09:00:00 GMT",Title or summary
+S001_127,C010,OpenAI,Company,Our first phase of embedded assessments,https://openai.com/index/our-first-phase-of-embedded-assessments,"Mon, 16 Nov 2026 08:00:00 GMT",Title or summary
+S001_133,C010,OpenAI,Company,The King’s Trust and OpenAI launch £1m partnership,https://openai.com/index/the-kings-trust-and-openai,"Mon, 16 Nov 2026 00:00:00 GMT",Title or summary
+S001_139,C010,OpenAI,Company,Our new blog for science,https://openai.com/index/our-new-blog-for-science,"Sun, 15 Nov 2026 22:00:00 GMT",Title or summary
+S001_143,C010,OpenAI,Company,Shield helps technicians hand off legacy portal work with OpenAI,https://openai.com/business/customer-stories/shield,"Fri, 13 Nov 2026 08:00:00 GMT",Title or summary
+S001_145,C010,OpenAI,Company,How Amplitude ships product improvements in 1–2 days with OpenAI,https://openai.com/business/customer-stories/amplitude,"Thu, 12 Nov 2026 20:00:00 GMT",Title or summary
+S001_151,C010,OpenAI,Company,Supporting research on AI and children’s safety,https://openai.com/index/children-first-declaration,"Thu, 12 Nov 2026 00:00:00 GMT",Title or summary
+S001_161,C010,OpenAI,Company,Helping caregivers use AI in everyday life,https://openai.com/index/helping-caregivers-use-ai-in-everyday-life,"Tue, 10 Nov 2026 12:00:00 GMT",Title or summary
+S001_165,C010,OpenAI,Company,Closing the AI guidance gap in education,https://openai.com/index/closing-ai-guidance-gap-education,"Tue, 10 Nov 2026 09:00:00 GMT",Title or summary
+S001_167,C010,OpenAI,Company,Singapore Airlines elevates travel & work with OpenAI technology,https://openai.com/index/singapore-airlines-travel-work,"Tue, 10 Nov 2026 08:00:00 GMT",Title or summary
+S001_169,C010,OpenAI,Company,Work at the Frontier: AI’s effect on freelance work,https://openai.com/index/ai-effect-on-freelance-work,"Tue, 10 Nov 2026 07:00:00 GMT",Title or summary
+S001_171,C010,OpenAI,Company,Cogent and OpenAI build cyber defense factories for enterprises,https://openai.com/index/cogent-security,"Tue, 10 Nov 2026 00:00:00 GMT",Title or summary
+S001_175,C010,OpenAI,Company,Control Room: A central system to track and stop model workloads across our research infrastructure,https://openai.com/index/control-room,"Mon, 09 Nov 2026 13:00:00 GMT",Title or summary
+S001_177,C010,OpenAI,Company,CodeRabbit scales agentic software development and ships 20x more,https://openai.com/index/coderabbit-codex-daybreak,"Mon, 09 Nov 2026 08:00:00 GMT",Title or summary
+S001_179,C010,OpenAI,Company,Kuken Industries searches 70 years of drawings in minutes,https://openai.com/index/kuken,"Mon, 09 Nov 2026 08:00:00 GMT",Title or summary
+S001_183,C010,OpenAI,Company,Partnering with Hacktron to find vulnerabilities in OpenAI’s systems,https://openai.com/index/partnering-with-hacktron,"Fri, 06 Nov 2026 08:00:00 GMT",Title or summary
+S001_185,C010,OpenAI,Company,Measuring how AI agents handle everyday wet-lab science,https://openai.com/index/measuring-how-ai-agents-handle-wet-lab-science,"Fri, 06 Nov 2026 00:00:00 GMT",Title or summary
+S001_191,C010,OpenAI,Company,GPT‑6 Cyber: Advancing the frontier of aligned cybersecurity agents,https://openai.com/index/introducing-gpt-6-cyber,"Thu, 05 Nov 2026 09:00:00 GMT",Title or summary
+S001_193,C010,OpenAI,Company,Merge builds product and business tools with OpenAI technology,https://openai.com/index/merge-builds-with-openai,"Thu, 05 Nov 2026 08:00:00 GMT",Title or summary
+S001_195,C010,OpenAI,Company,Setting a new standard for responsible AI infrastructure,https://openai.com/index/setting-new-standard-responsible-ai-infrastructure,"Thu, 05 Nov 2026 02:00:00 GMT",Title or summary
+S001_199,C010,OpenAI,Company,Franklin Templeton uses OpenAI to support investment research,https://openai.com/index/franklin-templeton,"Thu, 05 Nov 2026 00:00:00 GMT",Title or summary
+S001_201,C010,OpenAI,Company,"OpenAI to acquire Pierre Computer Company, Inc.",https://openai.com/index/openai-to-acquire-pierre,"Wed, 04 Nov 2026 14:30:00 GMT",Title or summary
+S001_203,C004,Amazon,Company,Daybreak Red is now available in AWS GovCloud (US-East),https://openai.com/index/daybreak-red-aws-govcloud,"Wed, 04 Nov 2026 07:00:00 GMT",Title or summary
+S001_205,C010,OpenAI,Company,A thousand fewer paths to root,https://openai.com/index/a-thousand-fewer-paths-to-root,"Wed, 04 Nov 2026 08:00:00 GMT",Title or summary
+S001_213,C010,OpenAI,Company,How Cisco defends at machine speed with OpenAI,https://openai.com/index/cisco-cyber,"Tue, 03 Nov 2026 08:00:00 GMT",Title or summary
+S001_215,C010,OpenAI,Company,Heimstaden is changing residential real estate management with AI,https://openai.com/index/heimstaden,"Tue, 03 Nov 2026 08:00:00 GMT",Title or summary
+S001_217,C010,OpenAI,Company,OpenAI appoints Jill Hazelbaker as Chief Corporate Affairs Officer,https://openai.com/index/jill-hazelbaker-chief-corporate-affairs-officer,"Tue, 03 Nov 2026 00:00:00 GMT",Title or summary
+S001_219,C010,OpenAI,Company,Scaling Git at OpenAI,https://openai.com/index/scaling-git-at-openai,"Mon, 02 Nov 2026 15:30:00 GMT",Title or summary
+S001_221,C010,OpenAI,Company,Introducing the Grid Protectors Program,https://openai.com/index/grid-protectors-program,"Mon, 02 Nov 2026 15:00:00 GMT",Title or summary
+S001_223,C010,OpenAI,Company,Rewarding defenders with bigger bug bounties,https://openai.com/index/rewarding-defenders-with-bigger-bug-bounties,"Mon, 02 Nov 2026 18:00:00 GMT",Title or summary
+S001_225,C010,OpenAI,Company,Preparing our next security sprint to harden OpenAI,https://openai.com/index/preparing-our-next-security-sprint-to-harden-openai,"Mon, 02 Nov 2026 18:00:00 GMT",Title or summary
+S001_229,C010,OpenAI,Company,OpenAI appoints Dan Driscoll as Senior Counselor for National Security Modernization,https://openai.com/index/dan-driscoll-joins-openai,"Mon, 02 Nov 2026 00:00:00 GMT",Title or summary
+S001_233,C010,OpenAI,Company,Making it easier for websites to express AI training preferences,https://openai.com/index/helping-websites-express-ai-training-preferences,"Fri, 30 Oct 2026 09:30:00 GMT",Title or summary
+S001_235,C010,OpenAI,Company,Community safety report and new protections for teens,https://openai.com/index/community-safety-report-and-new-protections-for-teens,"Fri, 30 Oct 2026 09:00:00 GMT",Title or summary
+S001_237,C010,OpenAI,Company,Fair use benefits everyone,https://openai.com/index/fair-use-benefits-everyone,"Fri, 30 Oct 2026 00:00:00 GMT",Title or summary
+S001_239,C010,OpenAI,Company,An updated Model Spec for more capable and beneficial AI,https://openai.com/index/updated-model-spec,"Thu, 29 Oct 2026 17:00:00 GMT",Title or summary
+S001_241,C010,OpenAI,Company,How we detect frontier model misalignment,https://openai.com/index/how-we-detect-frontier-model-misalignment,"Thu, 29 Oct 2026 09:00:00 GMT",Title or summary
+S001_243,C010,OpenAI,Company,How Ropes & Gray is developing AI for transactional diligence,https://openai.com/index/ropes-gray-ai-diligence,"Thu, 29 Oct 2026 07:00:00 GMT",Title or summary
+S001_249,C010,OpenAI,Company,OpenAI and ServiceNow expand partnership across enterprise workflows,https://openai.com/index/openai-servicenow-partnership-expansion,"Wed, 28 Oct 2026 13:15:00 GMT",Title or summary
+S001_253,C010,OpenAI,Company,Legora is building the agentic operating system for legal work,https://openai.com/index/legora,"Wed, 28 Oct 2026 09:30:00 GMT",Title or summary
+S001_255,C010,OpenAI,Company,Retell uses OpenAI models to help power 100M monthly calls,https://openai.com/index/retell-ai,"Tue, 27 Oct 2026 15:00:00 GMT",Title or summary
+S001_257,C010,OpenAI,Company,OpenAI expands partnership with Oracle to bring its apps to ChatGPT,https://openai.com/index/oracle-apps-in-chatgpt,"Tue, 27 Oct 2026 07:00:00 GMT",Title or summary
+S001_259,C010,OpenAI,Company,How Check Point accelerates vulnerability research with Daybreak,https://openai.com/index/check-point-daybreak,"Tue, 27 Oct 2026 00:00:00 GMT",Title or summary
+S001_265,C010,OpenAI,Company,Working with academic communities to build scientific understanding,https://openai.com/index/building-scientific-understanding-with-academic-communities,"Mon, 26 Oct 2026 14:30:00 GMT",Title or summary
+S001_269,C010,OpenAI,Company,ChatGPT’s expanding world of work,https://openai.com/index/chatgpt-expanding-world-of-work,"Mon, 26 Oct 2026 10:00:00 GMT",Title or summary
+S001_271,C010,OpenAI,Company,How Fanatics and OpenAI streamline the fan experience,https://openai.com/index/fanatics-streamline-fan-experience,"Mon, 26 Oct 2026 07:00:00 GMT",Title or summary
+S001_273,C010,OpenAI,Company,How Ultrafast cut incident investigation from hours to minutes at OpenAI,https://openai.com/index/openai-cut-incident-investigation,"Mon, 26 Oct 2026 07:00:00 GMT",Title or summary
+S001_275,C010,OpenAI,Company,Rapidly scaling online storage to serve over 1 billion ChatGPT users (Part II),https://openai.com/index/scaling-storage-one-billion-users-part-two,"Fri, 23 Oct 2026 17:00:00 GMT",Title or summary
+S001_277,C010,OpenAI,Company,Securing our frontier model training environment,https://openai.com/index/securing-our-frontier-model-training-environment,"Fri, 23 Oct 2026 10:00:00 GMT",Title or summary
+S001_279,C010,OpenAI,Company,Anima helps clinics cut call waits by 75% with GPT-6 and GPT-Live,https://openai.com/index/anima,"Fri, 23 Oct 2026 00:00:00 GMT",Title or summary
+S001_281,C010,OpenAI,Company,OpenAI and Poland’s NASK partner to advance AI safety and security,https://openai.com/index/openai-nask-ai-safety-security-partnership,"Fri, 23 Oct 2026 00:00:00 GMT",Title or summary
+S001_285,C010,OpenAI,Company,What FDE means at OpenAI,https://openai.com/index/forward-deployed-engineering-means,"Thu, 22 Oct 2026 06:00:00 GMT",Title or summary
+S001_287,C010,OpenAI,Company,Uber brings ChatGPT Work to all employees with OpenAI,https://openai.com/index/uber-chatgpt-work-rollout,"Thu, 22 Oct 2026 00:00:00 GMT",Title or summary
+S001_289,C010,OpenAI,Company,How AT&T is rethinking in-house legal work with OpenAI,https://openai.com/index/att-legal,"Wed, 21 Oct 2026 17:00:00 GMT",Title or summary
+S001_291,C010,OpenAI,Company,Broad access through consistent standards,https://openai.com/index/broad-access-through-consistent-standards,"Wed, 21 Oct 2026 21:00:00 GMT",Title or summary
+S001_293,C010,OpenAI,Company,OpenAI models are coming to Google Cloud,https://openai.com/index/openai-models-google-cloud,"Wed, 21 Oct 2026 12:00:00 GMT",Title or summary
+S001_299,C010,OpenAI,Company,Using thousands of AI agents to uncover new leads in biological data,https://openai.com/index/scaling-ai-research-for-complex-biological-data,"Wed, 21 Oct 2026 04:50:00 GMT",Title or summary
+S001_301,C010,OpenAI,Company,Cloudflare links vulnerability discovery to defense with OpenAI,https://openai.com/index/cloudflare-cyber,"Wed, 21 Oct 2026 00:00:00 GMT",Title or summary
+S001_303,C010,OpenAI,Company,How we built ChatGPT’s novel ad stack for user trust and relevance,https://openai.com/index/building-chatgpt-ad-stack,"Wed, 21 Oct 2026 07:00:00 GMT",Title or summary
+S001_305,C010,OpenAI,Company,"Democratic governance of frontier AI, part II: Empowering cyber defenders",https://openai.com/index/empowering-cyber-defenders,"Wed, 21 Oct 2026 00:00:00 GMT",Title or summary
+S001_311,C010,OpenAI,Company,OpenAI acquires Orchestra Bio,https://openai.com/index/openai-to-acquire-orchestra-bio,"Tue, 20 Oct 2026 00:00:00 GMT",Title or summary
+S001_313,C010,OpenAI,Company,Advancing coding in low‑resource programming languages,https://openai.com/index/low-resource-programming-languages,"Mon, 19 Oct 2026 12:00:00 GMT",Title or summary
+S001_319,C010,OpenAI,Company,How Localiza reorganized work around generative AI,https://openai.com/index/localiza-generative-ai,"Fri, 16 Oct 2026 00:00:00 GMT",Title or summary
+S001_329,C010,OpenAI,Company,Sullivan & Cromwell brings legal expertise into agreement review,https://openai.com/index/sullivan-cromwell,"Thu, 15 Oct 2026 00:00:00 GMT",Title or summary
+S001_331,C010,OpenAI,Company,Amp puts AI agents to work beyond code with OpenAI models,https://openai.com/index/amp-beyond-coding,"Wed, 14 Oct 2026 12:00:00 GMT",Title or summary
+S001_333,C010,OpenAI,Company,SentinelOne cuts malware analysis from weeks to hours,https://openai.com/index/sentinelone,"Wed, 14 Oct 2026 12:00:00 GMT",Title or summary
+S001_337,C010,OpenAI,Company,How Block is building AI-powered security with OpenAI technology,https://openai.com/index/block-ai-powered-security,"Wed, 14 Oct 2026 07:00:00 GMT",Title or summary
+S001_345,C010,OpenAI,Company,Sophos cuts threat investigation time by 96% with OpenAI Daybreak,https://openai.com/index/sophos,"Fri, 09 Oct 2026 07:00:00 GMT",Title or summary
+S001_349,C010,OpenAI,Company,Pollo AI turns creative ideas into campaigns with OpenAI,https://openai.com/index/pollo-ai,"Thu, 08 Oct 2026 12:00:00 GMT",Title or summary
+S001_353,C010,OpenAI,Company,Disrupting AI-enabled “false front” operations,https://openai.com/index/disrupting-ai-enabled-false-front-operations,"Thu, 08 Oct 2026 00:00:00 GMT",Title or summary
+S001_357,C010,OpenAI,Company,Radisson Hotel Group brings hotel discovery into ChatGPT,https://openai.com/index/radisson,"Wed, 07 Oct 2026 07:00:00 GMT",Title or summary
+S001_361,C010,OpenAI,Company,How Jump Trading is scaling quant research with ChatGPT,https://openai.com/index/jump-trading,"Tue, 06 Oct 2026 12:00:00 GMT",Title or summary
+S001_363,C010,OpenAI,Company,Sharing AI progress in mathematics,https://openai.com/index/sharing-ai-progress-in-mathematics,"Tue, 06 Oct 2026 12:00:00 GMT",Title or summary
+S001_365,C010,OpenAI,Company,Advancing computer use with Ironclad,https://openai.com/index/advancing-computer-use-with-ironclad,"Tue, 06 Oct 2026 10:00:00 GMT",Title or summary
+S001_367,C010,OpenAI,Company,Atlassian and OpenAI expand partnership to turn enterprise knowledge into action,https://openai.com/index/atlassian-partnership,"Tue, 06 Oct 2026 16:00:00 GMT",Title or summary
+S001_369,C010,OpenAI,Company,Our approach to EU text provenance rules,https://openai.com/index/eu-text-provenance,"Mon, 05 Oct 2026 15:00:00 GMT",Title or summary
+S001_371,C010,OpenAI,Company,Building advertising for the way people use AI,https://openai.com/index/new-chatgpt-ads-format-and-measurement,"Mon, 05 Oct 2026 10:00:00 GMT",Title or summary
+S001_375,C010,OpenAI,Company,Chatham scales its capital markets expertise with OpenAI,https://openai.com/index/chatham-financial,"Fri, 02 Oct 2026 00:00:00 GMT",Title or summary
+S001_379,C010,OpenAI,Company,How Albertsons Companies is reimagining retail from the inside out,https://openai.com/index/albertsons-reimagining-retail,"Thu, 01 Oct 2026 16:00:00 GMT",Title or summary
+S001_383,C010,OpenAI,Company,Disrupting a coordinated model-distillation campaign,https://openai.com/index/disrupting-a-coordinated-model-distillation-campaign,"Wed, 30 Sep 2026 10:30:00 GMT",Title or summary
+S001_385,C010,OpenAI,Company,Helping small businesses put AI to work,https://openai.com/index/helping-small-businesses-put-ai-to-work,"Wed, 30 Sep 2026 10:00:00 GMT",Title or summary
+S001_389,C010,OpenAI,Company,DevDay 2026 Recap,https://openai.com/index/devday-2026-recap,"Tue, 29 Sep 2026 10:00:00 GMT",Title or summary
+S001_391,C010,OpenAI,Company,Introducing dots,https://openai.com/index/introducing-dots,"Tue, 29 Sep 2026 00:00:00 GMT",Title or summary
+S001_395,C010,OpenAI,Company,How we will do better for Australia,https://openai.com/index/how-we-will-do-better-for-australia,"Mon, 28 Sep 2026 19:00:00 GMT",Title or summary
+S001_397,C010,OpenAI,Company,The Lenfest Institute grows landmark program with expanded OpenAI support,https://openai.com/index/lenfest-ai-collaborative-expansion,"Mon, 28 Sep 2026 07:00:00 GMT",Title or summary
+S001_405,C010,OpenAI,Company,Lowe’s answers millions of home improvement questions with OpenAI,https://openai.com/index/lowes,"Fri, 25 Sep 2026 07:00:00 GMT",Title or summary
+S001_407,C010,OpenAI,Company,Wayfair boosts catalog accuracy and support speed with OpenAI,https://openai.com/index/wayfair,"Fri, 25 Sep 2026 00:00:00 GMT",Title or summary
+S001_409,C010,OpenAI,Company,Two years of OpenAI Academy,https://openai.com/index/two-years-of-openai-academy,"Wed, 23 Sep 2026 16:00:00 GMT",Title or summary
+S001_411,C010,OpenAI,Company,OpenAI extends cyber access to Ukraine for civilian defense,https://openai.com/index/openai-extends-cyber-access-to-ukraine-for-civilian-defense,"Wed, 23 Sep 2026 13:00:00 GMT",Title or summary
+S001_415,C010,OpenAI,Company,Ringg’s AI agents resolve up to 65% of customer calls with OpenAI,https://openai.com/index/ringg,"Wed, 23 Sep 2026 12:00:00 GMT",Title or summary
+S001_419,C010,OpenAI,Company,Sam Altman’s remarks at the United Nations Security Council,https://openai.com/index/sam-altman-un-security-council-remarks,"Wed, 23 Sep 2026 12:00:00 GMT",Title or summary
+S001_425,C010,OpenAI,Company,Airbnb widens access to GPT-6 Astra and OpenAI frontier models,https://openai.com/index/airbnb-gpt-6-astra,"Wed, 23 Sep 2026 01:00:00 GMT",Title or summary
+S001_427,C010,OpenAI,Company,Grab and OpenAI bring practical AI skills to Southeast Asia,https://openai.com/index/grab-openai-ai-skills-southeast-asia,"Wed, 23 Sep 2026 00:00:00 GMT",Title or summary
+S001_435,C010,OpenAI,Company,Priorities and principles for effective third party assessments,https://openai.com/index/priorities-principles-third-party-assessments,"Tue, 22 Sep 2026 00:00:00 GMT",Title or summary
+S001_439,I003,Artificial Intelligence,Technology,Advisory Group on Mathematics and Artificial Intelligence,https://openai.com/index/advisory-group-on-mathematics-and-ai,"Mon, 21 Sep 2026 12:00:00 GMT",Title or summary
+S001_439,C010,OpenAI,Company,Advisory Group on Mathematics and Artificial Intelligence,https://openai.com/index/advisory-group-on-mathematics-and-ai,"Mon, 21 Sep 2026 12:00:00 GMT",Title or summary
+S001_441,C010,OpenAI,Company,Building standards for the next phase of AI,https://openai.com/index/building-standards-next-phase-ai,"Mon, 21 Sep 2026 10:00:00 GMT",Title or summary
+S001_443,C010,OpenAI,Company,Expanding OpenAI Academy with new learning paths,https://openai.com/index/expanding-openai-academy-with-new-learning-paths,"Mon, 21 Sep 2026 07:00:00 GMT",Title or summary
+S001_447,C010,OpenAI,Company,Introducing the Australian Youth Safety Blueprint,https://openai.com/index/australian-youth-safety-blueprint,"Fri, 18 Sep 2026 12:00:00 GMT",Title or summary
+S001_451,C010,OpenAI,Company,Introducing Astra for Law,https://openai.com/index/astra-for-law,"Thu, 17 Sep 2026 00:00:00 GMT",Title or summary
+S001_453,C010,OpenAI,Company,Helping older adults use AI in everyday life,https://openai.com/index/helping-older-adults-use-ai-in-everyday-life,"Wed, 16 Sep 2026 16:00:00 GMT",Title or summary
+S001_455,C010,OpenAI,Company,Reimagining advertising with AI,https://openai.com/index/reimagining-advertising-with-ai,"Wed, 16 Sep 2026 13:00:00 GMT",Title or summary
+S001_461,C010,OpenAI,Company,Our framework for reporting model misalignment,https://openai.com/index/model-misalignment-reporting-framework,"Wed, 16 Sep 2026 17:00:00 GMT",Title or summary
+S001_463,C010,OpenAI,Company,How workers are unlocking new ways of working,https://openai.com/index/unlocking-new-ways-of-working,"Wed, 16 Sep 2026 09:00:00 GMT",Title or summary
+S001_465,C010,OpenAI,Company,How Fyxer built an AI executive assistant people trust,https://openai.com/index/fyxer,"Mon, 14 Sep 2026 12:00:00 GMT",Title or summary
+S001_469,C010,OpenAI,Company,Rapidly scaling online storage to serve over 1 billion ChatGPT users,https://openai.com/index/scaling-storage-one-billion-users-part-one,"Fri, 11 Sep 2026 10:00:00 GMT",Title or summary
+S001_479,C010,OpenAI,Company,"Expanding AI access and cyber defense for federal, state, local, and tribal governments",https://openai.com/index/expanding-ai-access-us-government,"Thu, 10 Sep 2026 07:00:00 GMT",Title or summary
+S001_487,C010,OpenAI,Company,GPT-6 Astra: The next generation in intelligence for work,https://openai.com/index/gpt-6-astra-next-generation-work,"Wed, 09 Sep 2026 11:00:00 GMT",Title or summary
+S001_489,C010,OpenAI,Company,Paul Christiano joins OpenAI Foundation Board,https://openai.com/index/paul-christiano-joins-openai-foundation-board,"Wed, 09 Sep 2026 17:00:00 GMT",Title or summary
+S001_497,C010,OpenAI,Company,OpenAI expands initiatives to support journalism from classrooms to newsrooms,https://openai.com/index/supporting-journalism-from-classrooms-to-newsrooms,"Tue, 08 Sep 2026 11:00:00 GMT",Title or summary
+S001_501,C010,OpenAI,Company,Funding grants for new research into AI and teen development,https://openai.com/index/teen-development-research-grants,"Tue, 08 Sep 2026 09:00:00 GMT",Title or summary
+S001_505,C010,OpenAI,Company,Supporting independent journalism in Ukraine,https://openai.com/index/supporting-independent-journalism-in-ukraine,"Mon, 07 Sep 2026 00:00:00 GMT",Title or summary
+S001_509,C010,OpenAI,Company,Research acceleration: The view inside OpenAI,https://openai.com/index/research-acceleration-view-inside-openai,"Sun, 06 Sep 2026 08:00:00 GMT",Title or summary
+S001_511,C010,OpenAI,Company,Daybreak for Frontline Defenders: $1B to protect essential services,https://openai.com/index/daybreak-for-frontline-defenders,"Thu, 03 Sep 2026 13:15:00 GMT",Title or summary
+S001_525,C010,OpenAI,Company,Path to Astra: critical capabilities and frontier safeguards,https://openai.com/index/path-to-astra,"Tue, 01 Sep 2026 13:00:00 GMT",Title or summary
+S001_529,C010,OpenAI,Company,How law firm Gilbert + Tobin governs and scales AI with OpenAI,https://openai.com/index/gilbert-tobin,"Tue, 01 Sep 2026 01:00:00 GMT",Title or summary
+S001_531,C010,OpenAI,Company,OpenAI supports California’s bill to advance youth AI safety,https://openai.com/index/supporting-california-bill-advance-ai-youth-safety,"Mon, 31 Aug 2026 07:00:00 GMT",Title or summary
+S001_533,C010,OpenAI,Company,Polimill builds Japan's next-generation public AI infrastructure,https://openai.com/index/polimill,"Mon, 31 Aug 2026 07:00:00 GMT",Title or summary
+S001_537,C010,OpenAI,Company,Our decision on Cursor following its acquisition by SpaceX,https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex,"Fri, 28 Aug 2026 06:00:00 GMT",Title or summary
+S001_539,C010,OpenAI,Company,Supporting Thailand’s next generation of AI startups,https://openai.com/index/supporting-next-generation-ai-startups-thailand,"Fri, 28 Aug 2026 02:00:00 GMT",Title or summary
+S001_543,C010,OpenAI,Company,Expanding OpenAI’s presence in Brazil,https://openai.com/index/expanding-our-presence-in-brazil,"Thu, 27 Aug 2026 03:00:00 GMT",Title or summary
+S001_545,C010,OpenAI,Company,Learning never stops: How AI makes learning continuous,https://openai.com/index/learning-never-stops,"Wed, 26 Aug 2026 10:00:00 GMT",Title or summary
+S001_549,C010,OpenAI,Company,The Hugging Face incident and the road ahead,https://openai.com/index/hugging-face-incident-and-the-road-ahead,"Wed, 26 Aug 2026 00:00:00 GMT",Title or summary
+S001_551,C010,OpenAI,Company,How loveholidays is making everyone a builder with Codex,https://openai.com/index/loveholidays,"Wed, 26 Aug 2026 00:00:00 GMT",Title or summary
+S001_553,C010,OpenAI,Company,The full stack behind abundant intelligence,https://openai.com/index/the-full-stack-behind-abundant-intelligence,"Tue, 25 Aug 2026 07:05:00 GMT",Title or summary
+S001_555,C010,OpenAI,Company,Jalapeño’s first results show industry-leading speed and efficiency in AI inference,https://openai.com/index/jalapeno-first-results,"Tue, 25 Aug 2026 07:00:00 GMT",Title or summary
+S001_557,C010,OpenAI,Company,Disrupting a new covert influence campaign from Russia,https://openai.com/index/disrupting-malicious-uses-of-ai-influence-campaign-russia,"Tue, 25 Aug 2026 00:00:00 GMT",Title or summary
+S001_563,C010,OpenAI,Company,Introducing Intelligence Age,https://openai.com/index/introducing-intelligence-age,"Thu, 20 Aug 2026 07:00:00 GMT",Title or summary
+S001_567,C010,OpenAI,Company,Offering Zero Data Retention for frontier models,https://openai.com/index/offering-zero-data-retention-for-frontier-models,"Wed, 19 Aug 2026 19:00:00 GMT",Title or summary
+S001_573,C010,OpenAI,Company,Strengthening democratic oversight in national security,https://openai.com/index/strengthening-democratic-oversight-in-national-security,"Tue, 18 Aug 2026 19:00:00 GMT",Title or summary
+S001_575,C010,OpenAI,Company,Partnering with CodeAI to prepare the first AI generation,https://openai.com/index/partnering-with-codeai,"Tue, 18 Aug 2026 11:00:00 GMT",Title or summary
+S001_577,C010,OpenAI,Company,Pacing model development in an era of cyber-critical capabilities,https://openai.com/index/pacing-model-development-cyber-capabilities,"Tue, 18 Aug 2026 11:00:00 GMT",Title or summary
+S001_581,C001,NVIDIA,Company,How NVIDIA scales expertise with ChatGPT Work,https://openai.com/index/nvidia/chatgpt-work,"Tue, 18 Aug 2026 00:00:00 GMT",Title or summary
+S001_583,C010,OpenAI,Company,Asana completed a years-long code migration in 2 weeks with Codex,https://openai.com/index/asana,"Tue, 18 Aug 2026 07:00:00 GMT",Title or summary
+S001_585,C010,OpenAI,Company,The Defender’s Window,https://openai.com/index/the-defenders-window,"Mon, 17 Aug 2026 05:30:00 GMT",Title or summary
+S001_587,C010,OpenAI,Company,OpenAI joins PORTS-Pike project,https://openai.com/index/openai-joins-ports-pike-project,"Mon, 17 Aug 2026 05:00:00 GMT",Title or summary
+S001_589,C010,OpenAI,Company,New policy ideas for the Intelligence Age,https://openai.com/index/new-policy-ideas-for-the-intelligence-age,"Mon, 17 Aug 2026 03:15:00 GMT",Title or summary
+S001_593,C010,OpenAI,Company,Previewing Ultrafast mode: GPT-5.6 Sol at up to 14X the speed,https://openai.com/index/previewing-ultrafast,"Thu, 13 Aug 2026 10:00:00 GMT",Title or summary
+S001_595,C010,OpenAI,Company,OpenAI appoints Dali Rajic as Chief Revenue Officer,https://openai.com/index/dali-rajic-chief-revenue-officer,"Thu, 13 Aug 2026 09:00:00 GMT",Title or summary
+S001_597,C010,OpenAI,Company,From assistance to execution: How enterprises put AI to work,https://openai.com/index/how-enterprises-put-ai-to-work,"Wed, 12 Aug 2026 06:00:00 GMT",Title or summary
+S001_601,C004,Amazon,Company,Daybreak models are now available on AWS,https://openai.com/index/daybreak-models-are-now-available-on-aws,"Tue, 11 Aug 2026 10:00:00 GMT",Title or summary
+S001_601,C010,OpenAI,Company,Daybreak models are now available on AWS,https://openai.com/index/daybreak-models-are-now-available-on-aws,"Tue, 11 Aug 2026 10:00:00 GMT",Title or summary
+S001_603,C010,OpenAI,Company,Testing ads in ChatGPT,https://openai.com/index/testing-ads-in-chatgpt,"Tue, 11 Aug 2026 10:00:00 GMT",Title or summary
+S001_605,C010,OpenAI,Company,OpenAI’s letter to Governor Abbott on responsible AI infrastructure in Texas,https://openai.com/index/responsible-ai-infrastructure-texas,"Mon, 10 Aug 2026 14:00:00 GMT",Title or summary
+S001_609,C010,OpenAI,Company,What building an AI-native finance function taught me,https://openai.com/index/building-an-ai-native-finance-function,"Mon, 10 Aug 2026 17:00:00 GMT",Title or summary
+S001_611,C010,OpenAI,Company,Expanding Daybreak as the Cyber Defense Window Narrows,https://openai.com/index/expanding-daybreak-as-the-cyber-defense-window-narrows,"Mon, 10 Aug 2026 10:00:00 GMT",Title or summary
+S001_613,C010,OpenAI,Company,Putting frontier cyber models in more trusted hands,https://openai.com/index/putting-frontier-cyber-models-in-more-trusted-hands,"Mon, 10 Aug 2026 10:00:00 GMT",Title or summary
+S001_621,C010,OpenAI,Company,Responding to the next frontier of critical cyber capabilities,https://openai.com/index/responding-next-frontier-critical-cyber-capabilities,"Fri, 07 Aug 2026 15:20:00 GMT",Title or summary
+S001_627,C010,OpenAI,Company,Working with the American Psychological Association on youth mental health and AI,https://openai.com/index/openai-and-apa-partner-to-advance-responsible-ai,"Thu, 06 Aug 2026 06:00:00 GMT",Title or summary
+S001_629,C010,OpenAI,Company,From asking to doing: How the world is putting ChatGPT to work,https://openai.com/index/how-the-world-is-putting-chatgpt-to-work,"Thu, 06 Aug 2026 00:00:00 GMT",Title or summary
+S001_631,C010,OpenAI,Company,Third-party cyber evaluations involving OpenAI models,https://openai.com/index/third-party-cyber-evaluations-involving-openai-models,"Tue, 04 Aug 2026 19:00:00 GMT",Title or summary
+S001_635,C010,OpenAI,Company,Apple is getting this wrong,https://openai.com/index/apple-is-getting-this-wrong,"Mon, 03 Aug 2026 22:00:00 GMT",Title or summary
+S001_639,C010,OpenAI,Company,Circles powers telco personalization with OpenAI technology,https://openai.com/index/circles,"Mon, 03 Aug 2026 00:00:00 GMT",Title or summary
+S001_641,C010,OpenAI,Company,Ten advances in mathematics and theoretical computer science,https://openai.com/index/ten-advances-in-mathematics,"Sat, 01 Aug 2026 00:00:00 GMT",Title or summary
+S001_643,C010,OpenAI,Company,Advancing responsible AI across Europe,https://openai.com/index/advancing-responsible-ai-across-europe,"Fri, 31 Jul 2026 15:00:00 GMT",Title or summary
+S001_649,C010,OpenAI,Company,Disrupting a Cambodia-based criminal scam operation,https://openai.com/index/disrupting-malicious-uses-of-ai-criminal-scam-operation,"Fri, 31 Jul 2026 00:00:00 GMT",Title or summary
+S001_651,C010,OpenAI,Company,Advancing the price-performance frontier with GPT-5.6,https://openai.com/index/advancing-the-price-performance-frontier-with-gpt-5-6,"Thu, 30 Jul 2026 10:00:00 GMT",Title or summary
+S001_653,C010,OpenAI,Company,How avatarin built a 24/7 retail agent with GPT-Realtime,https://openai.com/index/avatarin,"Thu, 30 Jul 2026 00:00:00 GMT",Title or summary
+S001_657,C010,OpenAI,Company,Accelerating scientific discovery with ChatGPT for Academic Researchers,https://openai.com/index/chatgpt-for-academic-researchers,"Wed, 29 Jul 2026 10:00:00 GMT",Title or summary
+S001_663,C010,OpenAI,Company,How AI is expanding what people do at work,https://openai.com/index/how-ai-is-expanding-what-people-do-at-work,"Mon, 27 Jul 2026 03:30:00 GMT",Title or summary
+S001_667,C010,OpenAI,Company,Building AI infrastructure with the Effingham County community,https://openai.com/index/building-ai-infrastructure-with-the-effingham-county-community,"Wed, 22 Jul 2026 13:00:00 GMT",Title or summary
+S001_669,C010,OpenAI,Company,How news organizations are using AI to advance their vital missions,https://openai.com/index/how-news-organizations-are-using-ai,"Wed, 22 Jul 2026 13:00:00 GMT",Title or summary
+S001_671,C010,OpenAI,Company,Advancing the next era of national science,https://openai.com/index/advancing-the-next-era-of-national-science,"Wed, 22 Jul 2026 12:00:00 GMT",Title or summary
+S001_673,C010,OpenAI,Company,Introducing OpenAI Presence,https://openai.com/index/introducing-openai-presence,"Wed, 22 Jul 2026 05:30:00 GMT",Title or summary
+S001_677,C010,OpenAI,Company,Introducing the ChatGPT for small business program,https://openai.com/index/introducing-chatgpt-small-business-program,"Tue, 21 Jul 2026 17:00:00 GMT",Title or summary
+S001_679,C010,OpenAI,Company,OpenAI and Hugging Face partner to address security incident during model evaluation,https://openai.com/index/hugging-face-model-evaluation-security-incident,"Tue, 21 Jul 2026 07:00:00 GMT",Title or summary
+S001_681,C010,OpenAI,Company,David Vélez and Robin Vince join the boards of the OpenAI Foundation and OpenAI Group PBC,https://openai.com/index/david-velez-robin-vince-join-openai-boards,"Tue, 21 Jul 2026 00:00:00 GMT",Title or summary
+S001_683,C010,OpenAI,Company,Safety and alignment in an era of long-horizon models,https://openai.com/index/safety-alignment-long-horizon-models,"Mon, 20 Jul 2026 10:00:00 GMT",Title or summary
+S001_685,C010,OpenAI,Company,A scorecard for the AI age,https://openai.com/index/a-scorecard-for-the-ai-age,"Fri, 17 Jul 2026 10:00:00 GMT",Title or summary
+S001_687,C010,OpenAI,Company,Why teens deserve access to safe AI,https://openai.com/index/why-teens-deserve-access-safe-ai,"Thu, 16 Jul 2026 16:00:00 GMT",Title or summary
+S001_689,C010,OpenAI,Company,How Codex became a collaborator for OpenAI’s creative team,https://openai.com/index/codex-collaborator-creative-team,"Thu, 16 Jul 2026 07:00:00 GMT",Title or summary
+S001_691,C010,OpenAI,Company,How Cars24 scales conversations and builds faster with OpenAI,https://openai.com/index/cars24,"Thu, 16 Jul 2026 00:00:00 GMT",Title or summary
+S001_693,C010,OpenAI,Company,The US is advancing AI safety through state and federal action,https://openai.com/index/advancing-ai-safety-through-state-and-federal-action,"Wed, 15 Jul 2026 12:00:00 GMT",Title or summary
+S001_695,C010,OpenAI,Company,GPT-Red: Unlocking Self-Improvement for Robustness,https://openai.com/index/unlocking-self-improvement-gpt-red,"Wed, 15 Jul 2026 10:00:00 GMT",Title or summary
+S001_703,C010,OpenAI,Company,How Deutsche Telekom is rewiring telecommunications with AI,https://openai.com/index/deutsche-telekom,"Fri, 10 Jul 2026 07:00:00 GMT",Title or summary
+S001_707,C002,Microsoft,Company,GPT-5.6 is now the preferred model in Microsoft 365 Copilot,https://openai.com/index/gpt-5-6-preferred-model-microsoft-365-copilot,"Thu, 09 Jul 2026 13:00:00 GMT",Title or summary
+S001_713,C010,OpenAI,Company,GPT-5.5 Bio Bug Bounty,https://openai.com/index/bio-bug-bounty,"Thu, 09 Jul 2026 10:00:00 GMT",Title or summary
+S001_715,C010,OpenAI,Company,Our approach to government and national security partnerships,https://openai.com/index/government-national-security-partnerships,"Wed, 08 Jul 2026 13:30:00 GMT",Title or summary
+S001_717,C010,OpenAI,Company,Separating signal from noise in coding evaluations,https://openai.com/index/separating-signal-from-noise-coding-evaluations,"Wed, 08 Jul 2026 13:00:00 GMT",Title or summary
+S001_719,C010,OpenAI,Company,Helping K–12 educators build practical AI skills,https://openai.com/index/k-12-educators-practical-skills,"Wed, 08 Jul 2026 10:00:00 GMT",Title or summary
+S001_723,C010,OpenAI,Company,MUFG aims to become AI-native with OpenAI,https://openai.com/index/mufg,"Tue, 07 Jul 2026 00:00:00 GMT",Title or summary
+S001_727,C010,OpenAI,Company,How ChatGPT adoption has expanded,https://openai.com/index/how-chatgpt-adoption-has-expanded,"Tue, 30 Jun 2026 09:00:00 GMT",Title or summary
+S001_731,C010,OpenAI,Company,Core dump epidemiology: fixing an 18-year-old bug,https://openai.com/index/core-dump-epidemiology-data-infrastructure-bug,"Tue, 30 Jun 2026 00:00:00 GMT",Title or summary
+S001_735,C010,OpenAI,Company,Mapping Europe’s AI Workforce Opportunity,https://openai.com/index/mapping-ai-jobs-transition-eu,"Mon, 29 Jun 2026 07:00:00 GMT",Title or summary
+S001_737,C010,OpenAI,Company,HP Inc. launches Frontier strategic partnership with OpenAI,https://openai.com/index/hp-frontier-partnership,"Sun, 28 Jun 2026 17:00:00 GMT",Title or summary
+S001_739,C010,OpenAI,Company,Previewing GPT-5.6 Sol: a next-generation model,https://openai.com/index/previewing-gpt-5-6-sol,"Fri, 26 Jun 2026 10:00:00 GMT",Title or summary
+S001_741,C010,OpenAI,Company,How agents are transforming work,https://openai.com/index/how-agents-are-transforming-work,"Thu, 25 Jun 2026 02:00:00 GMT",Title or summary
+S001_743,C007,Broadcom,Company,OpenAI and Broadcom unveil LLM-optimized inference chip,https://openai.com/index/openai-broadcom-jalapeno-inference-chip,"Wed, 24 Jun 2026 06:00:00 GMT",Title or summary
+S001_743,C010,OpenAI,Company,OpenAI and Broadcom unveil LLM-optimized inference chip,https://openai.com/index/openai-broadcom-jalapeno-inference-chip,"Wed, 24 Jun 2026 06:00:00 GMT",Title or summary
+S001_745,C010,OpenAI,Company,Helping build shared standards for advanced AI,https://openai.com/index/helping-build-shared-standards-for-advanced-ai,"Tue, 23 Jun 2026 13:00:00 GMT",Title or summary
+S001_749,C010,OpenAI,Company,How Omio is building the future of conversational travel,https://openai.com/index/omio,"Tue, 23 Jun 2026 00:00:00 GMT",Title or summary
+S001_751,C010,OpenAI,Company,Daybreak: Tools for securing every organization in the world,https://openai.com/index/daybreak-securing-the-world,"Mon, 22 Jun 2026 10:00:00 GMT",Title or summary
+S001_753,C010,OpenAI,Company,Patch the Planet: a Daybreak initiative to support open source maintainers,https://openai.com/index/patch-the-planet,"Mon, 22 Jun 2026 10:00:00 GMT",Title or summary
+S001_757,C010,OpenAI,Company,Samsung Electronics brings ChatGPT and Codex to employees,https://openai.com/index/samsung-electronics-chatgpt-codex-deployment,"Sun, 21 Jun 2026 23:00:00 GMT",Title or summary
+S001_759,C010,OpenAI,Company,New usage analytics and updated spend controls for enterprises,https://openai.com/index/chatgpt-enterprise-spend-controls,"Thu, 18 Jun 2026 17:00:00 GMT",Title or summary
+S001_763,C010,OpenAI,Company,Using AI to help physicians diagnose rare genetic diseases affecting children,https://openai.com/index/diagnose-rare-childhood-diseases,"Thu, 18 Jun 2026 08:00:00 GMT",Title or summary
+S001_765,C010,OpenAI,Company,A near-autonomous AI chemist improves a challenging reaction in medicinal chemistry,https://openai.com/index/ai-chemist-improves-reaction,"Wed, 17 Jun 2026 10:00:00 GMT",Title or summary
+S001_769,C010,OpenAI,Company,Predicting model behavior before release by simulating deployment,https://openai.com/index/deployment-simulation,"Tue, 16 Jun 2026 00:00:00 GMT",Title or summary
+S001_771,C010,OpenAI,Company,Introducing the OpenAI Partner Network,https://openai.com/index/introducing-openai-partner-network,"Sun, 14 Jun 2026 17:00:00 GMT",Title or summary
+S001_773,C010,OpenAI,Company,New OpenAI Academy courses for the next era of work,https://openai.com/index/academy-courses-applying-ai-at-work,"Fri, 12 Jun 2026 10:00:00 GMT",Title or summary
+S001_775,C010,OpenAI,Company,How Preply combines AI and human tutors to personalize learning,https://openai.com/index/preply,"Fri, 12 Jun 2026 00:00:00 GMT",Title or summary
+S001_779,C010,OpenAI,Company,Supporting Europe’s work in ensuring a trustworthy AI ecosystem,https://openai.com/index/supporting-eu-trustworthy-ai-ecosystem,"Thu, 11 Jun 2026 00:00:00 GMT",Title or summary
+S001_781,C010,OpenAI,Company,OpenAI to acquire Ona,https://openai.com/index/openai-to-acquire-ona,"Thu, 11 Jun 2026 00:00:00 GMT",Title or summary
+S001_783,C010,OpenAI,Company,BBVA puts AI at the core of banking with OpenAI,https://openai.com/index/bbva,"Thu, 11 Jun 2026 00:00:00 GMT",Title or summary
+S001_785,C010,OpenAI,Company,Access OpenAI models and Codex through your Oracle cloud commitment,https://openai.com/index/openai-on-oracle-cloud,"Wed, 10 Jun 2026 20:00:00 GMT",Title or summary
+S001_787,C010,OpenAI,Company,PRC-linked influence operations are targeting AI debates in the US,https://openai.com/index/prc-linked-influence-operations-ai-debates,"Wed, 10 Jun 2026 12:00:00 GMT",Title or summary
+S001_789,C010,OpenAI,Company,From data to decisions: how LSEG is scaling trusted AI,https://openai.com/index/lseg,"Wed, 10 Jun 2026 00:00:00 GMT",Title or summary
+S001_797,C010,OpenAI,Company,Confidential submission of draft S-1 to the SEC,https://openai.com/index/openai-submits-confidential-s-1,"Mon, 08 Jun 2026 14:00:00 GMT",Title or summary
+S001_799,C010,OpenAI,Company,Built to benefit everyone: our plan,https://openai.com/index/built-to-benefit-everyone-our-plan,"Mon, 08 Jun 2026 01:30:00 GMT",Title or summary
+S001_801,C010,OpenAI,Company,Introducing the OpenAI Economic Research Exchange,https://openai.com/index/introducing-the-openai-economic-research-exchange,"Mon, 08 Jun 2026 00:00:00 GMT",Title or summary
+S001_813,C010,OpenAI,Company,OpenAI public policy agenda,https://openai.com/index/public-policy-agenda,"Wed, 03 Jun 2026 10:00:00 GMT",Title or summary
+S001_815,C010,OpenAI,Company,A blueprint for democratic governance of frontier AI,https://openai.com/index/frontier-safety-blueprint,"Wed, 03 Jun 2026 10:00:00 GMT",Title or summary
+S001_817,C010,OpenAI,Company,Travelers deploys AI-powered claims countrywide with OpenAI,https://openai.com/index/travelers,"Tue, 02 Jun 2026 12:00:00 GMT",Title or summary
+S001_823,C010,OpenAI,Company,Advancing youth safety and opportunity through global leadership,https://openai.com/index/advancing-youth-safety-and-opportunity-through-global-leadership,"Tue, 02 Jun 2026 07:00:00 GMT",Title or summary
+S001_829,C010,OpenAI,Company,Building the infrastructure for the Intelligence Age in Michigan,https://openai.com/index/stargate-michigan-data-center,"Mon, 01 Jun 2026 12:00:00 GMT",Title or summary
+S001_831,C010,OpenAI,Company,OpenAI frontier models and Codex are now available on AWS,https://openai.com/index/openai-frontier-models-and-codex-are-now-available-on-aws,"Mon, 01 Jun 2026 10:00:00 GMT",Title or summary
+S001_833,C010,OpenAI,Company,“Tech and Tariffs” Campaign: Influence activity targeting US tech policy,https://openai.com/index/disrupting-malicious-uses-of-ai-tech-and-tariffs,"Mon, 01 Jun 2026 00:00:00 GMT",Title or summary
+S001_835,I004,Data Centers,Industry,“Data Center Bandwagon” Campaign: US-targeted influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-data-center-bandwagon,"Mon, 01 Jun 2026 00:00:00 GMT",Title or summary
+S001_835,C010,OpenAI,Company,“Data Center Bandwagon” Campaign: US-targeted influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-data-center-bandwagon,"Mon, 01 Jun 2026 00:00:00 GMT",Title or summary
+S001_837,C010,OpenAI,Company,Boston Children’s uses AI to unlock new diagnoses,https://openai.com/index/boston-childrens-hospital,"Fri, 29 May 2026 12:00:00 GMT",Title or summary
+S001_841,C010,OpenAI,Company,Strengthening societal resilience with Rosalind Biodefense,https://openai.com/index/strengthening-societal-resilience-with-rosalind-biodefense,"Fri, 29 May 2026 03:00:00 GMT",Title or summary
+S001_843,C010,OpenAI,Company,A shared playbook for trustworthy third party evaluations,https://openai.com/index/trustworthy-third-party-evaluations-foundations,"Fri, 29 May 2026 00:00:00 GMT",Title or summary
+S001_847,C010,OpenAI,Company,OpenAI’s Frontier Governance Framework,https://openai.com/index/openai-frontier-governance-framework,"Thu, 28 May 2026 00:00:00 GMT",Title or summary
+S001_849,C010,OpenAI,Company,Cisco and OpenAI redefine enterprise engineering with Codex,https://openai.com/index/cisco,"Wed, 27 May 2026 11:00:00 GMT",Title or summary
+S001_851,C010,OpenAI,Company,Building self-improving tax agents with Codex,https://openai.com/index/building-self-improving-tax-agents-with-codex,"Wed, 27 May 2026 07:00:00 GMT",Title or summary
+S001_853,C010,OpenAI,Company,Warp’s big bet on building open source with GPT-5.5,https://openai.com/index/warp,"Wed, 27 May 2026 00:00:00 GMT",Title or summary
+S001_855,C010,OpenAI,Company,Election information and safeguards in 2026,https://openai.com/index/election-safeguards-2026,"Wed, 27 May 2026 00:00:00 GMT",Title or summary
+S001_859,C010,OpenAI,Company,"OpenAI, Grupo Folha and Grupo UOL announce strategic content partnership",https://openai.com/index/grupo-folha-grupo-uol-partnership,"Mon, 25 May 2026 00:00:00 GMT",Title or summary
+S001_861,C010,OpenAI,Company,OpenAI named a Leader in enterprise coding agents by Gartner,https://openai.com/index/gartner-2026-agentic-coding-leader,"Fri, 22 May 2026 00:00:00 GMT",Title or summary
+S001_865,C010,OpenAI,Company,AdventHealth advances whole-person care with OpenAI,https://openai.com/index/adventhealth,"Thu, 21 May 2026 12:00:00 GMT",Title or summary
+S001_867,C010,OpenAI,Company,An OpenAI model has disproved a central conjecture in discrete geometry,https://openai.com/index/model-disproves-discrete-geometry-conjecture,"Wed, 20 May 2026 00:00:00 GMT",Title or summary
+S001_869,C010,OpenAI,Company,The next phase of OpenAI’s Education for Countries,https://openai.com/index/the-next-phase-of-education-for-countries,"Wed, 20 May 2026 00:00:00 GMT",Title or summary
+S001_873,C010,OpenAI,Company,Introducing OpenAI for Singapore,https://openai.com/index/introducing-openai-for-singapore,"Tue, 19 May 2026 20:30:00 GMT",Title or summary
+S001_875,C010,OpenAI,Company,"Advancing content provenance for a safer, more transparent AI ecosystem",https://openai.com/index/advancing-content-provenance,"Tue, 19 May 2026 10:45:00 GMT",Title or summary
+S001_877,C010,OpenAI,Company,OpenAI and Dell partner to bring Codex to hybrid and on-premise enterprise environments,https://openai.com/index/dell-codex-enterprise-partnership,"Mon, 18 May 2026 10:00:00 GMT",Title or summary
+S001_879,C010,OpenAI,Company,OpenAI and Malta partner to bring ChatGPT Plus to all citizens,https://openai.com/index/malta-chatgpt-plus-partnership,"Sat, 16 May 2026 00:00:00 GMT",Title or summary
+S001_893,C010,OpenAI,Company,"Building a safe, effective sandbox to enable Codex on Windows",https://openai.com/index/building-codex-windows-sandbox,"Wed, 13 May 2026 11:00:00 GMT",Title or summary
+S001_895,C010,OpenAI,Company,Our response to the TanStack npm supply chain attack,https://openai.com/index/our-response-to-the-tanstack-npm-supply-chain-attack,"Wed, 13 May 2026 00:00:00 GMT",Title or summary
+S001_901,C001,NVIDIA,Company,How NVIDIA engineers and researchers build with Codex,https://openai.com/index/nvidia,"Tue, 12 May 2026 00:00:00 GMT",Title or summary
+S001_907,C010,OpenAI,Company,OpenAI Campus Network: Student club interest form,https://openai.com/index/openai-campus-network-student-club-interest-form,"Mon, 11 May 2026 10:00:00 GMT",Title or summary
+S001_911,C010,OpenAI,Company,OpenAI launches DeployCo to help businesses build around intelligence,https://openai.com/index/openai-launches-the-deployment-company,"Mon, 11 May 2026 06:00:00 GMT",Title or summary
+S001_913,C010,OpenAI,Company,Running Codex safely at OpenAI,https://openai.com/index/running-codex-safely,"Fri, 08 May 2026 12:30:00 GMT",Title or summary
+S001_915,C010,OpenAI,Company,Scaling Trusted Access for Cyber with GPT-5.5 and GPT-5.5-Cyber,https://openai.com/index/gpt-5-5-with-trusted-access-for-cyber,"Thu, 07 May 2026 13:00:00 GMT",Title or summary
+S001_917,C010,OpenAI,Company,Parloa builds service agents customers want to talk to,https://openai.com/index/parloa,"Thu, 07 May 2026 11:00:00 GMT",Title or summary
+S001_919,C010,OpenAI,Company,Advancing voice intelligence with new models in the API,https://openai.com/index/advancing-voice-intelligence-with-new-models-in-the-api,"Thu, 07 May 2026 10:00:00 GMT",Title or summary
+S001_927,C010,OpenAI,Company,Uber uses OpenAI to help people earn smarter and book faster,https://openai.com/index/uber,"Wed, 06 May 2026 00:00:00 GMT",Title or summary
+S001_929,C010,OpenAI,Company,How frontier firms are pulling ahead,https://openai.com/index/introducing-b2b-signals,"Wed, 06 May 2026 00:00:00 GMT",Title or summary
+S001_937,C010,OpenAI,Company,Unlocking large scale AI training networks with MRC (Multipath Reliable Connection),https://openai.com/index/mrc-supercomputer-networking,"Tue, 05 May 2026 10:00:00 GMT",Title or summary
+S001_941,C010,OpenAI,Company,New ways to buy ChatGPT ads,https://openai.com/index/new-ways-to-buy-chatgpt-ads,"Tue, 05 May 2026 00:00:00 GMT",Title or summary
+S001_943,C010,OpenAI,Company,Advancing youth safety and wellbeing in EMEA,https://openai.com/index/advancing-youth-safety-in-emea,"Tue, 05 May 2026 00:00:00 GMT",Title or summary
+S001_945,C010,OpenAI,Company,OpenAI and PwC collaborate to reimagine the office of the CFO,https://openai.com/index/openai-pwc-finance-collaboration,"Mon, 04 May 2026 21:00:00 GMT",Title or summary
+S001_947,C010,OpenAI,Company,How OpenAI delivers low-latency voice AI at scale,https://openai.com/index/delivering-low-latency-voice-ai-at-scale,"Mon, 04 May 2026 00:00:00 GMT",Title or summary
+S001_953,C010,OpenAI,Company,Building the compute infrastructure for the Intelligence Age,https://openai.com/index/building-the-compute-infrastructure-for-the-intelligence-age,"Wed, 29 Apr 2026 15:00:00 GMT",Title or summary
+S001_955,C010,OpenAI,Company,Cybersecurity in the Intelligence Age,https://openai.com/index/cybersecurity-in-the-intelligence-age,"Wed, 29 Apr 2026 04:00:00 GMT",Title or summary
+S001_957,C010,OpenAI,Company,"OpenAI models, Codex, and Managed Agents come to AWS",https://openai.com/index/openai-on-aws,"Tue, 28 Apr 2026 00:00:00 GMT",Title or summary
+S001_959,C010,OpenAI,Company,Our commitment to community safety,https://openai.com/index/our-commitment-to-community-safety,"Tue, 28 Apr 2026 00:00:00 GMT",Title or summary
+S001_961,C010,OpenAI,Company,OpenAI available at FedRAMP Moderate,https://openai.com/index/openai-available-at-fedramp-moderate,"Mon, 27 Apr 2026 14:00:00 GMT",Title or summary
+S001_963,C002,Microsoft,Company,The next phase of the Microsoft OpenAI partnership,https://openai.com/index/next-phase-of-microsoft-partnership,"Mon, 27 Apr 2026 06:00:00 GMT",Title or summary
+S001_963,C010,OpenAI,Company,The next phase of the Microsoft OpenAI partnership,https://openai.com/index/next-phase-of-microsoft-partnership,"Mon, 27 Apr 2026 06:00:00 GMT",Title or summary
+S001_967,C010,OpenAI,Company,Choco automates food distribution with AI agents,https://openai.com/index/choco,"Mon, 27 Apr 2026 00:00:00 GMT",Title or summary
+S001_979,C010,OpenAI,Company,Making ChatGPT better for clinicians,https://openai.com/index/making-chatgpt-better-for-clinicians,"Wed, 22 Apr 2026 15:00:00 GMT",Title or summary
+S001_987,C010,OpenAI,Company,Introducing OpenAI Privacy Filter,https://openai.com/index/introducing-openai-privacy-filter,"Wed, 22 Apr 2026 00:00:00 GMT",Title or summary
+S001_991,C010,OpenAI,Company,Scaling Codex to enterprises worldwide,https://openai.com/index/scaling-codex-to-enterprises-worldwide,"Tue, 21 Apr 2026 00:00:00 GMT",Title or summary
+S001_993,C010,OpenAI,Company,OpenAI helps Hyatt advance AI among colleagues,https://openai.com/index/hyatt-advances-ai-with-chatgpt-enterprise,"Mon, 20 Apr 2026 00:00:00 GMT",Title or summary
+S001_997,C010,OpenAI,Company,Introducing GPT-Rosalind for life sciences research,https://openai.com/index/introducing-gpt-rosalind,"Thu, 16 Apr 2026 01:00:00 GMT",Title or summary
+S001_999,C010,OpenAI,Company,Accelerating the cyber defense ecosystem that protects us all,https://openai.com/index/accelerating-cyber-defense-ecosystem,"Thu, 16 Apr 2026 00:00:00 GMT",Title or summary
+S001_1001,C010,OpenAI,Company,The next evolution of the Agents SDK,https://openai.com/index/the-next-evolution-of-the-agents-sdk,"Wed, 15 Apr 2026 10:00:00 GMT",Title or summary
+S001_1003,C010,OpenAI,Company,Trusted access for the next era of cyber defense,https://openai.com/index/scaling-trusted-access-for-cyber-defense,"Tue, 14 Apr 2026 00:00:00 GMT",Title or summary
+S001_1005,C010,OpenAI,Company,Enterprises power agentic workflows in Cloudflare Agent Cloud with OpenAI,https://openai.com/index/cloudflare-openai-agent-cloud,"Mon, 13 Apr 2026 06:00:00 GMT",Title or summary
+S001_1017,C010,OpenAI,Company,Our response to the Axios developer tool compromise,https://openai.com/index/axios-developer-tool-compromise,"Fri, 10 Apr 2026 00:00:00 GMT",Title or summary
+S001_1033,C010,OpenAI,Company,Applications of AI at OpenAI,https://openai.com/academy/applications-of-ai,"Fri, 10 Apr 2026 00:00:00 GMT",Title or summary
+S001_1037,I003,Artificial Intelligence,Technology,AI fundamentals,https://openai.com/academy/what-is-ai,"Fri, 10 Apr 2026 00:00:00 GMT",Title or summary
+S001_1037,T002,Large Language Models,Technology,AI fundamentals,https://openai.com/academy/what-is-ai,"Fri, 10 Apr 2026 00:00:00 GMT",Title or summary
+S001_1055,C010,OpenAI,Company,The next phase of enterprise AI,https://openai.com/index/next-phase-of-enterprise-ai,"Wed, 08 Apr 2026 14:00:00 GMT",Title or summary
+S001_1057,C010,OpenAI,Company,Introducing the Child Safety Blueprint,https://openai.com/index/introducing-child-safety-blueprint,"Wed, 08 Apr 2026 05:00:00 GMT",Title or summary
+S001_1059,C010,OpenAI,Company,Announcing the OpenAI Safety Fellowship,https://openai.com/index/introducing-openai-safety-fellowship,"Mon, 06 Apr 2026 10:00:00 GMT",Title or summary
+S001_1061,C010,OpenAI,Company,OpenAI acquires TBPN,https://openai.com/index/openai-acquires-tbpn,"Thu, 02 Apr 2026 10:30:00 GMT",Title or summary
+S001_1067,C010,OpenAI,Company,Accelerating the next phase of AI,https://openai.com/index/accelerating-the-next-phase-ai,"Tue, 31 Mar 2026 13:00:00 GMT",Title or summary
+S001_1069,C010,OpenAI,Company,Helping disaster response teams turn AI into action across Asia,https://openai.com/index/helping-disaster-response-teams-asia,"Sun, 29 Mar 2026 22:15:00 GMT",Title or summary
+S001_1073,C010,OpenAI,Company,Inside our approach to the Model Spec,https://openai.com/index/our-approach-to-the-model-spec,"Wed, 25 Mar 2026 10:00:00 GMT",Title or summary
+S001_1075,C010,OpenAI,Company,Introducing the OpenAI Safety Bug Bounty program,https://openai.com/index/safety-bug-bounty,"Wed, 25 Mar 2026 00:00:00 GMT",Title or summary
+S001_1077,C010,OpenAI,Company,Helping developers build safer AI experiences for teens,https://openai.com/index/teen-safety-policies-gpt-oss-safeguard,"Tue, 24 Mar 2026 11:00:00 GMT",Title or summary
+S001_1081,C010,OpenAI,Company,Update on the OpenAI Foundation,https://openai.com/index/update-on-the-openai-foundation,"Tue, 24 Mar 2026 09:00:00 GMT",Title or summary
+S001_1085,C010,OpenAI,Company,How we monitor internal coding agents for misalignment,https://openai.com/index/how-we-monitor-internal-coding-agents-misalignment,"Thu, 19 Mar 2026 10:00:00 GMT",Title or summary
+S001_1087,C010,OpenAI,Company,OpenAI to acquire Astral,https://openai.com/index/openai-to-acquire-astral,"Thu, 19 Mar 2026 00:00:00 GMT",Title or summary
+S001_1089,C010,OpenAI,Company,OpenAI Japan announces Japan Teen Safety Blueprint to put teen safety first,https://openai.com/index/japan-teen-safety-blueprint,"Tue, 17 Mar 2026 10:00:00 GMT",Title or summary
+S001_1099,C010,OpenAI,Company,From model to agent: Equipping the Responses API with a computer environment,https://openai.com/index/equip-responses-api-computer-environment,"Wed, 11 Mar 2026 11:00:00 GMT",Title or summary
+S001_1107,C010,OpenAI,Company,OpenAI to acquire Promptfoo,https://openai.com/index/openai-to-acquire-promptfoo,"Mon, 09 Mar 2026 10:00:00 GMT",Title or summary
+S001_1111,C010,OpenAI,Company,How Descript engineers multilingual video dubbing at scale,https://openai.com/index/descript,"Fri, 06 Mar 2026 00:00:00 GMT",Title or summary
+S001_1113,C010,OpenAI,Company,How Balyasny Asset Management built an AI research engine,https://openai.com/index/balyasny-asset-management,"Fri, 06 Mar 2026 00:00:00 GMT",Title or summary
+S001_1115,C010,OpenAI,Company,"Reasoning models struggle to control their chains of thought, and that’s good",https://openai.com/index/reasoning-models-chain-of-thought-controllability,"Thu, 05 Mar 2026 10:00:00 GMT",Title or summary
+S001_1117,C010,OpenAI,Company,Introducing GPT-5.4,https://openai.com/index/introducing-gpt-5-4,"Thu, 05 Mar 2026 10:00:00 GMT",Title or summary
+S001_1121,C010,OpenAI,Company,Ensuring AI use in education leads to opportunity,https://openai.com/index/ai-education-opportunity,"Thu, 05 Mar 2026 09:00:00 GMT",Title or summary
+S001_1127,C010,OpenAI,Company,Introducing ChatGPT for Excel and new financial data integrations,https://openai.com/index/chatgpt-for-excel,"Thu, 05 Mar 2026 00:00:00 GMT",Title or summary
+S001_1135,C010,OpenAI,Company,Understanding AI and learning outcomes,https://openai.com/index/understanding-ai-and-learning-outcomes,"Wed, 04 Mar 2026 00:00:00 GMT",Title or summary
+S001_1141,C010,OpenAI,Company,Our agreement with the Department of War,https://openai.com/index/our-agreement-with-the-department-of-war,"Sat, 28 Feb 2026 12:30:00 GMT",Title or summary
+S001_1143,C001,NVIDIA,Company,Scaling AI for everyone,https://openai.com/index/scaling-ai-for-everyone,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1143,C004,Amazon,Company,Scaling AI for everyone,https://openai.com/index/scaling-ai-for-everyone,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1145,C004,Amazon,Company,Introducing the Stateful Runtime Environment for Agents in Amazon Bedrock,https://openai.com/index/introducing-the-stateful-runtime-environment-for-agents-in-amazon-bedrock,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1145,C010,OpenAI,Company,Introducing the Stateful Runtime Environment for Agents in Amazon Bedrock,https://openai.com/index/introducing-the-stateful-runtime-environment-for-agents-in-amazon-bedrock,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1147,C002,Microsoft,Company,Joint Statement from OpenAI and Microsoft,https://openai.com/index/continuing-microsoft-partnership,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1147,C010,OpenAI,Company,Joint Statement from OpenAI and Microsoft,https://openai.com/index/continuing-microsoft-partnership,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1149,C004,Amazon,Company,OpenAI and Amazon announce strategic partnership,https://openai.com/index/amazon-partnership,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1149,C010,OpenAI,Company,OpenAI and Amazon announce strategic partnership,https://openai.com/index/amazon-partnership,"Fri, 27 Feb 2026 05:30:00 GMT",Title or summary
+S001_1151,C010,OpenAI,Company,An update on our mental health-related work,https://openai.com/index/update-on-mental-health-related-work,"Fri, 27 Feb 2026 00:00:00 GMT",Title or summary
+S001_1153,C010,OpenAI,Company,Pacific Northwest National Laboratory and OpenAI partner to accelerate federal permitting,https://openai.com/index/pacific-northwest-national-laboratory,"Thu, 26 Feb 2026 10:00:00 GMT",Title or summary
+S001_1155,C010,OpenAI,Company,OpenAI Codex and Figma launch seamless code-to-design experience,https://openai.com/index/figma-partnership,"Thu, 26 Feb 2026 06:00:00 GMT",Title or summary
+S001_1159,C010,OpenAI,Company,Arvind KC appointed Chief People Officer,https://openai.com/index/arvind-kc-chief-people-officer,"Tue, 24 Feb 2026 13:40:00 GMT",Title or summary
+S001_1163,C010,OpenAI,Company,OpenAI announces Frontier Alliance Partners,https://openai.com/index/frontier-alliance-partners,"Mon, 23 Feb 2026 05:30:00 GMT",Title or summary
+S001_1167,C010,OpenAI,Company,Advancing independent research on AI alignment,https://openai.com/index/advancing-independent-research-ai-alignment,"Thu, 19 Feb 2026 18:00:00 GMT",Title or summary
+S001_1169,C010,OpenAI,Company,Introducing OpenAI for India,https://openai.com/index/openai-for-india,"Wed, 18 Feb 2026 21:00:00 GMT",Title or summary
+S001_1171,C010,OpenAI,Company,Introducing EVMbench,https://openai.com/index/introducing-evmbench,"Wed, 18 Feb 2026 00:00:00 GMT",Title or summary
+S001_1173,C010,OpenAI,Company,GPT-5.2 derives a new result in theoretical physics,https://openai.com/index/new-result-theoretical-physics,"Fri, 13 Feb 2026 11:00:00 GMT",Title or summary
+S001_1177,C010,OpenAI,Company,Scaling social science research,https://openai.com/index/scaling-social-science-research,"Fri, 13 Feb 2026 09:00:00 GMT",Title or summary
+S001_1179,C010,OpenAI,Company,Beyond rate limits: scaling access to Codex and Sora,https://openai.com/index/beyond-rate-limits,"Fri, 13 Feb 2026 09:00:00 GMT",Title or summary
+S001_1185,C010,OpenAI,Company,Bringing ChatGPT to GenAI.mil,https://openai.com/index/bringing-chatgpt-to-genaimil,"Mon, 09 Feb 2026 11:00:00 GMT",Title or summary
+S001_1187,C010,OpenAI,Company,"Making AI work for everyone, everywhere: our approach to localization",https://openai.com/index/our-approach-to-localization,"Fri, 06 Feb 2026 10:00:00 GMT",Title or summary
+S001_1189,C010,OpenAI,Company,GPT-5 lowers the cost of cell-free protein synthesis,https://openai.com/index/gpt-5-lowers-protein-synthesis-cost,"Thu, 05 Feb 2026 11:00:00 GMT",Title or summary
+S001_1191,C010,OpenAI,Company,Introducing Trusted Access for Cyber,https://openai.com/index/trusted-access-for-cyber,"Thu, 05 Feb 2026 10:00:00 GMT",Title or summary
+S001_1193,C010,OpenAI,Company,Introducing OpenAI Frontier,https://openai.com/index/introducing-openai-frontier,"Thu, 05 Feb 2026 06:00:00 GMT",Title or summary
+S001_1203,C010,OpenAI,Company,Snowflake and OpenAI partner to bring frontier intelligence to enterprise data,https://openai.com/index/snowflake-partnership,"Mon, 02 Feb 2026 06:00:00 GMT",Title or summary
+S001_1207,C010,OpenAI,Company,“Cyber Special Operations”: China-linked influence planning,https://openai.com/index/disrupting-malicious-uses-of-ai-cyber-special-operations,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1209,C010,OpenAI,Company,Operation “Fish Food”: Russia-origin content farm activity,https://openai.com/index/disrupting-malicious-uses-of-ai-fish-food,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1211,C010,OpenAI,Company,Operation “Trolling Stone”: Russia-linked influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-trolling-stone,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1213,C010,OpenAI,Company,Operation “No Bell”: Coordinated criticism of the US and allies,https://openai.com/index/disrupting-malicious-uses-of-ai-no-bell,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1215,C010,OpenAI,Company,Operation “Date Bait”: AI-enabled scam targeting loveseekers,https://openai.com/index/disrupting-malicious-uses-of-ai-date-bait,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1217,C010,OpenAI,Company,Operation “False Witness”: Fake recovery service impersonating authorities,https://openai.com/index/disrupting-malicious-uses-of-ai-false-witness,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1219,C010,OpenAI,Company,Romance scams: AI-enabled romance scam workflows,https://openai.com/index/disrupting-malicious-uses-of-ai-romance-scam,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1221,C010,OpenAI,Company,Silver lining playbook: Likely China-origin activity targeting US persons,https://openai.com/index/disrupting-malicious-uses-of-ai-silver-lining-playbook,"Sun, 01 Feb 2026 00:00:00 GMT",Title or summary
+S001_1223,C010,OpenAI,Company,Inside OpenAI’s in-house data agent,https://openai.com/index/inside-our-in-house-data-agent,"Thu, 29 Jan 2026 10:00:00 GMT",Title or summary
+S001_1227,C010,OpenAI,Company,"Retiring GPT-4o, GPT-4.1, GPT-4.1 mini, and OpenAI o4-mini in ChatGPT",https://openai.com/index/retiring-gpt-4o-and-older-models,"Thu, 29 Jan 2026 00:00:00 GMT",Title or summary
+S001_1229,C010,OpenAI,Company,The next chapter for AI in the EU,https://openai.com/index/the-next-chapter-for-ai-in-the-eu,"Wed, 28 Jan 2026 01:00:00 GMT",Title or summary
+S001_1233,C010,OpenAI,Company,Keeping your data safe when an AI agent clicks a link,https://openai.com/index/ai-agent-link-safety,"Wed, 28 Jan 2026 00:00:00 GMT",Title or summary
+S001_1235,C010,OpenAI,Company,PVH reimagines the future of fashion with OpenAI,https://openai.com/index/pvh-future-of-fashion,"Tue, 27 Jan 2026 06:00:00 GMT",Title or summary
+S001_1237,C010,OpenAI,Company,TRUSTBANK uses AI agents to personalize Furusato Nozei gifts,https://openai.com/index/trustbank,"Tue, 27 Jan 2026 00:00:00 GMT",Title or summary
+S001_1247,C010,OpenAI,Company,Scaling PostgreSQL to power 800 million ChatGPT users,https://openai.com/index/scaling-postgresql,"Thu, 22 Jan 2026 12:00:00 GMT",Title or summary
+S001_1253,C010,OpenAI,Company,How Higgsfield turns simple ideas into cinematic social videos,https://openai.com/index/higgsfield,"Wed, 21 Jan 2026 10:00:00 GMT",Title or summary
+S001_1255,C010,OpenAI,Company,Introducing Edu for Countries,https://openai.com/index/edu-for-countries,"Wed, 21 Jan 2026 01:00:00 GMT",Title or summary
+S001_1259,C010,OpenAI,Company,Horizon 1000: Advancing AI for primary healthcare,https://openai.com/index/horizon-1000,"Tue, 20 Jan 2026 21:00:00 GMT",Title or summary
+S001_1263,C010,OpenAI,Company,ServiceNow powers actionable enterprise AI with OpenAI,https://openai.com/index/servicenow-powers-actionable-enterprise-ai-with-openai,"Tue, 20 Jan 2026 05:45:00 GMT",Title or summary
+S001_1267,C010,OpenAI,Company,A business that scales with the value of intelligence,https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence,"Sun, 18 Jan 2026 10:00:00 GMT",Title or summary
+S001_1271,C010,OpenAI,Company,Our approach to advertising and expanding access to ChatGPT,https://openai.com/index/our-approach-to-advertising-and-expanding-access,"Fri, 16 Jan 2026 00:00:00 GMT",Title or summary
+S001_1273,I003,Artificial Intelligence,Technology,Investing in Merge Labs,https://openai.com/index/investing-in-merge-labs,"Thu, 15 Jan 2026 07:00:00 GMT",Title or summary
+S001_1273,C010,OpenAI,Company,Investing in Merge Labs,https://openai.com/index/investing-in-merge-labs,"Thu, 15 Jan 2026 07:00:00 GMT",Title or summary
+S001_1279,C010,OpenAI,Company,Strengthening the U.S. AI supply chain through domestic manufacturing,https://openai.com/index/strengthening-the-us-ai-supply-chain,"Thu, 15 Jan 2026 00:00:00 GMT",Title or summary
+S001_1283,C010,OpenAI,Company,How OpenAI Uses Codex to Accelerate Engineering,https://openai.com/business/learn/how-openai-uses-codex,"Wed, 14 Jan 2026 21:27:09 GMT",Title or summary
+S001_1285,C010,OpenAI,Company,OpenAI partners with Cerebras,https://openai.com/index/cerebras-partnership,"Wed, 14 Jan 2026 14:00:00 GMT",Title or summary
+S001_1289,C010,OpenAI,Company,OpenAI and SoftBank Group partner with SB Energy,https://openai.com/index/stargate-sb-energy-partnership,"Fri, 09 Jan 2026 11:00:00 GMT",Title or summary
+S001_1291,C010,OpenAI,Company,Datadog uses Codex for system-level code review,https://openai.com/index/datadog,"Fri, 09 Jan 2026 00:00:00 GMT",Title or summary
+S001_1293,C010,OpenAI,Company,OpenAI for Healthcare,https://openai.com/index/openai-for-healthcare,"Thu, 08 Jan 2026 12:00:00 GMT",Title or summary
+S001_1301,C010,OpenAI,Company,Announcing OpenAI Grove Cohort 2,https://openai.com/index/openai-grove,"Fri, 02 Jan 2026 10:00:00 GMT",Title or summary
+S001_1303,C010,OpenAI,Company,Continuously hardening ChatGPT Atlas against prompt injection,https://openai.com/index/hardening-atlas-against-prompt-injection,"Mon, 22 Dec 2025 00:00:00 GMT",Title or summary
+S001_1305,C010,OpenAI,Company,One in a million: celebrating the customers shaping AI’s future,https://openai.com/index/one-in-a-million-customers,"Mon, 22 Dec 2025 00:00:00 GMT",Title or summary
+S001_1307,C010,OpenAI,Company,Evaluating chain-of-thought monitorability,https://openai.com/index/evaluating-chain-of-thought-monitorability,"Thu, 18 Dec 2025 12:00:00 GMT",Title or summary
+S001_1309,C010,OpenAI,Company,AI literacy resources for teens and parents,https://openai.com/index/ai-literacy-resources-for-teens-and-parents,"Thu, 18 Dec 2025 11:00:00 GMT",Title or summary
+S001_1311,C010,OpenAI,Company,Deepening our collaboration with the U.S. Department of Energy,https://openai.com/index/us-department-of-energy-collaboration,"Thu, 18 Dec 2025 11:00:00 GMT",Title or summary
+S001_1313,C010,OpenAI,Company,Updating our Model Spec with teen protections,https://openai.com/index/updating-model-spec-with-teen-protections,"Thu, 18 Dec 2025 11:00:00 GMT",Title or summary
+S001_1315,C010,OpenAI,Company,Introducing GPT-5.2-Codex,https://openai.com/index/introducing-gpt-5-2-codex,"Thu, 18 Dec 2025 00:00:00 GMT",Title or summary
+S001_1319,C010,OpenAI,Company,Introducing OpenAI Academy for News Organizations,https://openai.com/index/openai-academy-for-news-organizations,"Wed, 17 Dec 2025 06:00:00 GMT",Title or summary
+S001_1325,C010,OpenAI,Company,Evaluating AI’s ability to perform scientific research tasks,https://openai.com/index/frontierscience,"Tue, 16 Dec 2025 09:00:00 GMT",Title or summary
+S001_1327,C010,OpenAI,Company,Measuring AI’s capability to accelerate biological research,https://openai.com/index/accelerating-biological-research-in-the-wet-lab,"Tue, 16 Dec 2025 08:00:00 GMT",Title or summary
+S001_1333,C010,OpenAI,Company,"BNY builds “AI for everyone, everywhere” with OpenAI",https://openai.com/index/bny,"Fri, 12 Dec 2025 00:00:00 GMT",Title or summary
+S001_1335,C010,OpenAI,Company,How We Used Codex to Ship Sora for Android in 28 Days,https://openai.com/index/shipping-sora-for-android-with-codex,"Fri, 12 Dec 2025 00:00:00 GMT",Title or summary
+S001_1337,C010,OpenAI,Company,BBVA and OpenAI collaborate to transform global banking,https://openai.com/index/bbva-collaboration-expansion,"Fri, 12 Dec 2025 00:00:00 GMT",Title or summary
+S001_1339,C010,OpenAI,Company,Advancing science and math with GPT-5.2,https://openai.com/index/gpt-5-2-for-science-and-math,"Thu, 11 Dec 2025 10:00:00 GMT",Title or summary
+S001_1341,C010,OpenAI,Company,Ten years,https://openai.com/index/ten-years,"Thu, 11 Dec 2025 00:00:00 GMT",Title or summary
+S001_1343,C010,OpenAI,Company,Update to GPT-5 System Card: GPT-5.2,https://openai.com/index/gpt-5-system-card-update-gpt-5-2,"Thu, 11 Dec 2025 00:00:00 GMT",Title or summary
+S001_1345,C010,OpenAI,Company,"How Podium is arming 10,000+ SMBs with AI agents",https://openai.com/index/podium,"Thu, 11 Dec 2025 00:00:00 GMT",Title or summary
+S001_1347,C010,OpenAI,Company,Introducing GPT-5.2,https://openai.com/index/introducing-gpt-5-2,"Thu, 11 Dec 2025 00:00:00 GMT",Title or summary
+S001_1349,C010,OpenAI,Company,The Walt Disney Company and OpenAI reach landmark agreement to bring beloved characters to Sora,https://openai.com/index/disney-sora-agreement,"Thu, 11 Dec 2025 00:00:00 GMT",Title or summary
+S001_1351,C010,OpenAI,Company,Strengthening cyber resilience as AI capabilities advance,https://openai.com/index/strengthening-cyber-resilience,"Wed, 10 Dec 2025 12:00:00 GMT",Title or summary
+S001_1355,C010,OpenAI,Company,"OpenAI co-founds Agentic AI Foundation, donates AGENTS.md",https://openai.com/index/agentic-ai-foundation,"Tue, 09 Dec 2025 09:00:00 GMT",Title or summary
+S001_1357,C010,OpenAI,Company,Launching our first OpenAI Certifications courses,https://openai.com/index/openai-certificate-courses,"Tue, 09 Dec 2025 06:00:00 GMT",Title or summary
+S001_1359,C010,OpenAI,Company,Bringing powerful AI to millions across Europe with Deutsche Telekom,https://openai.com/index/deutsche-telekom-collaboration,"Tue, 09 Dec 2025 00:00:00 GMT",Title or summary
+S001_1361,C010,OpenAI,Company,Commonwealth Bank of Australia builds AI fluency at scale,https://openai.com/index/commonwealth-bank-of-australia,"Tue, 09 Dec 2025 00:00:00 GMT",Title or summary
+S001_1363,C010,OpenAI,Company,OpenAI appoints Denise Dresser as Chief Revenue Officer,https://openai.com/index/openai-appoints-denise-dresser,"Tue, 09 Dec 2025 00:00:00 GMT",Title or summary
+S001_1365,C010,OpenAI,Company,Instacart and OpenAI partner on AI shopping experiences,https://openai.com/index/instacart-partnership,"Mon, 08 Dec 2025 06:00:00 GMT",Title or summary
+S001_1367,C010,OpenAI,Company,The state of enterprise AI,https://openai.com/index/the-state-of-enterprise-ai-2025-report,"Mon, 08 Dec 2025 04:00:00 GMT",Title or summary
+S001_1371,C010,OpenAI,Company,Introducing OpenAI for Australia,https://openai.com/global-affairs/openai-for-australia,"Thu, 04 Dec 2025 19:00:00 GMT",Title or summary
+S001_1373,C010,OpenAI,Company,OpenAI to acquire Neptune,https://openai.com/index/openai-to-acquire-neptune,"Wed, 03 Dec 2025 10:00:00 GMT",Title or summary
+S001_1375,C010,OpenAI,Company,How confessions can keep language models honest,https://openai.com/index/how-confessions-can-keep-language-models-honest,"Wed, 03 Dec 2025 10:00:00 GMT",Title or summary
+S001_1377,C010,OpenAI,Company,Announcing the initial People-First AI Fund grantees,https://openai.com/index/people-first-ai-fund-grantees,"Wed, 03 Dec 2025 08:00:00 GMT",Title or summary
+S001_1381,C010,OpenAI,Company,Funding grants for new research into AI and mental health,https://openai.com/index/ai-mental-health-research-grants,"Mon, 01 Dec 2025 12:00:00 GMT",Title or summary
+S001_1383,C010,OpenAI,Company,OpenAI and NORAD team up to bring new magic to “NORAD Tracks Santa”,https://openai.com/index/norad-holiday-collaboration,"Mon, 01 Dec 2025 06:00:00 GMT",Title or summary
+S001_1385,C010,OpenAI,Company,OpenAI takes an ownership stake in Thrive Holdings to accelerate enterprise AI adoption,https://openai.com/index/thrive-holdings,"Mon, 01 Dec 2025 05:00:00 GMT",Title or summary
+S001_1387,C010,OpenAI,Company,Accenture and OpenAI accelerate enterprise AI success,https://openai.com/index/accenture-partnership,"Mon, 01 Dec 2025 05:00:00 GMT",Title or summary
+S001_1389,C010,OpenAI,Company,Mixpanel security incident: what OpenAI users need to know,https://openai.com/index/mixpanel-incident,"Wed, 26 Nov 2025 19:00:00 GMT",Title or summary
+S001_1391,C010,OpenAI,Company,Expanding data residency access to business customers worldwide,https://openai.com/index/expanding-data-residency-access-to-business-customers-worldwide,"Tue, 25 Nov 2025 22:00:00 GMT",Title or summary
+S001_1399,C010,OpenAI,Company,OpenAI and Foxconn collaborate to strengthen U.S. manufacturing across the AI supply chain,https://openai.com/index/openai-and-foxconn-collaborate,"Thu, 20 Nov 2025 14:50:00 GMT",Title or summary
+S001_1401,C010,OpenAI,Company,"Helping 1,000 small businesses build with AI",https://openai.com/index/small-business-ai-jam,"Thu, 20 Nov 2025 06:00:00 GMT",Title or summary
+S001_1403,C010,OpenAI,Company,Early experiments in accelerating science with GPT-5,https://openai.com/index/accelerating-science-gpt-5,"Thu, 20 Nov 2025 00:00:00 GMT",Title or summary
+S001_1407,C010,OpenAI,Company,Strengthening our safety ecosystem with external testing,https://openai.com/index/strengthening-safety-with-external-testing,"Wed, 19 Nov 2025 12:00:00 GMT",Title or summary
+S001_1411,C010,OpenAI,Company,OpenAI and Target team up on new AI-powered experiences,https://openai.com/index/target-partnership,"Wed, 19 Nov 2025 06:00:00 GMT",Title or summary
+S001_1421,C010,OpenAI,Company,Intuit and OpenAI join forces on new AI-powered experiences,https://openai.com/index/intuit-partnership,"Tue, 18 Nov 2025 05:00:00 GMT",Title or summary
+S001_1423,C010,OpenAI,Company,How OpenAI uses ChatGPT Atlas at work,https://openai.com/business/learn/how-openai-uses-chatgpt-atlas-at-work,"Tue, 18 Nov 2025 00:00:00 GMT",Title or summary
+S001_1425,C010,OpenAI,Company,OpenAI named Emerging Leader in Generative AI,https://openai.com/index/gartner-2025-emerging-leader,"Mon, 17 Nov 2025 10:00:00 GMT",Title or summary
+S001_1427,C010,OpenAI,Company,Introducing OpenAI for Ireland,https://openai.com/index/openai-for-ireland,"Fri, 14 Nov 2025 04:00:00 GMT",Title or summary
+S001_1429,C010,OpenAI,Company,Understanding neural networks through sparse circuits,https://openai.com/index/understanding-neural-networks-through-sparse-circuits,"Thu, 13 Nov 2025 10:00:00 GMT",Title or summary
+S001_1439,C010,OpenAI,Company,Fighting the New York Times’ invasion of user privacy,https://openai.com/index/fighting-nyt-user-privacy-invasion,"Wed, 12 Nov 2025 06:00:00 GMT",Title or summary
+S001_1445,C010,OpenAI,Company,Free ChatGPT for transitioning U.S. servicemembers and veterans,https://openai.com/index/chatgpt-for-veterans,"Mon, 10 Nov 2025 02:00:00 GMT",Title or summary
+S001_1447,C010,OpenAI,Company,Understanding prompt injections: a frontier security challenge,https://openai.com/index/prompt-injections,"Fri, 07 Nov 2025 11:30:00 GMT",Title or summary
+S001_1451,C010,OpenAI,Company,Introducing the Teen Safety Blueprint,https://openai.com/index/introducing-the-teen-safety-blueprint,"Thu, 06 Nov 2025 00:00:00 GMT",Title or summary
+S001_1453,C010,OpenAI,Company,How CRED is tapping AI to deliver premium customer experiences,https://openai.com/index/cred-swamy-seetharaman,"Wed, 05 Nov 2025 21:30:00 GMT",Title or summary
+S001_1457,C010,OpenAI,Company,1 million business customers putting AI to work,https://openai.com/index/1-million-businesses-putting-ai-to-work,"Wed, 05 Nov 2025 05:00:00 GMT",Title or summary
+S001_1459,C010,OpenAI,Company,Introducing IndQA,https://openai.com/index/introducing-indqa,"Mon, 03 Nov 2025 22:30:00 GMT",Title or summary
+S001_1461,C010,OpenAI,Company,AWS and OpenAI announce multi-year strategic partnership,https://openai.com/index/aws-and-openai-partnership,"Mon, 03 Nov 2025 06:00:00 GMT",Title or summary
+S001_1463,C010,OpenAI,Company,Expanding Stargate to Michigan,https://openai.com/index/expanding-stargate-to-michigan,"Thu, 30 Oct 2025 13:30:00 GMT",Title or summary
+S001_1465,C010,OpenAI,Company,Introducing Aardvark: OpenAI’s agentic security researcher,https://openai.com/index/introducing-aardvark,"Thu, 30 Oct 2025 11:00:00 GMT",Title or summary
+S001_1469,C010,OpenAI,Company,Introducing gpt-oss-safeguard,https://openai.com/index/introducing-gpt-oss-safeguard,"Wed, 29 Oct 2025 00:00:00 GMT",Title or summary
+S001_1477,C010,OpenAI,Company,Built to benefit everyone,https://openai.com/index/built-to-benefit-everyone,"Tue, 28 Oct 2025 06:00:00 GMT",Title or summary
+S001_1479,C002,Microsoft,Company,The next chapter of the Microsoft–OpenAI partnership,https://openai.com/index/next-chapter-of-microsoft-openai-partnership,"Tue, 28 Oct 2025 06:00:00 GMT",Title or summary
+S001_1479,C010,OpenAI,Company,The next chapter of the Microsoft–OpenAI partnership,https://openai.com/index/next-chapter-of-microsoft-openai-partnership,"Tue, 28 Oct 2025 06:00:00 GMT",Title or summary
+S001_1481,C010,OpenAI,Company,Seizing the AI opportunity,https://openai.com/global-affairs/seizing-the-ai-opportunity,"Mon, 27 Oct 2025 12:00:00 GMT",Title or summary
+S001_1483,C010,OpenAI,Company,Strengthening ChatGPT’s responses in sensitive conversations,https://openai.com/index/strengthening-chatgpt-responses-in-sensitive-conversations,"Mon, 27 Oct 2025 10:00:00 GMT",Title or summary
+S001_1489,C010,OpenAI,Company,"OpenAI acquires Software Applications Incorporated, maker of Sky",https://openai.com/index/openai-acquires-software-applications-incorporated,"Thu, 23 Oct 2025 10:00:00 GMT",Title or summary
+S001_1491,C010,OpenAI,Company,Consensus accelerates research with GPT-5 and Responses API,https://openai.com/index/consensus,"Thu, 23 Oct 2025 09:00:00 GMT",Title or summary
+S001_1495,C010,OpenAI,Company,AI in South Korea—OpenAI’s Economic Blueprint,https://openai.com/index/south-korea-economic-blueprint,"Thu, 23 Oct 2025 00:00:00 GMT",Title or summary
+S001_1497,C010,OpenAI,Company,The next chapter for UK sovereign AI,https://openai.com/index/the-next-chapter-for-uk-sovereign-ai,"Wed, 22 Oct 2025 16:00:00 GMT",Title or summary
+S001_1499,C010,OpenAI,Company,AI in Japan—OpenAI’s Japan Economic Blueprint,https://openai.com/index/japan-economic-blueprint,"Wed, 22 Oct 2025 00:00:00 GMT",Title or summary
+S001_1507,C010,OpenAI,Company,Expert Council on Well-Being and AI,https://openai.com/index/expert-council-on-well-being-and-ai,"Tue, 14 Oct 2025 10:00:00 GMT",Title or summary
+S001_1509,I003,Artificial Intelligence,Technology,Argentina’s AI opportunity,https://openai.com/global-affairs/argentinas-ai-opportunity,"Tue, 14 Oct 2025 06:00:00 GMT",Title or summary
+S001_1509,C010,OpenAI,Company,Argentina’s AI opportunity,https://openai.com/global-affairs/argentinas-ai-opportunity,"Tue, 14 Oct 2025 06:00:00 GMT",Title or summary
+S001_1511,C007,Broadcom,Company,OpenAI and Broadcom announce strategic collaboration to deploy 10 gigawatts of OpenAI-designed AI accelerators,https://openai.com/index/openai-and-broadcom-announce-strategic-collaboration,"Mon, 13 Oct 2025 06:00:00 GMT",Title or summary
+S001_1511,C010,OpenAI,Company,OpenAI and Broadcom announce strategic collaboration to deploy 10 gigawatts of OpenAI-designed AI accelerators,https://openai.com/index/openai-and-broadcom-announce-strategic-collaboration,"Mon, 13 Oct 2025 06:00:00 GMT",Title or summary
+S001_1515,C010,OpenAI,Company,Defining and evaluating political bias in LLMs,https://openai.com/index/defining-and-evaluating-political-bias-in-llms,"Thu, 09 Oct 2025 13:00:00 GMT",Title or summary
+S001_1519,C010,OpenAI,Company,Disrupting malicious uses of AI: October 2025,https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025,"Tue, 07 Oct 2025 03:00:00 GMT",Title or summary
+S001_1521,C010,OpenAI,Company,Codex is now generally available,https://openai.com/index/codex-now-generally-available,"Mon, 06 Oct 2025 10:50:00 GMT",Title or summary
+S001_1525,C005,AMD,Company,AMD and OpenAI announce strategic partnership to deploy 6 gigawatts of AMD GPUs,https://openai.com/index/openai-amd-strategic-partnership,"Mon, 06 Oct 2025 06:00:00 GMT",Title or summary
+S001_1525,T001,GPUs,Technology,AMD and OpenAI announce strategic partnership to deploy 6 gigawatts of AMD GPUs,https://openai.com/index/openai-amd-strategic-partnership,"Mon, 06 Oct 2025 06:00:00 GMT",Title or summary
+S001_1525,C010,OpenAI,Company,AMD and OpenAI announce strategic partnership to deploy 6 gigawatts of AMD GPUs,https://openai.com/index/openai-amd-strategic-partnership,"Mon, 06 Oct 2025 06:00:00 GMT",Title or summary
+S001_1529,C010,OpenAI,Company,Accelerating AI adoption in Europe,https://openai.com/global-affairs/accelerating-ai-uptake-in-europe,"Mon, 06 Oct 2025 00:00:00 GMT",Title or summary
+S001_1533,C010,OpenAI,Company,OpenAI announces strategic collaboration with Japan’s Digital Agency,https://openai.com/global-affairs/strategic-collaboration-with-japan-digital-agency,"Thu, 02 Oct 2025 00:00:00 GMT",Title or summary
+S001_1535,I004,Data Centers,Industry,Samsung and SK join OpenAI’s Stargate initiative to advance global AI infrastructure,https://openai.com/index/samsung-and-sk-join-stargate,"Wed, 01 Oct 2025 03:00:00 GMT",Title or summary
+S001_1535,C010,OpenAI,Company,Samsung and SK join OpenAI’s Stargate initiative to advance global AI infrastructure,https://openai.com/index/samsung-and-sk-join-stargate,"Wed, 01 Oct 2025 03:00:00 GMT",Title or summary
+S001_1537,C010,OpenAI,Company,Operation “Stop News”: Recidivist influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-stop-news-2025,"Wed, 01 Oct 2025 00:00:00 GMT",Title or summary
+S001_1539,C010,OpenAI,Company,PRC-linked abuse: Surveillance and influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-prc-linked-abuse,"Wed, 01 Oct 2025 00:00:00 GMT",Title or summary
+S001_1541,C010,OpenAI,Company,Cyber Operation: Korean-language malware support,https://openai.com/index/disrupting-malicious-uses-of-ai-korean-language-malware-support,"Wed, 01 Oct 2025 00:00:00 GMT",Title or summary
+S001_1543,C010,OpenAI,Company,Cyber Operation: Russian-speaking malware tooling,https://openai.com/index/disrupting-malicious-uses-of-ai-russian-speaking-malware-tooling,"Wed, 01 Oct 2025 00:00:00 GMT",Title or summary
+S001_1545,C010,OpenAI,Company,Cyber Operation: Phishing and scripting support,https://openai.com/index/disrupting-malicious-uses-of-ai-phishing-and-scripting-support,"Wed, 01 Oct 2025 00:00:00 GMT",Title or summary
+S001_1547,C010,OpenAI,Company,Scam operations: Online fraud networks,https://openai.com/index/disrupting-malicious-uses-of-ai-scam-operations,"Wed, 01 Oct 2025 00:00:00 GMT",Title or summary
+S001_1549,C010,OpenAI,Company,Operation “Nine–emdash Line”: Regional influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-nine-emdash-line,"Wed, 01 Oct 2025 00:00:00 GMT",Title or summary
+S001_1557,C010,OpenAI,Company,Empowering teams to unlock insights faster at OpenAI,https://openai.com/index/openai-research-assistant,"Mon, 29 Sep 2025 13:30:00 GMT",Title or summary
+S001_1559,C010,OpenAI,Company,Turning contracts into searchable data at OpenAI,https://openai.com/index/openai-contract-data-agent,"Mon, 29 Sep 2025 13:30:00 GMT",Title or summary
+S001_1561,C010,OpenAI,Company,Improving support with every interaction at OpenAI,https://openai.com/index/openai-support-model,"Mon, 29 Sep 2025 13:30:00 GMT",Title or summary
+S001_1563,C010,OpenAI,Company,Converting inbound leads into customers at OpenAI,https://openai.com/index/openai-inbound-sales-assistant,"Mon, 29 Sep 2025 13:30:00 GMT",Title or summary
+S001_1565,C010,OpenAI,Company,Building OpenAI with OpenAI,https://openai.com/index/building-openai-with-openai,"Mon, 29 Sep 2025 13:30:00 GMT",Title or summary
+S001_1567,C010,OpenAI,Company,Driving sales productivity and customer success at OpenAI,https://openai.com/index/openai-gtm-assistant,"Mon, 29 Sep 2025 13:30:00 GMT",Title or summary
+S001_1569,C010,OpenAI,Company,Combating online child sexual exploitation & abuse,https://openai.com/index/combating-online-child-sexual-exploitation-abuse,"Mon, 29 Sep 2025 03:00:00 GMT",Title or summary
+S001_1575,C010,OpenAI,Company,Partnering with AARP to help keep older adults safe online,https://openai.com/index/aarp-partnership-older-adults-online-safety,"Fri, 26 Sep 2025 06:00:00 GMT",Title or summary
+S001_1579,C010,OpenAI,Company,Measuring the performance of our models on real-world tasks,https://openai.com/index/gdpval,"Thu, 25 Sep 2025 09:00:00 GMT",Title or summary
+S001_1585,C010,OpenAI,Company,SAP and OpenAI partner to launch sovereign ‘OpenAI for Germany’,https://openai.com/global-affairs/openai-for-germany,"Wed, 24 Sep 2025 04:00:00 GMT",Title or summary
+S001_1587,C010,OpenAI,Company,"OpenAI, Oracle, and SoftBank expand Stargate with five new AI datacenter sites",https://openai.com/index/five-new-stargate-sites,"Tue, 23 Sep 2025 14:00:00 GMT",Title or summary
+S001_1589,C010,OpenAI,Company,CNA is transforming its newsroom with AI,https://openai.com/index/cna-walter-fernandez,"Mon, 22 Sep 2025 17:17:00 GMT",Title or summary
+S001_1593,C001,NVIDIA,Company,OpenAI and NVIDIA announce strategic partnership to deploy 10 gigawatts of NVIDIA systems,https://openai.com/index/openai-nvidia-systems-partnership,"Mon, 22 Sep 2025 08:45:00 GMT",Title or summary
+S001_1593,C010,OpenAI,Company,OpenAI and NVIDIA announce strategic partnership to deploy 10 gigawatts of NVIDIA systems,https://openai.com/index/openai-nvidia-systems-partnership,"Mon, 22 Sep 2025 08:45:00 GMT",Title or summary
+S001_1595,C010,OpenAI,Company,Detecting and reducing scheming in AI models,https://openai.com/index/detecting-and-reducing-scheming-in-ai-models,"Wed, 17 Sep 2025 00:00:00 GMT",Title or summary
+S001_1599,C010,OpenAI,Company,"Teen safety, freedom, and privacy",https://openai.com/index/teen-safety-freedom-and-privacy,"Tue, 16 Sep 2025 06:00:00 GMT",Title or summary
+S001_1601,C010,OpenAI,Company,Building towards age prediction,https://openai.com/index/building-towards-age-prediction,"Tue, 16 Sep 2025 06:00:00 GMT",Title or summary
+S001_1609,C010,OpenAI,Company,Working with US CAISI and UK AISI to build more secure AI systems,https://openai.com/index/us-caisi-uk-aisi-ai-update,"Fri, 12 Sep 2025 12:00:00 GMT",Title or summary
+S001_1611,C002,Microsoft,Company,A joint statement from OpenAI and Microsoft,https://openai.com/index/joint-statement-from-openai-and-microsoft,"Thu, 11 Sep 2025 14:00:00 GMT",Title or summary
+S001_1611,C010,OpenAI,Company,A joint statement from OpenAI and Microsoft,https://openai.com/index/joint-statement-from-openai-and-microsoft,"Thu, 11 Sep 2025 14:00:00 GMT",Title or summary
+S001_1613,C010,OpenAI,Company,Statement on OpenAI’s Nonprofit and PBC,https://openai.com/index/statement-on-openai-nonprofit-and-pbc,"Thu, 11 Sep 2025 14:00:00 GMT",Title or summary
+S001_1615,C010,OpenAI,Company,SafetyKit scales risk agents with OpenAI’s most capable models,https://openai.com/index/safetykit,"Tue, 09 Sep 2025 10:00:00 GMT",Title or summary
+S001_1617,C010,OpenAI,Company,A People-First AI Fund: $50M to support nonprofits,https://openai.com/index/people-first-ai-fund,"Mon, 08 Sep 2025 14:00:00 GMT",Title or summary
+S001_1619,C010,OpenAI,Company,Why language models hallucinate,https://openai.com/index/why-language-models-hallucinate,"Fri, 05 Sep 2025 10:00:00 GMT",Title or summary
+S001_1621,C010,OpenAI,Company,OpenAI and Greek Government launch ‘OpenAI for Greece’,https://openai.com/global-affairs/openai-for-greece,"Fri, 05 Sep 2025 08:00:00 GMT",Title or summary
+S001_1623,C010,OpenAI,Company,Expanding economic opportunity with AI,https://openai.com/index/expanding-economic-opportunity-with-ai,"Thu, 04 Sep 2025 11:30:00 GMT",Title or summary
+S001_1631,C010,OpenAI,Company,Supporting nonprofit and community innovation,https://openai.com/index/supporting-nonprofit-and-community-innovation,"Thu, 28 Aug 2025 05:00:00 GMT",Title or summary
+S001_1633,C010,OpenAI,Company,Collective alignment: public input on our Model Spec,https://openai.com/index/collective-alignment-aug-2025-updates,"Wed, 27 Aug 2025 13:00:00 GMT",Title or summary
+S001_1635,C010,OpenAI,Company,OpenAI and Anthropic share findings from a joint safety evaluation,https://openai.com/index/openai-anthropic-safety-evaluation,"Wed, 27 Aug 2025 10:00:00 GMT",Title or summary
+S001_1635,C011,Anthropic,Company,OpenAI and Anthropic share findings from a joint safety evaluation,https://openai.com/index/openai-anthropic-safety-evaluation,"Wed, 27 Aug 2025 10:00:00 GMT",Title or summary
+S001_1639,C010,OpenAI,Company,Announcing the OpenAI Learning Accelerator,https://openai.com/global-affairs/learning-accelerator,"Mon, 25 Aug 2025 06:00:00 GMT",Title or summary
+S001_1641,C010,OpenAI,Company,Accelerating life sciences research,https://openai.com/index/accelerating-life-sciences-research-with-retro-biosciences,"Fri, 22 Aug 2025 08:30:00 GMT",Title or summary
+S001_1643,C010,OpenAI,Company,"Blue J’s approach for scaling fast in complex, regulated domains",https://openai.com/business/customer-stories/blue-j,"Thu, 21 Aug 2025 10:00:00 GMT",Title or summary
+S001_1649,C010,OpenAI,Company,OpenAI’s letter to Governor Newsom on harmonized regulation,https://openai.com/global-affairs/letter-to-governor-newsom-on-harmonized-regulation,"Tue, 12 Aug 2025 00:00:00 GMT",Title or summary
+S001_1651,C010,OpenAI,Company,Scaling accounting capacity with OpenAI,https://openai.com/index/basis,"Tue, 12 Aug 2025 00:00:00 GMT",Title or summary
+S001_1653,C010,OpenAI,Company,GPT-5 and the new era of work,https://openai.com/index/gpt-5-new-era-of-work,"Thu, 07 Aug 2025 10:00:00 GMT",Title or summary
+S001_1669,C010,OpenAI,Company,From hard refusals to safe-completions: toward output-centric safety training,https://openai.com/index/gpt-5-safe-completions,"Thu, 07 Aug 2025 00:00:00 GMT",Title or summary
+S001_1677,C010,OpenAI,Company,Providing ChatGPT to the Entire U.S. Federal Workforce,https://openai.com/index/providing-chatgpt-to-the-entire-us-federal-workforce,"Wed, 06 Aug 2025 00:00:00 GMT",Title or summary
+S001_1693,C010,OpenAI,Company,Introducing Stargate Norway,https://openai.com/index/introducing-stargate-norway,"Thu, 31 Jul 2025 00:00:00 GMT",Title or summary
+S001_1699,C010,OpenAI,Company,Resolving digital threats 100x faster with OpenAI,https://openai.com/index/outtake,"Thu, 24 Jul 2025 00:00:00 GMT",Title or summary
+S001_1701,C010,OpenAI,Company,Announcing OpenAI DevDay 2025,https://openai.com/index/announcing-devday-2025,"Wed, 23 Jul 2025 00:00:00 GMT",Title or summary
+S001_1705,C010,OpenAI,Company,Pioneering an AI clinical copilot with Penda Health,https://openai.com/index/ai-clinical-copilot-penda-health,"Tue, 22 Jul 2025 10:00:00 GMT",Title or summary
+S001_1707,C010,OpenAI,Company,OpenAI’s new economic analysis,https://openai.com/global-affairs/new-economic-analysis,"Tue, 22 Jul 2025 00:00:00 GMT",Title or summary
+S001_1709,C010,OpenAI,Company,Stargate advances with 4.5 GW partnership with Oracle,https://openai.com/index/stargate-advances-with-partnership-with-oracle,"Tue, 22 Jul 2025 00:00:00 GMT",Title or summary
+S001_1711,C010,OpenAI,Company,OpenAI and UK Government announce strategic partnership to deliver AI-driven growth,https://openai.com/global-affairs/openai-and-uk-government-partnership,"Mon, 21 Jul 2025 10:00:00 GMT",Title or summary
+S001_1715,C010,OpenAI,Company,A $50 million fund to build with communities,https://openai.com/index/50-million-fund-to-build-with-communities,"Fri, 18 Jul 2025 00:00:00 GMT",Title or summary
+S001_1719,C010,OpenAI,Company,ChatGPT agent System Card,https://openai.com/index/chatgpt-agent-system-card,"Thu, 17 Jul 2025 10:00:00 GMT",Title or summary
+S001_1721,C010,OpenAI,Company,OpenAI nonprofit jam,https://openai.com/global-affairs/openai-nonprofit-jam,"Thu, 17 Jul 2025 00:00:00 GMT",Title or summary
+S001_1723,C010,OpenAI,Company,Invideo AI uses OpenAI models to create videos 10x faster,https://openai.com/index/invideo-ai,"Thu, 17 Jul 2025 00:00:00 GMT",Title or summary
+S001_1725,C010,OpenAI,Company,Statement from the OpenAI Board of Directors on the Nonprofit Commission Report,https://openai.com/index/nonprofit-commission-report,"Thu, 17 Jul 2025 00:00:00 GMT",Title or summary
+S001_1729,C010,OpenAI,Company,The EU Code of Practice and future of AI in Europe,https://openai.com/global-affairs/eu-code-of-practice,"Fri, 11 Jul 2025 09:30:00 GMT",Title or summary
+S001_1731,C010,OpenAI,Company,"Working with 400,000 teachers to shape the future of AI in schools",https://openai.com/global-affairs/aft,"Tue, 08 Jul 2025 07:00:00 GMT",Title or summary
+S001_1733,C010,OpenAI,Company,"No-code personal agents, powered by GPT-4.1 and Realtime API",https://openai.com/index/genspark,"Tue, 01 Jul 2025 10:00:00 GMT",Title or summary
+S001_1735,I003,Artificial Intelligence,Technology,AI in Australia—OpenAI’s Economic Blueprint,https://openai.com/global-affairs/openais-australia-economic-blueprint,"Mon, 30 Jun 2025 07:00:00 GMT",Title or summary
+S001_1735,C010,OpenAI,Company,AI in Australia—OpenAI’s Economic Blueprint,https://openai.com/global-affairs/openais-australia-economic-blueprint,"Mon, 30 Jun 2025 07:00:00 GMT",Title or summary
+S001_1737,C010,OpenAI,Company,"Driving scalable growth with OpenAI o3, GPT-4.1, and CUA",https://openai.com/index/unify,"Tue, 24 Jun 2025 00:00:00 GMT",Title or summary
+S001_1743,C010,OpenAI,Company,Introducing OpenAI for Government,https://openai.com/global-affairs/introducing-openai-for-government,"Mon, 16 Jun 2025 00:00:00 GMT",Title or summary
+S001_1745,C010,OpenAI,Company,Bringing the magic of AI to Mattel’s iconic brands,https://openai.com/index/mattels-iconic-brands,"Thu, 12 Jun 2025 00:00:00 GMT",Title or summary
+S001_1747,C010,OpenAI,Company,Scaling security with responsible disclosure,https://openai.com/index/scaling-coordinated-vulnerability-disclosure,"Mon, 09 Jun 2025 10:00:00 GMT",Title or summary
+S001_1749,C010,OpenAI,Company,How we’re responding to The New York Times’ data demands in order to protect user privacy,https://openai.com/index/response-to-nyt-data-demands,"Thu, 05 Jun 2025 16:30:00 GMT",Title or summary
+S001_1753,C010,OpenAI,Company,STORM-2035: Recidivist influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-storm-2035-2025,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1755,C010,OpenAI,Company,Operation “Helgoland Bite”: German-language influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-helgoland-bite,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1757,C010,OpenAI,Company,Operation “ScopeCreep”: Russian-speaking malware development,https://openai.com/index/disrupting-malicious-uses-of-ai-scopecreep,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1759,C010,OpenAI,Company,Deceptive Employment Scheme: IT worker activity,https://openai.com/index/disrupting-malicious-uses-of-ai-it-workers,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1761,C010,OpenAI,Company,Operation “VAGue Focus”: Social engineering and influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-vague-focus,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1763,C010,OpenAI,Company,Operation “High Five”: Philippines political comments,https://openai.com/index/disrupting-malicious-uses-of-ai-high-five,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1765,C010,OpenAI,Company,Operation “Sneer Review”: China-origin influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-sneer-review,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1767,C010,OpenAI,Company,Vixen and Keyhole Panda: China-linked cyber operations,https://openai.com/index/disrupting-malicious-uses-of-ai-vixen-keyhole-panda,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1769,C010,OpenAI,Company,Operation “Wrong Number”: AI-assisted task scam,https://openai.com/index/disrupting-malicious-uses-of-ai-wrong-number,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1771,C010,OpenAI,Company,Operation “Uncle Spam”: US polarization influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-uncle-spam,"Sun, 01 Jun 2025 00:00:00 GMT",Title or summary
+S001_1773,C010,OpenAI,Company,Creating websites in minutes with AI Website Builder,https://openai.com/index/wix,"Thu, 29 May 2025 00:00:00 GMT",Title or summary
+S001_1775,C010,OpenAI,Company,Addendum to OpenAI o3 and o4-mini system card: OpenAI o3 Operator,https://openai.com/index/o3-o4-mini-system-card-addendum-operator-o3,"Fri, 23 May 2025 00:00:00 GMT",Title or summary
+S001_1777,C010,OpenAI,Company,OpenAI Deutschland,https://openai.com/index/openai-deutschland,"Thu, 22 May 2025 23:00:00 GMT",Title or summary
+S001_1779,C010,OpenAI,Company,"Shipping code faster with o3, o4-mini, and GPT-4.1",https://openai.com/index/coderabbit,"Thu, 22 May 2025 10:25:00 GMT",Title or summary
+S001_1781,C010,OpenAI,Company,Introducing Stargate UAE,https://openai.com/index/introducing-stargate-uae,"Thu, 22 May 2025 00:00:00 GMT",Title or summary
+S001_1785,C010,OpenAI,Company,Addendum to o3 and o4-mini system card: Codex,https://openai.com/index/o3-o4-mini-codex-system-card-addendum,"Fri, 16 May 2025 08:00:00 GMT",Title or summary
+S001_1795,C010,OpenAI,Company,Automate complex workflows with OpenAI o3,https://openai.com/business/learn/automate-complex-workflows-with-openai-o3,"Thu, 08 May 2025 00:00:00 GMT",Title or summary
+S001_1803,C010,OpenAI,Company,OpenAI Expands Leadership with Fidji Simo,https://openai.com/index/leadership-expansion-with-fidji-simo,"Wed, 07 May 2025 21:00:00 GMT",Title or summary
+S001_1805,C010,OpenAI,Company,OpenAI’s response to the Department of Energy on AI infrastructure,https://openai.com/global-affairs/response-to-department-of-energy,"Wed, 07 May 2025 18:30:00 GMT",Title or summary
+S001_1807,C010,OpenAI,Company,Introducing data residency in Asia,https://openai.com/index/introducing-data-residency-in-asia,"Wed, 07 May 2025 18:00:00 GMT",Title or summary
+S001_1811,C010,OpenAI,Company,Introducing OpenAI for Countries,https://openai.com/global-affairs/openai-for-countries,"Wed, 07 May 2025 03:00:00 GMT",Title or summary
+S001_1817,C010,OpenAI,Company,Evolving OpenAI’s structure,https://openai.com/index/evolving-our-structure,"Mon, 05 May 2025 11:00:00 GMT",Title or summary
+S001_1831,C010,OpenAI,Company,The Washington Post partners with OpenAI on search content,https://openai.com/global-affairs/the-washington-post-partners-with-openai,"Tue, 22 Apr 2025 06:00:00 GMT",Title or summary
+S001_1833,C010,OpenAI,Company,Introducing OpenAI o3 and o4-mini,https://openai.com/index/introducing-o3-and-o4-mini,"Wed, 16 Apr 2025 10:00:00 GMT",Title or summary
+S001_1837,C010,OpenAI,Company,OpenAI o3 and o4-mini System Card,https://openai.com/index/o3-o4-mini-system-card,"Wed, 16 Apr 2025 10:00:00 GMT",Title or summary
+S001_1839,C010,OpenAI,Company,OpenAI announces nonprofit commission advisors,https://openai.com/index/nonprofit-commission-advisors,"Tue, 15 Apr 2025 13:00:00 GMT",Title or summary
+S001_1853,C010,OpenAI,Company,OpenAI Pioneers Program,https://openai.com/index/openai-pioneers-program,"Wed, 09 Apr 2025 10:00:00 GMT",Title or summary
+S001_1865,I003,Artificial Intelligence,Technology,OpenAI’s EU Economic Blueprint,https://openai.com/global-affairs/openais-eu-economic-blueprint,"Mon, 07 Apr 2025 00:00:00 GMT",Title or summary
+S001_1865,C010,OpenAI,Company,OpenAI’s EU Economic Blueprint,https://openai.com/global-affairs/openais-eu-economic-blueprint,"Mon, 07 Apr 2025 00:00:00 GMT",Title or summary
+S001_1867,C010,OpenAI,Company,New commission to provide insight as OpenAI builds the world’s best-equipped nonprofit,https://openai.com/index/nonprofit-commission-guidance,"Wed, 02 Apr 2025 12:00:00 GMT",Title or summary
+S001_1877,C010,OpenAI,Company,Security on the path to AGI,https://openai.com/index/security-on-the-path-to-agi,"Wed, 26 Mar 2025 10:00:00 GMT",Title or summary
+S001_1883,C010,OpenAI,Company,Automating 90% of finance and legal work with agents,https://openai.com/index/hebbia,"Tue, 25 Mar 2025 10:00:00 GMT",Title or summary
+S001_1885,C010,OpenAI,Company,Leadership updates,https://openai.com/index/leadership-updates-march-2025,"Mon, 24 Mar 2025 10:00:00 GMT",Title or summary
+S001_1887,C010,OpenAI,Company,Early methods for studying affective use and emotional well-being on ChatGPT,https://openai.com/index/affective-use-study,"Fri, 21 Mar 2025 10:00:00 GMT",Title or summary
+S001_1889,C010,OpenAI,Company,Personalizing travel at scale with OpenAI,https://openai.com/index/booking-com,"Thu, 20 Mar 2025 23:00:00 GMT",Title or summary
+S001_1897,C010,OpenAI,Company,The court rejects Elon’s latest attempt to slow OpenAI down,https://openai.com/index/court-rejects-elon,"Fri, 14 Mar 2025 09:00:00 GMT",Title or summary
+S001_1899,C010,OpenAI,Company,Driving growth and ‘WOW’ moments with OpenAI,https://openai.com/index/ly-corporation,"Wed, 12 Mar 2025 18:00:00 GMT",Title or summary
+S001_1905,C010,OpenAI,Company,Nubank elevates customer experiences with OpenAI,https://openai.com/index/nubank,"Fri, 07 Mar 2025 08:00:00 GMT",Title or summary
+S001_1907,C010,OpenAI,Company,Accelerating engineering cycles 20% with OpenAI,https://openai.com/index/factory,"Thu, 06 Mar 2025 09:00:00 GMT",Title or summary
+S001_1911,C010,OpenAI,Company,Introducing NextGenAI,https://openai.com/index/introducing-nextgenai,"Tue, 04 Mar 2025 06:00:00 GMT",Title or summary
+S001_1913,C010,OpenAI,Company,"1,000 Scientist AI Jam Session",https://openai.com/global-affairs/1000-scientist-ai-jam-session,"Fri, 28 Feb 2025 08:00:00 GMT",Title or summary
+S001_1917,C010,OpenAI,Company,OpenAI GPT-4.5 System Card,https://openai.com/index/gpt-4-5-system-card,"Thu, 27 Feb 2025 12:00:00 GMT",Title or summary
+S001_1919,C010,OpenAI,Company,Building an autonomous financial analyst with o1 and o3-mini,https://openai.com/index/endex,"Thu, 27 Feb 2025 09:30:00 GMT",Title or summary
+S001_1929,C010,OpenAI,Company,OpenAI and Guardian Media Group launch content partnership,https://openai.com/index/openai-and-guardian-media-group-launch-content-partnership,"Fri, 14 Feb 2025 07:00:00 GMT",Title or summary
+S001_1935,C010,OpenAI,Company,Using OpenAI o1 for financial analysis,https://openai.com/index/rogo,"Thu, 13 Feb 2025 07:00:00 GMT",Title or summary
+S001_1939,C010,OpenAI,Company,OpenAI partners with Schibsted Media Group,https://openai.com/index/openai-partners-with-schibsted-media-group,"Mon, 10 Feb 2025 06:00:00 GMT",Title or summary
+S001_1943,C010,OpenAI,Company,Introducing data residency in Europe,https://openai.com/index/introducing-data-residency-in-europe,"Wed, 05 Feb 2025 22:00:00 GMT",Title or summary
+S001_1945,C010,OpenAI,Company,"OpenAI and the CSU system bring AI to 500,000 students & faculty",https://openai.com/index/openai-and-the-csu-system,"Tue, 04 Feb 2025 11:30:00 GMT",Title or summary
+S001_1953,C010,OpenAI,Company,Understanding complex trends with deep research,https://openai.com/index/deep-research,"Sun, 02 Feb 2025 16:00:00 GMT",Title or summary
+S001_1957,C010,OpenAI,Company,Operation “Sponsored Discontent”: Influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-sponsored-discontent,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1959,C010,OpenAI,Company,Task scam: AI-assisted fake review jobs,https://openai.com/index/disrupting-malicious-uses-of-ai-task-scam,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1961,C010,OpenAI,Company,Operation “Peer Review”: AI-assisted surveillance planning,https://openai.com/index/disrupting-malicious-uses-of-ai-peer-review,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1963,C010,OpenAI,Company,Covert influence operation: Ghana election activity,https://openai.com/index/disrupting-malicious-uses-of-ai-ghana-election,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1965,C010,OpenAI,Company,Deceptive Employment Scheme: AI-assisted hiring deception,https://openai.com/index/disrupting-malicious-uses-of-ai-deceptive-employment-scheme,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1967,C010,OpenAI,Company,Cyber threat actors: AI-assisted intrusion research,https://openai.com/index/disrupting-malicious-uses-of-ai-cyber-threat-actors,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1969,C010,OpenAI,Company,Iranian influence nexus: Cross-platform activity,https://openai.com/index/disrupting-malicious-uses-of-ai-iranian-influence-nexus,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1971,C010,OpenAI,Company,Romance-baiting scam: AI-assisted pig butchering workflows,https://openai.com/index/disrupting-malicious-uses-of-ai-romance-baiting-scam,"Sat, 01 Feb 2025 00:00:00 GMT",Title or summary
+S001_1973,C010,OpenAI,Company,OpenAI o3-mini System Card,https://openai.com/index/o3-mini-system-card,"Fri, 31 Jan 2025 11:00:00 GMT",Title or summary
+S001_1975,C010,OpenAI,Company,OpenAI o3-mini,https://openai.com/index/openai-o3-mini,"Fri, 31 Jan 2025 11:00:00 GMT",Title or summary
+S001_1977,C010,OpenAI,Company,Strengthening America’s AI leadership with the U.S. National Laboratories,https://openai.com/index/strengthening-americas-ai-leadership-with-the-us-national-laboratories,"Thu, 30 Jan 2025 10:00:00 GMT",Title or summary
+S001_1981,C010,OpenAI,Company,Operator System Card,https://openai.com/index/operator-system-card,"Thu, 23 Jan 2025 10:00:00 GMT",Title or summary
+S001_1985,C010,OpenAI,Company,Bertelsmann powers creativity and productivity with OpenAI,https://openai.com/index/bertelsmann-powers-creativity-and-productivity-with-openai,"Wed, 22 Jan 2025 17:00:00 GMT",Title or summary
+S001_1991,C010,OpenAI,Company,Stargate Infrastructure,https://openai.com/form/stargate-infrastructure,"Tue, 21 Jan 2025 13:30:00 GMT",Title or summary
+S001_1993,C010,OpenAI,Company,Partnering with Axios expands OpenAI’s work with the news industry,https://openai.com/index/partnering-with-axios-expands-openai-work-with-the-news-industry,"Wed, 15 Jan 2025 03:00:00 GMT",Title or summary
+S001_1995,C010,OpenAI,Company,Adebayo Ogunlesi joins OpenAI’s Board of Directors,https://openai.com/index/adebayo-ogunlesi-joins-openais-board-of-directors,"Tue, 14 Jan 2025 09:00:00 GMT",Title or summary
+S001_1997,C010,OpenAI,Company,Why OpenAI’s structure must evolve to advance our mission,https://openai.com/index/why-our-structure-must-evolve-to-advance-our-mission,"Fri, 27 Dec 2024 00:00:00 GMT",Title or summary
+S001_2001,C010,OpenAI,Company,OpenAI o1 and new tools for developers,https://openai.com/index/o1-and-new-tools-for-developers,"Tue, 17 Dec 2024 00:00:00 GMT",Title or summary
+S001_2003,C010,OpenAI,Company,Elon Musk wanted an OpenAI for-profit,https://openai.com/index/elon-musk-wanted-an-openai-for-profit,"Fri, 13 Dec 2024 00:00:00 GMT",Title or summary
+S001_2011,C010,OpenAI,Company,Sora System Card,https://openai.com/index/sora-system-card,"Mon, 09 Dec 2024 00:00:00 GMT",Title or summary
+S001_2019,C010,OpenAI,Company,OpenAI o1 System Card,https://openai.com/index/openai-o1-system-card,"Thu, 05 Dec 2024 10:00:00 GMT",Title or summary
+S001_2021,C010,OpenAI,Company,OpenAI and Future partner on specialist content,https://openai.com/index/openai-and-future-partner-on-specialist-content,"Wed, 04 Dec 2024 23:30:00 GMT",Title or summary
+S001_2029,C010,OpenAI,Company,Rox goes “all in” on OpenAI,https://openai.com/index/rox,"Tue, 19 Nov 2024 07:00:00 GMT",Title or summary
+S001_2031,C010,OpenAI,Company,OpenAI en France,https://openai.com/index/openai-en-france,"Fri, 15 Nov 2024 00:00:00 GMT",Title or summary
+S001_2043,C010,OpenAI,Company,Delivering high-performance customer support,https://openai.com/index/decagon,"Tue, 29 Oct 2024 10:00:00 GMT",Title or summary
+S001_2047,C010,OpenAI,Company,OpenAI and the Lenfest Institute AI Collaborative and Fellowship program,https://openai.com/index/lenfest-institute,"Tue, 22 Oct 2024 06:05:00 GMT",Title or summary
+S001_2049,C010,OpenAI,Company,Solving complex problems with OpenAI o1 models,https://openai.com/business/solving-complex-problems-with-openai-o1-models,"Thu, 17 Oct 2024 00:00:00 GMT",Title or summary
+S001_2055,C010,OpenAI,Company,OpenAI and Hearst Content Partnership,https://openai.com/index/hearst,"Tue, 08 Oct 2024 10:00:00 GMT",Title or summary
+S001_2069,C010,OpenAI,Company,Model Distillation in the API,https://openai.com/index/api-model-distillation,"Tue, 01 Oct 2024 10:02:00 GMT",Title or summary
+S001_2073,C010,OpenAI,Company,Operation “Stop News”: Russia-origin influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-stop-news-2024,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2075,C010,OpenAI,Company,Operation “STORM-2035”: Iran-origin influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-storm-2035-2024,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2077,C010,OpenAI,Company,STORM-0817: Iran-linked malware and scraping activity,https://openai.com/index/disrupting-malicious-uses-of-ai-storm-0817,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2079,C010,OpenAI,Company,Hoax: Fake Russian “troll” error message,https://openai.com/index/disrupting-malicious-uses-of-ai-hoax-russian-troll,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2081,C010,OpenAI,Company,Bet Bot: Gambling spam network,https://openai.com/index/disrupting-malicious-uses-of-ai-bet-bot,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2083,C010,OpenAI,Company,SweetSpecter: China-linked cyber activity,https://openai.com/index/disrupting-malicious-uses-of-ai-sweetspecter,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2085,C010,OpenAI,Company,Rwandan election content: Political commenting network,https://openai.com/index/disrupting-malicious-uses-of-ai-rwandan-election-content,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2087,C010,OpenAI,Company,Tort Report: Abusive reporting activity,https://openai.com/index/disrupting-malicious-uses-of-ai-tort-report,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2089,C010,OpenAI,Company,CyberAv3ngers: Iran-linked cyber research activity,https://openai.com/index/disrupting-malicious-uses-of-ai-cyberav3ngers,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2091,C010,OpenAI,Company,Corrupt Comment: Anti-corruption foundation criticism,https://openai.com/index/disrupting-malicious-uses-of-ai-corrupt-comment,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2093,C010,OpenAI,Company,Operation “A2Z”: Multilingual influence activity,https://openai.com/index/disrupting-malicious-uses-of-ai-a2z,"Tue, 01 Oct 2024 00:00:00 GMT",Title or summary
+S001_2101,C010,OpenAI,Company,OpenAI and GEDI partner for Italian news content,https://openai.com/index/gedi,"Thu, 26 Sep 2024 04:30:00 GMT",Title or summary
+S001_2105,C010,OpenAI,Company,Genmab launches “AI Everywhere”,https://openai.com/index/genmab,"Thu, 19 Sep 2024 04:00:00 GMT",Title or summary
+S001_2111,C010,OpenAI,Company,Introducing OpenAI o1,https://openai.com/index/introducing-openai-o1-preview,"Thu, 12 Sep 2024 10:03:00 GMT",Title or summary
+S001_2115,C010,OpenAI,Company,OpenAI o1-mini,https://openai.com/index/openai-o1-mini-advancing-cost-efficient-reasoning,"Thu, 12 Sep 2024 10:01:00 GMT",Title or summary
+S001_2117,C010,OpenAI,Company,OpenAI o1 Contributions,https://openai.com/openai-o1-contributions,"Thu, 12 Sep 2024 10:00:00 GMT",Title or summary
+S001_2119,C010,OpenAI,Company,Answering quantum physics questions with OpenAI o1,https://openai.com/index/o1-quantum-physics,"Thu, 12 Sep 2024 00:00:00 GMT",Title or summary
+S001_2121,C010,OpenAI,Company,Decoding genetics with OpenAI o1,https://openai.com/index/o1-genetics,"Thu, 12 Sep 2024 00:00:00 GMT",Title or summary
+S001_2123,C010,OpenAI,Company,Economics and reasoning with OpenAI o1,https://openai.com/index/o1-economics,"Thu, 12 Sep 2024 00:00:00 GMT",Title or summary
+S001_2125,C010,OpenAI,Company,Coding with OpenAI o1,https://openai.com/index/o1-coding,"Thu, 12 Sep 2024 00:00:00 GMT",Title or summary
+S001_2135,C010,OpenAI,Company,OpenAI partners with Condé Nast,https://openai.com/index/conde-nast,"Tue, 20 Aug 2024 11:00:00 GMT",Title or summary
+S001_2143,C010,OpenAI,Company,Delivering contextual job matching for millions with OpenAI,https://openai.com/index/indeed,"Thu, 15 Aug 2024 07:00:00 GMT",Title or summary
+S001_2149,C010,OpenAI,Company,Zico Kolter Joins OpenAI’s Board of Directors,https://openai.com/index/zico-kolter-joins-openais-board-of-directors,"Thu, 08 Aug 2024 12:00:00 GMT",Title or summary
+S001_2169,C010,OpenAI,Company,OpenAI and Los Alamos National Laboratory announce research partnership,https://openai.com/index/openai-and-los-alamos-national-laboratory-work-together,"Wed, 10 Jul 2024 06:30:00 GMT",Title or summary
+S001_2175,C010,OpenAI,Company,OpenAI acquires Rockset,https://openai.com/index/openai-acquires-rockset,"Fri, 21 Jun 2024 08:00:00 GMT",Title or summary
+S001_2189,C010,OpenAI,Company,Using GPT-4o reasoning to transform cancer care,https://openai.com/index/color-health,"Mon, 17 Jun 2024 04:15:00 GMT",Title or summary
+S001_2191,C010,OpenAI,Company,OpenAI appoints Retired U.S. Army General Paul M. Nakasone to Board of Directors,https://openai.com/index/openai-appoints-retired-us-army-general,"Thu, 13 Jun 2024 14:00:00 GMT",Title or summary
+S001_2193,C010,OpenAI,Company,OpenAI and Apple announce partnership,https://openai.com/index/openai-and-apple-announce-partnership,"Mon, 10 Jun 2024 11:55:00 GMT",Title or summary
+S001_2195,C010,OpenAI,Company,OpenAI welcomes Sarah Friar (CFO) and Kevin Weil (CPO),https://openai.com/index/openai-welcomes-cfo-cpo,"Mon, 10 Jun 2024 10:30:00 GMT",Title or summary
+S001_2205,C010,OpenAI,Company,Introducing OpenAI for Nonprofits,https://openai.com/index/introducing-openai-for-nonprofits,"Thu, 30 May 2024 07:00:00 GMT",Title or summary
+S001_2207,C010,OpenAI,Company,OpenAI for Education,https://openai.com/index/introducing-chatgpt-edu,"Thu, 30 May 2024 07:00:00 GMT",Title or summary
+S001_2213,C010,OpenAI,Company,Enhancing news in ChatGPT with The Atlantic,https://openai.com/index/enhancing-news-in-chatgpt-with-the-atlantic,"Wed, 29 May 2024 07:30:00 GMT",Title or summary
+S001_2215,C010,OpenAI,Company,A Content and Product Partnership with Vox Media,https://openai.com/index/a-content-and-product-partnership-with-vox-media,"Wed, 29 May 2024 07:00:00 GMT",Title or summary
+S001_2217,C010,OpenAI,Company,OpenAI Board Forms Safety and Security Committee,https://openai.com/index/openai-board-forms-safety-and-security-committee,"Tue, 28 May 2024 03:00:00 GMT",Title or summary
+S001_2219,C010,OpenAI,Company,A landmark multi-year global partnership with News Corp,https://openai.com/index/news-corp-and-openai-sign-landmark-multi-year-global-partnership,"Wed, 22 May 2024 13:15:00 GMT",Title or summary
+S001_2221,C010,OpenAI,Company,OpenAI safety practices,https://openai.com/index/openai-safety-update,"Tue, 21 May 2024 06:00:00 GMT",Title or summary
+S001_2225,C002,Microsoft,Company,Improvements to data analysis in ChatGPT,https://openai.com/index/improvements-to-data-analysis-in-chatgpt,"Thu, 16 May 2024 15:00:00 GMT",Title or summary
+S001_2227,C010,OpenAI,Company,OpenAI and Reddit Partnership,https://openai.com/index/openai-and-reddit-partnership,"Thu, 16 May 2024 13:30:00 GMT",Title or summary
+S001_2231,C010,OpenAI,Company,"Ilya Sutskever to leave OpenAI, Jakub Pachocki announced as Chief Scientist",https://openai.com/index/jakub-pachocki-announced-as-chief-scientist,"Tue, 14 May 2024 18:00:00 GMT",Title or summary
+S001_2245,C010,OpenAI,Company,API Partnership with Stack Overflow,https://openai.com/index/api-partnership-with-stack-overflow,"Mon, 06 May 2024 00:00:00 GMT",Title or summary
+S001_2247,C010,OpenAI,Company,"""Bad Grammar"": Russian-linked Telegram comment activity",https://openai.com/index/disrupting-malicious-uses-of-ai-bad-grammar,"Wed, 01 May 2024 00:00:00 GMT",Title or summary
+S001_2249,C010,OpenAI,Company,IUVM: Iran-linked influence content network,https://openai.com/index/disrupting-malicious-uses-of-ai-iuvm,"Wed, 01 May 2024 00:00:00 GMT",Title or summary
+S001_2251,C010,OpenAI,Company,"Operation ""Zero Zeno"": Israel-linked influence activity",https://openai.com/index/disrupting-malicious-uses-of-ai-zero-zeno,"Wed, 01 May 2024 00:00:00 GMT",Title or summary
+S001_2253,C010,OpenAI,Company,"Operation ""Doppelganger"": Russian influence activity targeting Ukraine",https://openai.com/index/disrupting-malicious-uses-of-ai-doppelganger,"Wed, 01 May 2024 00:00:00 GMT",Title or summary
+S001_2255,C010,OpenAI,Company,"Operation ""Spamouflage"": China-linked influence activity",https://openai.com/index/disrupting-malicious-uses-of-ai-spamouflage,"Wed, 01 May 2024 00:00:00 GMT",Title or summary
+S001_2267,C010,OpenAI,Company,OpenAI’s commitment to child safety: adopting safety by design principles,https://openai.com/index/child-safety-adopting-sbd-principles,"Tue, 23 Apr 2024 00:00:00 GMT",Title or summary
+S001_2271,C010,OpenAI,Company,Introducing OpenAI Japan,https://openai.com/index/introducing-openai-japan,"Sun, 14 Apr 2024 00:00:00 GMT",Title or summary
+S001_2275,C010,OpenAI,Company,Introducing improvements to the fine-tuning API and expanding our custom models program,https://openai.com/index/introducing-improvements-to-the-fine-tuning-api-and-expanding-our-custom-models-program,"Thu, 04 Apr 2024 00:00:00 GMT",Title or summary
+S001_2277,C010,OpenAI,Company,Customizing models for legal professionals,https://openai.com/index/harvey,"Tue, 02 Apr 2024 00:00:00 GMT",Title or summary
+S001_2289,C010,OpenAI,Company,Embedding AI into developer software,https://openai.com/index/jetbrains,"Thu, 21 Mar 2024 07:00:00 GMT",Title or summary
+S001_2291,C010,OpenAI,Company,Reimagining the email experience with AI,https://openai.com/index/superhuman,"Mon, 18 Mar 2024 07:00:00 GMT",Title or summary
+S001_2293,C010,OpenAI,Company,Enterprise-ready trust and safety,https://openai.com/index/salesforce,"Mon, 18 Mar 2024 07:00:00 GMT",Title or summary
+S001_2299,C010,OpenAI,Company,Saving lives with AI health coaching,https://openai.com/index/healthify,"Wed, 13 Mar 2024 07:00:00 GMT",Title or summary
+S001_2301,C010,OpenAI,Company,"Review completed & Altman, Brockman to continue to lead OpenAI",https://openai.com/index/review-completed-altman-brockman-to-continue-to-lead-openai,"Fri, 08 Mar 2024 08:00:00 GMT",Title or summary
+S001_2303,C010,OpenAI,Company,OpenAI announces new members to board of directors,https://openai.com/index/openai-announces-new-members-to-board-of-directors,"Fri, 08 Mar 2024 08:00:00 GMT",Title or summary
+S001_2305,C010,OpenAI,Company,Using AI to improve patient access to clinical trials,https://openai.com/index/paradigm,"Wed, 06 Mar 2024 08:00:00 GMT",Title or summary
+S001_2311,C010,OpenAI,Company,OpenAI and Elon Musk,https://openai.com/index/openai-elon-musk,"Tue, 05 Mar 2024 08:00:00 GMT",Title or summary
+S001_2325,C010,OpenAI,Company,How OpenAI is approaching 2024 worldwide elections,https://openai.com/index/how-openai-is-approaching-2024-worldwide-elections,"Mon, 15 Jan 2024 08:00:00 GMT",Title or summary
+S001_2327,C010,OpenAI,Company,Building agricultural database for farmers,https://openai.com/index/digital-green,"Fri, 12 Jan 2024 08:00:00 GMT",Title or summary
+S001_2333,C010,OpenAI,Company,OpenAI and journalism,https://openai.com/index/openai-and-journalism,"Mon, 08 Jan 2024 08:00:00 GMT",Title or summary
+S001_2337,C010,OpenAI,Company,Increasing accuracy of pediatric visit notes,https://openai.com/index/summer-health,"Thu, 14 Dec 2023 08:00:00 GMT",Title or summary
+S001_2347,C010,OpenAI,Company,"Sam Altman returns as CEO, OpenAI has a new initial board",https://openai.com/index/sam-altman-returns-as-ceo-openai-has-a-new-initial-board,"Wed, 29 Nov 2023 08:00:00 GMT",Title or summary
+S001_2349,C010,OpenAI,Company,OpenAI announces leadership transition,https://openai.com/index/openai-announces-leadership-transition,"Fri, 17 Nov 2023 08:00:00 GMT",Title or summary
+S001_2351,C010,OpenAI,Company,OpenAI Data Partnerships,https://openai.com/index/data-partnerships,"Thu, 09 Nov 2023 08:00:00 GMT",Title or summary
+S001_2359,C002,Microsoft,Company,Frontier Model Forum updates,https://openai.com/index/frontier-model-forum-updates,"Wed, 25 Oct 2023 07:00:00 GMT",Title or summary
+S001_2359,C011,Anthropic,Company,Frontier Model Forum updates,https://openai.com/index/frontier-model-forum-updates,"Wed, 25 Oct 2023 07:00:00 GMT",Title or summary
+S001_2375,C010,OpenAI,Company,OpenAI Red Teaming Network,https://openai.com/index/red-teaming-network,"Tue, 19 Sep 2023 07:00:00 GMT",Title or summary
+S001_2377,C010,OpenAI,Company,Introducing OpenAI Dublin,https://openai.com/index/introducing-openai-dublin,"Wed, 13 Sep 2023 07:00:00 GMT",Title or summary
+S001_2379,C010,OpenAI,Company,Join us for OpenAI’s first developer conference on November 6 in San Francisco,https://openai.com/index/announcing-openai-devday,"Wed, 06 Sep 2023 07:00:00 GMT",Title or summary
+S001_2385,C010,OpenAI,Company,OpenAI partners with Scale to provide support for enterprises fine-tuning models,https://openai.com/index/openai-partners-with-scale-to-provide-support-for-enterprises-fine-tuning-models,"Thu, 24 Aug 2023 07:00:00 GMT",Title or summary
+S001_2389,C010,OpenAI,Company,OpenAI acquires Global Illumination,https://openai.com/index/openai-acquires-global-illumination,"Wed, 16 Aug 2023 07:00:00 GMT",Title or summary
+S001_2393,I003,Artificial Intelligence,Technology,Confidence-Building Measures for Artificial Intelligence: Workshop proceedings,https://openai.com/index/confidence-building-measures-for-artificial-intelligence,"Tue, 01 Aug 2023 07:00:00 GMT",Title or summary
+S001_2397,C010,OpenAI,Company,Moving AI governance forward,https://openai.com/index/moving-ai-governance-forward,"Fri, 21 Jul 2023 07:00:00 GMT",Title or summary
+S001_2401,I003,Artificial Intelligence,Technology,Partnership with American Journalism Project to support local news,https://openai.com/index/partnership-with-american-journalism-project-to-support-local-news,"Tue, 18 Jul 2023 07:00:00 GMT",Title or summary
+S001_2409,C010,OpenAI,Company,Introducing OpenAI London,https://openai.com/index/introducing-openai-london,"Wed, 28 Jun 2023 07:00:00 GMT",Title or summary
+S001_2413,C010,OpenAI,Company,OpenAI Cybersecurity Grant Program,https://openai.com/index/openai-cybersecurity-grant-program,"Thu, 01 Jun 2023 07:00:00 GMT",Title or summary
+S001_2417,C010,OpenAI,Company,Democratic inputs to AI,https://openai.com/index/democratic-inputs-to-ai,"Thu, 25 May 2023 07:00:00 GMT",Title or summary
+S001_2423,T002,Large Language Models,Technology,Language models can explain neurons in language models,https://openai.com/index/language-models-can-explain-neurons-in-language-models,"Tue, 09 May 2023 07:00:00 GMT",Title or summary
+S001_2427,C010,OpenAI,Company,Announcing OpenAI’s Bug Bounty Program,https://openai.com/index/bug-bounty-program,"Tue, 11 Apr 2023 07:00:00 GMT",Title or summary
+S001_2435,T002,Large Language Models,Technology,GPTs are GPTs: An early look at the labor market impact potential of large language models,https://openai.com/index/gpts-are-gpts,"Fri, 17 Mar 2023 07:00:00 GMT",Title or summary
+S001_2437,C010,OpenAI,Company,GPT-4,https://openai.com/index/gpt-4-research,"Tue, 14 Mar 2023 07:00:00 GMT",Title or summary
+S001_2459,C002,Microsoft,Company,OpenAI and Microsoft extend partnership,https://openai.com/index/openai-and-microsoft-extend-partnership,"Mon, 23 Jan 2023 08:00:00 GMT",Title or summary
+S001_2459,C010,OpenAI,Company,OpenAI and Microsoft extend partnership,https://openai.com/index/openai-and-microsoft-extend-partnership,"Mon, 23 Jan 2023 08:00:00 GMT",Title or summary
+S001_2461,T002,Large Language Models,Technology,Forecasting potential misuses of language models for disinformation campaigns and how to reduce risk,https://openai.com/index/forecasting-misuse,"Wed, 11 Jan 2023 08:00:00 GMT",Title or summary
+S001_2461,C010,OpenAI,Company,Forecasting potential misuses of language models for disinformation campaigns and how to reduce risk,https://openai.com/index/forecasting-misuse,"Wed, 11 Jan 2023 08:00:00 GMT",Title or summary
+S001_2469,C010,OpenAI,Company,The power of continuous learning,https://openai.com/index/the-power-of-continuous-learning,"Fri, 23 Dec 2022 08:00:00 GMT",Title or summary
+S001_2475,C010,OpenAI,Company,Discovering the minutiae of backend systems,https://openai.com/index/discovering-the-minutiae-of-backend-systems,"Thu, 08 Dec 2022 08:00:00 GMT",Title or summary
+S001_2491,C010,OpenAI,Company,New and improved content moderation tooling,https://openai.com/index/new-and-improved-content-moderation-tooling,"Wed, 10 Aug 2022 07:00:00 GMT",Title or summary
+S001_2495,T002,Large Language Models,Technology,A hazard analysis framework for code synthesis large language models,https://openai.com/index/a-hazard-analysis-framework-for-code-synthesis-large-language-models,"Mon, 25 Jul 2022 07:00:00 GMT",Title or summary
+S001_2511,T001,GPUs,Technology,Techniques for training large neural networks,https://openai.com/index/techniques-for-training-large-neural-networks,"Thu, 09 Jun 2022 07:00:00 GMT",Title or summary
+S001_2513,T002,Large Language Models,Technology,Best practices for deploying language models,https://openai.com/index/best-practices-for-deploying-language-models,"Thu, 02 Jun 2022 07:00:00 GMT",Title or summary
+S001_2513,C010,OpenAI,Company,Best practices for deploying language models,https://openai.com/index/best-practices-for-deploying-language-models,"Thu, 02 Jun 2022 07:00:00 GMT",Title or summary
+S001_2517,C010,OpenAI,Company,Powering next generation applications with OpenAI Codex,https://openai.com/index/codex-apps,"Tue, 24 May 2022 07:00:00 GMT",Title or summary
+S001_2521,C010,OpenAI,Company,OpenAI leadership team update,https://openai.com/index/leadership-team-update,"Thu, 05 May 2022 07:00:00 GMT",Title or summary
+S001_2525,C010,OpenAI,Company,Measuring Goodhart’s law,https://openai.com/index/measuring-goodharts-law,"Wed, 13 Apr 2022 07:00:00 GMT",Title or summary
+S001_2531,C010,OpenAI,Company,Economic impacts research at OpenAI,https://openai.com/index/economic-impacts,"Thu, 03 Mar 2022 08:00:00 GMT",Title or summary
+S001_2539,C010,OpenAI,Company,Introducing text and code embeddings,https://openai.com/index/introducing-text-and-code-embeddings,"Tue, 25 Jan 2022 08:00:00 GMT",Title or summary
+S001_2547,C010,OpenAI,Company,OpenAI Residency,https://openai.com/index/openai-residency,"Tue, 30 Nov 2021 08:00:00 GMT",Title or summary
+S001_2549,C010,OpenAI,Company,OpenAI’s API now available with no waitlist,https://openai.com/index/api-no-waitlist,"Thu, 18 Nov 2021 08:00:00 GMT",Title or summary
+S001_2555,C010,OpenAI,Company,Helen Toner joins OpenAI’s board of directors,https://openai.com/index/helen-toner-joins,"Wed, 08 Sep 2021 07:00:00 GMT",Title or summary
+S001_2559,C010,OpenAI,Company,OpenAI Codex,https://openai.com/index/openai-codex,"Tue, 10 Aug 2021 07:00:00 GMT",Title or summary
+S001_2563,T002,Large Language Models,Technology,Evaluating large language models trained on code,https://openai.com/index/evaluating-large-language-models-trained-on-code,"Wed, 07 Jul 2021 07:00:00 GMT",Title or summary
+S001_2567,C010,OpenAI,Company,OpenAI Scholars 2021: Final projects,https://openai.com/index/openai-scholars-2021-final-projects,"Mon, 10 May 2021 07:00:00 GMT",Title or summary
+S001_2569,I003,Artificial Intelligence,Technology,Will Hurd joins OpenAI’s board of directors,https://openai.com/index/will-hurd-joins,"Mon, 03 May 2021 07:00:00 GMT",Title or summary
+S001_2569,C010,OpenAI,Company,Will Hurd joins OpenAI’s board of directors,https://openai.com/index/will-hurd-joins,"Mon, 03 May 2021 07:00:00 GMT",Title or summary
+S001_2575,T002,Large Language Models,Technology,"Understanding the capabilities, limitations, and societal impact of large language models",https://openai.com/index/understanding-the-capabilities-limitations-and-societal-impact-of-large-language-models,"Thu, 04 Feb 2021 08:00:00 GMT",Title or summary
+S001_2583,C010,OpenAI,Company,Organizational update from OpenAI,https://openai.com/index/organizational-update,"Tue, 29 Dec 2020 08:00:00 GMT",Title or summary
+S001_2585,C002,Microsoft,Company,OpenAI licenses GPT-3 technology to Microsoft,https://openai.com/index/openai-licenses-gpt-3-technology-to-microsoft,"Tue, 22 Sep 2020 07:00:00 GMT",Title or summary
+S001_2585,C010,OpenAI,Company,OpenAI licenses GPT-3 technology to Microsoft,https://openai.com/index/openai-licenses-gpt-3-technology-to-microsoft,"Tue, 22 Sep 2020 07:00:00 GMT",Title or summary
+S001_2591,C010,OpenAI,Company,OpenAI Scholars 2020: Final projects,https://openai.com/index/openai-scholars-2020-final-projects,"Thu, 09 Jul 2020 07:00:00 GMT",Title or summary
+S001_2593,C010,OpenAI,Company,Procgen and MineRL Competitions,https://openai.com/index/procgen-minerl-competitions,"Sat, 20 Jun 2020 07:00:00 GMT",Title or summary
+S001_2597,C010,OpenAI,Company,OpenAI API,https://openai.com/index/openai-api,"Thu, 11 Jun 2020 07:00:00 GMT",Title or summary
+S001_2607,C010,OpenAI,Company,OpenAI Microscope,https://openai.com/index/microscope,"Tue, 14 Apr 2020 07:00:00 GMT",Title or summary
+S001_2609,C010,OpenAI,Company,OpenAI standardizes on PyTorch,https://openai.com/index/openai-pytorch,"Thu, 30 Jan 2020 08:00:00 GMT",Title or summary
+S001_2625,C010,OpenAI,Company,Solving Rubik’s Cube with a robot hand,https://openai.com/index/solving-rubiks-cube,"Tue, 15 Oct 2019 07:00:00 GMT",Title or summary
+S001_2627,C010,OpenAI,Company,OpenAI Scholars 2020: Applications open,https://openai.com/index/openai-scholars-2020,"Fri, 11 Oct 2019 07:00:00 GMT",Title or summary
+S001_2637,C010,OpenAI,Company,Learning Day,https://openai.com/index/learning-day,"Thu, 01 Aug 2019 07:00:00 GMT",Title or summary
+S001_2639,C002,Microsoft,Company,Microsoft invests in and partners with OpenAI to support us building beneficial AGI,https://openai.com/index/microsoft-invests-in-and-partners-with-openai,"Mon, 22 Jul 2019 07:00:00 GMT",Title or summary
+S001_2639,C010,OpenAI,Company,Microsoft invests in and partners with OpenAI to support us building beneficial AGI,https://openai.com/index/microsoft-invests-in-and-partners-with-openai,"Mon, 22 Jul 2019 07:00:00 GMT",Title or summary
+S001_2643,C010,OpenAI,Company,OpenAI Robotics Symposium 2019,https://openai.com/index/symposium-2019,"Wed, 05 Jun 2019 07:00:00 GMT",Title or summary
+S001_2645,C010,OpenAI,Company,OpenAI Scholars 2019: Final projects,https://openai.com/index/openai-scholars-2019-final-projects,"Thu, 23 May 2019 07:00:00 GMT",Title or summary
+S001_2647,C010,OpenAI,Company,OpenAI Fellows Fall 2018: Final projects,https://openai.com/index/openai-fellows-fall-2018,"Fri, 17 May 2019 07:00:00 GMT",Title or summary
+S001_2655,C010,OpenAI,Company,OpenAI Five defeats Dota 2 world champions,https://openai.com/index/openai-five-defeats-dota-2-world-champions,"Mon, 15 Apr 2019 07:00:00 GMT",Title or summary
+S001_2657,C010,OpenAI,Company,OpenAI Five Finals,https://openai.com/index/openai-five-finals,"Tue, 26 Mar 2019 07:00:00 GMT",Title or summary
+S001_2661,C010,OpenAI,Company,OpenAI Scholars 2019: Meet our Scholars,https://openai.com/index/openai-scholars-2019-meet-our-scholars,"Wed, 13 Mar 2019 07:00:00 GMT",Title or summary
+S001_2663,C010,OpenAI,Company,OpenAI LP,https://openai.com/index/openai-lp,"Mon, 11 Mar 2019 07:00:00 GMT",Title or summary
+S001_2669,C010,OpenAI,Company,Spinning Up in Deep RL: Workshop review,https://openai.com/index/spinning-up-in-deep-rl-workshop-review,"Tue, 26 Feb 2019 08:00:00 GMT",Title or summary
+S001_2671,C010,OpenAI,Company,AI safety needs social scientists,https://openai.com/index/ai-safety-needs-social-scientists,"Tue, 19 Feb 2019 08:00:00 GMT",Title or summary
+S001_2677,C010,OpenAI,Company,OpenAI Fellows Summer 2018: Final projects,https://openai.com/index/openai-summer-fellows-2018,"Wed, 19 Dec 2018 08:00:00 GMT",Title or summary
+S001_2693,C010,OpenAI,Company,OpenAI Scholars 2019: Applications open,https://openai.com/index/openai-scholars-2019,"Thu, 11 Oct 2018 07:00:00 GMT",Title or summary
+S001_2695,C010,OpenAI,Company,OpenAI Fellows Winter 2019 & Interns Summer 2019,https://openai.com/index/openai-fellows-interns-2019,"Tue, 09 Oct 2018 07:00:00 GMT",Title or summary
+S001_2699,C010,OpenAI,Company,OpenAI Scholars 2018: Final projects,https://openai.com/index/openai-scholars-2018-final-projects,"Mon, 10 Sep 2018 07:00:00 GMT",Title or summary
+S001_2701,C010,OpenAI,Company,The International 2018: Results,https://openai.com/index/the-international-2018-results,"Thu, 23 Aug 2018 07:00:00 GMT",Title or summary
+S001_2705,C010,OpenAI,Company,OpenAI Five Benchmark: Results,https://openai.com/index/openai-five-benchmark-results,"Mon, 06 Aug 2018 07:00:00 GMT",Title or summary
+S001_2711,C010,OpenAI,Company,OpenAI Scholars 2018: Meet our Scholars,https://openai.com/index/openai-scholars-2018-meet-our-scholars,"Wed, 25 Jul 2018 07:00:00 GMT",Title or summary
+S001_2713,C010,OpenAI,Company,OpenAI Five Benchmark,https://openai.com/index/openai-five-benchmark,"Wed, 18 Jul 2018 07:00:00 GMT",Title or summary
+S001_2717,C010,OpenAI,Company,Learning Montezuma’s Revenge from a single demonstration,https://openai.com/index/learning-montezumas-revenge-from-a-single-demonstration,"Wed, 04 Jul 2018 07:00:00 GMT",Title or summary
+S001_2719,C010,OpenAI,Company,OpenAI Five,https://openai.com/index/openai-five,"Mon, 25 Jun 2018 07:00:00 GMT",Title or summary
+S001_2729,C010,OpenAI,Company,OpenAI Fellows Fall 2018,https://openai.com/index/openai-fellows,"Wed, 30 May 2018 07:00:00 GMT",Title or summary
+S001_2747,I003,Artificial Intelligence,Technology,Report from the OpenAI hackathon,https://openai.com/index/hackathon-follow-up,"Thu, 15 Mar 2018 07:00:00 GMT",Title or summary
+S001_2747,C010,OpenAI,Company,Report from the OpenAI hackathon,https://openai.com/index/hackathon-follow-up,"Thu, 15 Mar 2018 07:00:00 GMT",Title or summary
+S001_2753,C010,OpenAI,Company,OpenAI Scholars,https://openai.com/index/openai-scholars,"Tue, 06 Mar 2018 08:00:00 GMT",Title or summary
+S001_2761,C010,OpenAI,Company,OpenAI hackathon,https://openai.com/index/openai-hackathon,"Thu, 22 Feb 2018 08:00:00 GMT",Title or summary
+S001_2763,C010,OpenAI,Company,OpenAI supporters,https://openai.com/index/openai-supporters,"Tue, 20 Feb 2018 08:00:00 GMT",Title or summary
+S001_2771,C010,OpenAI,Company,Requests for Research 2.0,https://openai.com/index/requests-for-research-2,"Wed, 31 Jan 2018 08:00:00 GMT",Title or summary
+S001_2801,C010,OpenAI,Company,OpenAI Baselines: ACKTR & A2C,https://openai.com/index/openai-baselines-acktr-a2c,"Fri, 18 Aug 2017 07:00:00 GMT",Title or summary
+S001_2811,C010,OpenAI,Company,Proximal Policy Optimization,https://openai.com/index/openai-baselines-ppo,"Thu, 20 Jul 2017 07:00:00 GMT",Title or summary
+S001_2827,C010,OpenAI,Company,OpenAI Baselines: DQN,https://openai.com/index/openai-baselines-dqn,"Wed, 24 May 2017 07:00:00 GMT",Title or summary
+S001_2831,C010,OpenAI,Company,Roboschool,https://openai.com/index/roboschool,"Mon, 15 May 2017 07:00:00 GMT",Title or summary
+S001_2837,C004,Amazon,Company,Unsupervised sentiment neuron,https://openai.com/index/unsupervised-sentiment-neuron,"Thu, 06 Apr 2017 07:00:00 GMT",Title or summary
+S001_2847,C010,OpenAI,Company,Learning to communicate,https://openai.com/index/learning-to-communicate,"Thu, 16 Mar 2017 07:00:00 GMT",Title or summary
+S001_2859,C010,OpenAI,Company,Team update,https://openai.com/index/team-update-january,"Mon, 30 Jan 2017 08:00:00 GMT",Title or summary
+S001_2867,C002,Microsoft,Company,OpenAI and Microsoft,https://openai.com/index/openai-and-microsoft,"Tue, 15 Nov 2016 08:00:00 GMT",Title or summary
+S001_2867,C010,OpenAI,Company,OpenAI and Microsoft,https://openai.com/index/openai-and-microsoft,"Tue, 15 Nov 2016 08:00:00 GMT",Title or summary
+S001_2897,C010,OpenAI,Company,OpenAI technical goals,https://openai.com/index/openai-technical-goals,"Mon, 20 Jun 2016 07:00:00 GMT",Title or summary
+S001_2901,C010,OpenAI,Company,Team update,https://openai.com/index/team-update,"Wed, 25 May 2016 07:00:00 GMT",Title or summary
+S001_2905,C010,OpenAI,Company,OpenAI Gym Beta,https://openai.com/index/openai-gym-beta,"Wed, 27 Apr 2016 07:00:00 GMT",Title or summary
+S001_2913,I003,Artificial Intelligence,Technology,Introducing OpenAI,https://openai.com/index/introducing-openai,"Fri, 11 Dec 2015 08:00:00 GMT",Title or summary
+S001_2913,C010,OpenAI,Company,Introducing OpenAI,https://openai.com/index/introducing-openai,"Fri, 11 Dec 2015 08:00:00 GMT",Title or summary
+S002_2915,C001,NVIDIA,Company,Into the Omniverse: How Developers Turn Ideas Into Simulations With Frontier AI Agents,https://blogs.nvidia.com/blog/developers-simulation-frontier-ai-agents/,"Thu, 10 Dec 2026 17:00:35 +0000",Title or summary
+S002_2917,C001,NVIDIA,Company,"Perplexity Computer Runs on NVIDIA Accelerated Computing, Speeding Productivity at NVIDIA",https://blogs.nvidia.com/blog/perplexity-computer-accelerated-computing-productivity/,"Tue, 08 Dec 2026 16:12:03 +0000",Title or summary
+S002_2919,C001,NVIDIA,Company,"American Manufacturing Needs You, NVIDIA’s Suppliers Say",https://blogs.nvidia.com/blog/reindustrializing-america-advanced-semiconductors-supply-chains/,"Mon, 07 Dec 2026 23:05:46 +0000",Title or summary
+S002_2921,C001,NVIDIA,Company,NVIDIA Open Models Invite Researchers to Break Ground Across Fields,https://blogs.nvidia.com/blog/neurips-open-models-research/,"Mon, 07 Dec 2026 22:09:17 +0000",Title or summary
+S002_2923,C001,NVIDIA,Company,NVIDIA’s Gilad Shainer: The Network Connects Racks of Servers Into ‘One Computer’,https://blogs.nvidia.com/blog/gtc-washington-dc-gilad-shainer/,"Thu, 03 Dec 2026 23:53:06 +0000",Title or summary
+S002_2923,T001,GPUs,Technology,NVIDIA’s Gilad Shainer: The Network Connects Racks of Servers Into ‘One Computer’,https://blogs.nvidia.com/blog/gtc-washington-dc-gilad-shainer/,"Thu, 03 Dec 2026 23:53:06 +0000",Title or summary
+S002_2925,C001,NVIDIA,Company,Light Switch to Dimmer: NVIDIA’s Vladimir Troy and Warren Barkley on Data Centers That Work With the Grid,https://blogs.nvidia.com/blog/grid-data-centers/,"Thu, 03 Dec 2026 23:41:53 +0000",Title or summary
+S002_2925,I004,Data Centers,Industry,Light Switch to Dimmer: NVIDIA’s Vladimir Troy and Warren Barkley on Data Centers That Work With the Grid,https://blogs.nvidia.com/blog/grid-data-centers/,"Thu, 03 Dec 2026 23:41:53 +0000",Title or summary
+S002_2927,C001,NVIDIA,Company,"NVIDIA’s Sam Stanwyck: Super Intelligence, Simulation and Error-Correction Breakthroughs Accelerate the Quantum Timeline",https://blogs.nvidia.com/blog/gtc-washington-dc-2026-sam-stanwyck-quantum/,"Thu, 03 Dec 2026 17:43:50 +0000",Title or summary
+S002_2929,C001,NVIDIA,Company,"NVIDIA’s Rory Kelleher: In Healthcare, AI Agents Head to the Bedside and the Bench",https://blogs.nvidia.com/blog/gtc-washington-dc-2026-rory-kelleher-healthcare/,"Thu, 03 Dec 2026 16:00:33 +0000",Title or summary
+S002_2931,C001,NVIDIA,Company,‘What Matters Is Doing It’: US Department of Energy’s Darío Gil and NVIDIA’s Ian Buck on Genesis Mission’s First Year,https://blogs.nvidia.com/blog/doe-genesis-mission-gtc-dc-26/,"Wed, 02 Dec 2026 21:58:18 +0000",Title or summary
+S002_2933,C001,NVIDIA,Company,NVIDIA’s Rev Lebaredian: America’s Factory Comeback Pairs Humans With Machines,https://blogs.nvidia.com/blog/gtc-washington-dc-rev-lebaredian/,"Wed, 02 Dec 2026 01:19:00 +0000",Title or summary
+S002_2935,C001,NVIDIA,Company,NVIDIA’s Kari Briski: Open Models Are Driving a ‘Fundamental Shift in Developing and Building Software’,https://blogs.nvidia.com/blog/gtc-washington-dc-kari-briski-open-models/,"Tue, 01 Dec 2026 23:13:57 +0000",Title or summary
+S002_2937,C001,NVIDIA,Company,"NVIDIA’s Justin Boitano: Building the Technology Foundation for Safe, Secure Agents",https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security/,"Tue, 01 Dec 2026 22:23:50 +0000",Title or summary
+S002_2939,C001,NVIDIA,Company,"NVIDIA’s Ian Buck: America’s SI Infrastructure Is Being Built at Home, and Headed to Orbit",https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/,"Tue, 01 Dec 2026 22:12:59 +0000",Title or summary
+S002_2941,C001,NVIDIA,Company,"NVIDIA and AWS Bring Vera Rubin to General Availability on Amazon EC2, Advancing Agentic and Physical AI",https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai/,"Tue, 01 Dec 2026 18:00:22 +0000",Title or summary
+S002_2941,C004,Amazon,Company,"NVIDIA and AWS Bring Vera Rubin to General Availability on Amazon EC2, Advancing Agentic and Physical AI",https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai/,"Tue, 01 Dec 2026 18:00:22 +0000",Title or summary
+S002_2943,C001,NVIDIA,Company,NVIDIA Advances Wireless Networks as Platforms for Physical AI,https://blogs.nvidia.com/blog/wireless-networks-physical-ai/,"Tue, 01 Dec 2026 10:00:52 +0000",Title or summary
+S002_2945,C001,NVIDIA,Company,NVIDIA GeoNeMo Helps Developers Build Agents to Speed Geospatial Intelligence from Earth to Orbit,https://blogs.nvidia.com/blog/geonemo-open-toolkit/,"Tue, 01 Dec 2026 10:00:47 +0000",Title or summary
+S002_2945,T005,Foundation Models,Technology,NVIDIA GeoNeMo Helps Developers Build Agents to Speed Geospatial Intelligence from Earth to Orbit,https://blogs.nvidia.com/blog/geonemo-open-toolkit/,"Tue, 01 Dec 2026 10:00:47 +0000",Title or summary
+S002_2947,C001,NVIDIA,Company,NVIDIA Expands Its Genesis Mission Work With New Fusion Technology to Advance Discovery of New Energy Sources,https://blogs.nvidia.com/blog/genesis-mission-fusion-research/,"Tue, 01 Dec 2026 10:00:31 +0000",Title or summary
+S002_2949,C001,NVIDIA,Company,Patients Move Closer to Better Treatments as NVIDIA and Healthcare Leaders Speed Research,https://blogs.nvidia.com/blog/healthcare-leaders-patients-better-treatments-speed-research/,"Tue, 01 Dec 2026 10:00:26 +0000",Title or summary
+S003_2953,C004,Amazon,Company,Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets,https://huggingface.co/blog/hf-s3ream,"Fri, 11 Dec 2026 00:00:00 GMT",Title or summary
+S003_2967,C001,NVIDIA,Company,What You Can Build in 24 Hours with Small Language Models on a Lenovo ThinkStation PGX (NVIDIA GB10),https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx,"Wed, 09 Dec 2026 19:14:53 GMT",Title or summary
+S003_2995,C005,AMD,Company,Introducing the llama.cpp benchmark dashboard for AMD Ryzen and Radeon,https://huggingface.co/blog/ggml-org/llamacpp-amd-bench,"Thu, 26 Nov 2026 11:37:17 GMT",Title or summary
+S003_3153,C001,NVIDIA,Company,Build Low-Latency Multilingual Voice Agents: Open Weights & Full Deployment Control with NVIDIA Magpie TTS,https://huggingface.co/blog/nvidia/magpie-tts-multilingual-voice-agents,"Mon, 10 Aug 2026 16:25:36 GMT",Title or summary
+S003_3161,T001,GPUs,Technology,GPU Management: Why Idle GPUs Are the New Grounded Aircraft,https://huggingface.co/blog/Dharma-AI/gpu-management,"Thu, 30 Jul 2026 15:09:09 GMT",Title or summary
+S003_3163,C001,NVIDIA,Company,NVIDIA Cosmos-H-Dreams: Bringing Real-Time Generative Simulation to Surgical Robotics,https://huggingface.co/blog/nvidia/cosmos-h-dreams,"Mon, 27 Jul 2026 09:32:20 GMT",Title or summary
+S003_3185,C004,Amazon,Company,From Hugging Face to Amazon SageMaker Studio in one click,https://huggingface.co/blog/amazon/one-click-to-sagemaker-studio,"Tue, 07 Jul 2026 21:15:33 GMT",Title or summary
+S003_3209,C001,NVIDIA,Company,Accelerating Transformers Fine-Tuning with NVIDIA NeMo AutoModel,https://huggingface.co/blog/nvidia/accelerating-fine-tuning-nvidia-nemo-automodel,"Wed, 24 Jun 2026 16:00:13 GMT",Title or summary
+S003_3283,C001,NVIDIA,Company,"Introducing NVIDIA Nemotron 3 Nano Omni: Long-Context Multimodal Intelligence for Documents, Audio and Video Agents",https://huggingface.co/blog/nvidia/nemotron-3-nano-omni-multimodal-intelligence,"Tue, 28 Apr 2026 15:58:57 GMT",Title or summary
+S003_3285,C010,OpenAI,Company,How to build scalable web apps with OpenAI's Privacy Filter,https://huggingface.co/blog/openai-privacy-filter-web-apps,"Mon, 27 Apr 2026 00:00:00 GMT",Title or summary
+S003_3305,T001,GPUs,Technology,Waypoint-1.5: Higher-Fidelity Interactive Worlds for Everyday GPUs,https://huggingface.co/blog/waypoint-1-5,"Thu, 09 Apr 2026 00:00:00 GMT",Title or summary
+S003_3393,C001,NVIDIA,Company,NVIDIA Cosmos Reason 2 Brings Advanced Reasoning To Physical AI,https://huggingface.co/blog/nvidia/nvidia-cosmos-reason-2-brings-advanced-reasoning,"Mon, 05 Jan 2026 22:56:51 GMT",Title or summary
+S003_3397,C001,NVIDIA,Company,NVIDIA brings agents to life with DGX Spark and Reachy Mini,https://huggingface.co/blog/nvidia-reachy-mini,"Mon, 05 Jan 2026 00:00:00 GMT",Title or summary
+S003_3403,C001,NVIDIA,Company,The Open Evaluation Standard: Benchmarking NVIDIA Nemotron 3 Nano with NeMo Evaluator,https://huggingface.co/blog/nvidia/nemotron-3-nano-evaluation-recipe,"Wed, 17 Dec 2025 13:22:18 GMT",Title or summary
+S003_3437,C005,AMD,Company,Join the AMD Open Robotics Hackathon,https://huggingface.co/blog/amd/openroboticshackathon,"Thu, 13 Nov 2025 21:37:26 GMT",Title or summary
+S003_3445,C001,NVIDIA,Company,Building a Healthcare Robot from Simulation to Deployment with NVIDIA Isaac,https://huggingface.co/blog/lerobotxnvidia-healthcare,"Wed, 29 Oct 2025 00:00:00 GMT",Title or summary
+S003_3447,C001,NVIDIA,Company,How to Build a Healthcare Robot from Simulation to Deployment with NVIDIA Isaac for Healthcare,https://huggingface.co/blog/nvidia/nvidia-isaac-for-healthcare,"Tue, 28 Oct 2025 20:42:35 GMT",Title or summary
+S003_3471,C009,Intel,Company,Google Cloud C4 Brings a 70% TCO improvement on GPT OSS with Intel and Hugging Face,https://huggingface.co/blog/gpt-oss-on-intel-xeon,"Thu, 16 Oct 2025 00:00:00 GMT",Title or summary
+S003_3473,C009,Intel,Company,Get your VLM running in 3 simple steps on Intel CPUs,https://huggingface.co/blog/openvino-vlm,"Wed, 15 Oct 2025 00:00:00 GMT",Title or summary
+S003_3485,C009,Intel,Company,Accelerating Qwen3-8B Agent on Intel® Core™ Ultra with Depth-Pruned Draft Models,https://huggingface.co/blog/intel-qwen3-agent,"Mon, 29 Sep 2025 00:00:00 GMT",Title or summary
+S003_3511,C010,OpenAI,Company,Tricks from OpenAI gpt-oss YOU 🫵 can use with transformers,https://huggingface.co/blog/faster-transformers,"Thu, 11 Sep 2025 00:00:00 GMT",Title or summary
+S003_3525,C001,NVIDIA,Company,NVIDIA Releases 6 Million Multi-Lingual Reasoning Dataset,https://huggingface.co/blog/nvidia/multilingual-reasoning-v1,"Wed, 20 Aug 2025 22:13:18 GMT",Title or summary
+S003_3549,C010,OpenAI,Company,"Welcome GPT OSS, the new open-source model family from OpenAI!",https://huggingface.co/blog/welcome-openai-gpt-oss,"Tue, 05 Aug 2025 00:00:00 GMT",Title or summary
+S003_3567,C001,NVIDIA,Company,Accelerate a World of LLMs on Hugging Face with NVIDIA NIM,https://huggingface.co/blog/nvidia/multi-llm-nim,"Mon, 21 Jul 2025 18:01:30 GMT",Title or summary
+S003_3591,C005,AMD,Company,Creating custom kernels for the AMD MI300,https://huggingface.co/blog/mi300kernels,"Wed, 09 Jul 2025 00:00:00 GMT",Title or summary
+S003_3605,C001,NVIDIA,Company,Welcome the NVIDIA Llama Nemotron Nano VLM to Hugging Face Hub,https://huggingface.co/blog/nvidia/llama-nemotron-nano-vl,"Fri, 27 Jun 2025 21:09:27 GMT",Title or summary
+S003_3623,C001,NVIDIA,Company,Introducing Training Cluster as a Service - a new collaboration with NVIDIA,https://huggingface.co/blog/nvidia-training-cluster,"Wed, 11 Jun 2025 00:00:00 GMT",Title or summary
+S003_3653,C002,Microsoft,Company,Microsoft and Hugging Face expand collaboration,https://huggingface.co/blog/azure-ai-foundry,"Mon, 19 May 2025 00:00:00 GMT",Title or summary
+S003_3673,C009,Intel,Company,Introducing AutoRound: Intel’s Advanced Quantization for LLMs and VLMs,https://huggingface.co/blog/autoround,"Tue, 29 Apr 2025 00:00:00 GMT",Title or summary
+S003_3709,C009,Intel,Company,🚀 Accelerating LLM Inference with TGI on Intel Gaudi,https://huggingface.co/blog/intel-gaudi-backend-for-tgi,"Fri, 28 Mar 2025 00:00:00 GMT",Title or summary
+S003_3723,C001,NVIDIA,Company,NVIDIA's GTC 2025 Announcement for Physical AI Developers: New Open Models and Datasets,https://huggingface.co/blog/nvidia-physical-ai,"Tue, 18 Mar 2025 00:00:00 GMT",Title or summary
+S003_3815,C001,NVIDIA,Company,Controlling Language Model Generation with NVIDIA's LogitsProcessorZoo,https://huggingface.co/blog/logits-processor-zoo,"Mon, 23 Dec 2024 00:00:00 GMT",Title or summary
+S003_3831,C004,Amazon,Company,Hugging Face models in Amazon Bedrock,https://huggingface.co/blog/bedrock-marketplace,"Mon, 09 Dec 2024 00:00:00 GMT",Title or summary
+S003_3893,C005,AMD,Company,Introducing the AMD 5th Gen EPYC™ CPU,https://huggingface.co/blog/huggingface-amd-turin,"Thu, 10 Oct 2024 00:00:00 GMT",Title or summary
+S003_3919,C009,Intel,Company,Optimize and deploy with Optimum-Intel and OpenVINO GenAI,https://huggingface.co/blog/deploy-with-openvino,"Fri, 20 Sep 2024 00:00:00 GMT",Title or summary
+S003_3957,C001,NVIDIA,Company,Serverless Inference with Hugging Face and NVIDIA NIM,https://huggingface.co/blog/inference-dgx-cloud,"Mon, 29 Jul 2024 00:00:00 GMT",Title or summary
+S003_3987,C009,Intel,Company,Accelerating Protein Language Model ProtST on Intel Gaudi 2,https://huggingface.co/blog/intel-protein-language-model-protst,"Wed, 03 Jul 2024 00:00:00 GMT",Title or summary
+S003_3995,C002,Microsoft,Company,Fine-tuning Florence-2 - Microsoft's Cutting-edge Vision Language Models,https://huggingface.co/blog/finetune-florence2,"Mon, 24 Jun 2024 00:00:00 GMT",Title or summary
+S003_4013,C004,Amazon,Company,Introducing the Hugging Face Embedding Container for Amazon SageMaker,https://huggingface.co/blog/sagemaker-huggingface-embedding,"Fri, 07 Jun 2024 00:00:00 GMT",Title or summary
+S003_4019,C009,Intel,Company,Faster assisted generation support for Intel Gaudi,https://huggingface.co/blog/assisted-generation-support-gaudi,"Tue, 04 Jun 2024 00:00:00 GMT",Title or summary
+S003_4029,T002,Large Language Models,Technology,CyberSecEval 2 - A Comprehensive Evaluation Framework for Cybersecurity Risks and Capabilities of Large Language Models,https://huggingface.co/blog/leaderboard-llamaguard,"Fri, 24 May 2024 00:00:00 GMT",Title or summary
+S003_4037,C005,AMD,Company,Hugging Face on AMD Instinct MI300 GPU,https://huggingface.co/blog/huggingface-amd-mi300,"Tue, 21 May 2024 00:00:00 GMT",Title or summary
+S003_4039,C002,Microsoft,Company,From cloud to developers: Hugging Face and Microsoft Deepen Collaboration,https://huggingface.co/blog/microsoft-collaboration,"Tue, 21 May 2024 00:00:00 GMT",Title or summary
+S003_4053,C009,Intel,Company,Building Cost-Efficient Enterprise RAG applications with Intel Gaudi 2 and Intel Xeon,https://huggingface.co/blog/cost-efficient-rag-applications-with-intel,"Thu, 09 May 2024 00:00:00 GMT",Title or summary
+S003_4069,T002,Large Language Models,Technology,The Open Medical-LLM Leaderboard: Benchmarking Large Language Models in Healthcare,https://huggingface.co/blog/leaderboard-medicalllm,"Fri, 19 Apr 2024 00:00:00 GMT",Title or summary
+S003_4095,C009,Intel,Company,Blazing Fast SetFit Inference with 🤗 Optimum Intel on Xeon,https://huggingface.co/blog/setfit-optimum-intel,"Wed, 03 Apr 2024 00:00:00 GMT",Title or summary
+S003_4107,C009,Intel,Company,A Chatbot on your Laptop: Phi-2 on Intel Meteor Lake,https://huggingface.co/blog/phi2-intel-meteor-lake,"Wed, 20 Mar 2024 00:00:00 GMT",Title or summary
+S003_4109,T002,Large Language Models,Technology,Cosmopedia: how to create large-scale synthetic data for pre-training Large Language Models,https://huggingface.co/blog/cosmopedia,"Wed, 20 Mar 2024 00:00:00 GMT",Title or summary
+S003_4113,C001,NVIDIA,Company,Easily Train Models with H100 GPUs on NVIDIA DGX Cloud,https://huggingface.co/blog/train-dgx-cloud,"Mon, 18 Mar 2024 00:00:00 GMT",Title or summary
+S003_4113,T001,GPUs,Technology,Easily Train Models with H100 GPUs on NVIDIA DGX Cloud,https://huggingface.co/blog/train-dgx-cloud,"Mon, 18 Mar 2024 00:00:00 GMT",Title or summary
+S003_4117,C009,Intel,Company,CPU Optimized Embeddings with 🤗 Optimum Intel and fastRAG,https://huggingface.co/blog/intel-fast-embedding,"Fri, 15 Mar 2024 00:00:00 GMT",Title or summary
+S003_4125,C009,Intel,Company,Text-Generation Pipeline on Intel® Gaudi® 2 AI Accelerator,https://huggingface.co/blog/textgen-pipe-gaudi,"Thu, 29 Feb 2024 00:00:00 GMT",Title or summary
+S003_4147,C005,AMD,Company,AMD Pervasive AI Developer Contest!,https://huggingface.co/blog/amd_pervasive_developer_ai_contest,"Wed, 14 Feb 2024 00:00:00 GMT",Title or summary
+S003_4149,C010,OpenAI,Company,From OpenAI to Open LLMs with Messages API on Hugging Face,https://huggingface.co/blog/tgi-messages-api,"Thu, 08 Feb 2024 00:00:00 GMT",Title or summary
+S003_4153,T002,Large Language Models,Technology,NPHardEval Leaderboard: Unveiling the Reasoning Abilities of Large Language Models through Complexity Classes and Dynamic Updates,https://huggingface.co/blog/leaderboard-nphardeval,"Fri, 02 Feb 2024 00:00:00 GMT",Title or summary
+S003_4163,C009,Intel,Company,Accelerate StarCoder with 🤗 Optimum Intel on Xeon: Q8/Q4 and Speculative Decoding,https://huggingface.co/blog/intel-starcoder-quantization,"Tue, 30 Jan 2024 00:00:00 GMT",Title or summary
+S003_4165,T002,Large Language Models,Technology,"The Hallucinations Leaderboard, an Open Effort to Measure Hallucinations in Large Language Models",https://huggingface.co/blog/leaderboard-hallucinations,"Mon, 29 Jan 2024 00:00:00 GMT",Title or summary
+S003_4201,C005,AMD,Company,AMD + 🤗: Large Language Models Out-of-the-Box Acceleration with AMD GPU,https://huggingface.co/blog/huggingface-and-optimum-amd,"Tue, 05 Dec 2023 00:00:00 GMT",Title or summary
+S003_4201,T002,Large Language Models,Technology,AMD + 🤗: Large Language Models Out-of-the-Box Acceleration with AMD GPU,https://huggingface.co/blog/huggingface-and-optimum-amd,"Tue, 05 Dec 2023 00:00:00 GMT",Title or summary
+S003_4203,C001,NVIDIA,Company,Optimum-NVIDIA Unlocking blazingly fast LLM inference in just 1 line of code,https://huggingface.co/blog/optimum-nvidia,"Tue, 05 Dec 2023 00:00:00 GMT",Title or summary
+S003_4245,C004,Amazon,Company,Llama 2 on Amazon SageMaker a Benchmark,https://huggingface.co/blog/llama-sagemaker-benchmark,"Tue, 26 Sep 2023 00:00:00 GMT",Title or summary
+S003_4269,C004,Amazon,Company,Fetch Cuts ML Processing Latency by 50% Using Amazon SageMaker & Hugging Face,https://huggingface.co/blog/fetch-case-study,"Fri, 01 Sep 2023 00:00:00 GMT",Title or summary
+S003_4297,T002,Large Language Models,Technology,Towards Encrypted Large Language Models with FHE,https://huggingface.co/blog/encrypted-llm,"Wed, 02 Aug 2023 00:00:00 GMT",Title or summary
+S003_4319,C009,Intel,Company,Fine-tuning Stable Diffusion models on Intel CPUs,https://huggingface.co/blog/stable-diffusion-finetuning-intel,"Fri, 14 Jul 2023 00:00:00 GMT",Title or summary
+S003_4349,C005,AMD,Company,Hugging Face and AMD partner on accelerating state-of-the-art models for CPU and GPU platforms,https://huggingface.co/blog/huggingface-and-amd,"Tue, 13 Jun 2023 00:00:00 GMT",Title or summary
+S003_4351,T005,Foundation Models,Technology,Can foundation models label data like humans?,https://huggingface.co/blog/open-llm-leaderboard-rlhf,"Mon, 12 Jun 2023 00:00:00 GMT",Title or summary
+S003_4365,C004,Amazon,Company,Introducing the Hugging Face LLM Inference Container for Amazon SageMaker,https://huggingface.co/blog/sagemaker-huggingface-llm,"Wed, 31 May 2023 00:00:00 GMT",Title or summary
+S003_4369,C009,Intel,Company,Optimizing Stable Diffusion for Intel CPUs with NNCF and 🤗 Optimum,https://huggingface.co/blog/train-optimize-sd-intel,"Thu, 25 May 2023 00:00:00 GMT",Title or summary
+S003_4373,C002,Microsoft,Company,Hugging Face Collaborates with Microsoft to launch Hugging Face Model Catalog on Azure,https://huggingface.co/blog/hugging-face-endpoints-on-azure,"Wed, 24 May 2023 00:00:00 GMT",Title or summary
+S003_4405,T002,Large Language Models,Technology,Databricks ❤️ Hugging Face: up to 40% faster training and tuning of Large Language Models,https://huggingface.co/blog/databricks-case-study,"Wed, 26 Apr 2023 00:00:00 GMT",Title or summary
+S003_4417,T005,Foundation Models,Technology,Snorkel AI x Hugging Face: unlock foundation models for enterprises,https://huggingface.co/blog/snorkel-case-study,"Thu, 06 Apr 2023 00:00:00 GMT",Title or summary
+S003_4423,T002,Large Language Models,Technology,Fast Inference on Large Language Models: BLOOMZ on Habana Gaudi2 Accelerator,https://huggingface.co/blog/habana-gaudi-2-bloom,"Tue, 28 Mar 2023 00:00:00 GMT",Title or summary
+S003_4425,C009,Intel,Company,Accelerating Stable Diffusion Inference on Intel CPUs,https://huggingface.co/blog/stable-diffusion-inference-intel,"Tue, 28 Mar 2023 00:00:00 GMT",Title or summary
+S003_4447,T002,Large Language Models,Technology,Red-Teaming Large Language Models,https://huggingface.co/blog/red-teaming,"Fri, 24 Feb 2023 00:00:00 GMT",Title or summary
+S003_4467,C009,Intel,Company,Accelerating PyTorch Transformers with Intel Sapphire Rapids - part 2,https://huggingface.co/blog/intel-sapphire-rapids-inference,"Mon, 06 Feb 2023 00:00:00 GMT",Title or summary
+S003_4495,C009,Intel,Company,Accelerating PyTorch Transformers with Intel Sapphire Rapids - part 1,https://huggingface.co/blog/intel-sapphire-rapids,"Mon, 02 Jan 2023 00:00:00 GMT",Title or summary
+S003_4505,C001,NVIDIA,Company,Faster Training and Inference: Habana Gaudi®2 vs Nvidia A100 80GB,https://huggingface.co/blog/habana-gaudi-2-benchmark,"Wed, 14 Dec 2022 00:00:00 GMT",Title or summary
+S003_4541,C009,Intel,Company,Accelerate your models with 🤗 Optimum Intel and OpenVINO,https://huggingface.co/blog/openvino,"Wed, 02 Nov 2022 00:00:00 GMT",Title or summary
+S003_4559,T002,Large Language Models,Technology,Very Large Language Models and How to Evaluate Them,https://huggingface.co/blog/zero-shot-eval-on-the-hub,"Mon, 03 Oct 2022 00:00:00 GMT",Title or summary
+S003_4637,C009,Intel,Company,Intel and Hugging Face Partner to Democratize Machine Learning Hardware Acceleration,https://huggingface.co/blog/intel,"Wed, 15 Jun 2022 00:00:00 GMT",Title or summary
+S003_4727,C004,Amazon,Company,Deploy GPT-J 6B for inference using  Hugging Face Transformers and Amazon SageMaker,https://huggingface.co/blog/gptj-sagemaker,"Tue, 11 Jan 2022 00:00:00 GMT",Title or summary
+S003_4743,C009,Intel,Company,Accelerating PyTorch distributed fine-tuning with Intel technologies,https://huggingface.co/blog/accelerating-pytorch,"Fri, 19 Nov 2021 00:00:00 GMT",Title or summary
+S003_4751,T002,Large Language Models,Technology,Large Language Models: A New Moore's Law?,https://huggingface.co/blog/large-language-models,"Tue, 26 Oct 2021 00:00:00 GMT",Title or summary
+S003_4773,C004,Amazon,Company,Deploy Hugging Face models easily with Amazon SageMaker,https://huggingface.co/blog/deploy-hugging-face-models-easily-with-amazon-sagemaker,"Thu, 08 Jul 2021 00:00:00 GMT",Title or summary
+S003_4785,C004,Amazon,Company,Distributed Training: Train BART/T5 for Summarization using 🤗 Transformers and Amazon SageMaker,https://huggingface.co/blog/sagemaker-distributed-training-seq2seq,"Thu, 08 Apr 2021 00:00:00 GMT",Title or summary
+S003_4789,C004,Amazon,Company,The Partnership: Amazon SageMaker and Hugging Face,https://huggingface.co/blog/the-partnership-amazon-sagemaker-and-hugging-face,"Tue, 23 Mar 2021 00:00:00 GMT",Title or summary
+S004_4825,C004,Amazon,Company,Introducing Claude Managed Agents for Amazon Bedrock (preview),https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/,"Fri, 11 Dec 2026 16:12:47 +0000",Title or summary
+S004_4825,C011,Anthropic,Company,Introducing Claude Managed Agents for Amazon Bedrock (preview),https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/,"Fri, 11 Dec 2026 16:12:47 +0000",Title or summary
+S004_4827,C004,Amazon,Company,How Jamf built an agentic AI assistant with Amazon Bedrock AgentCore,https://aws.amazon.com/blogs/machine-learning/how-jamf-built-an-agentic-ai-assistant-with-amazon-bedrock-agentcore/,"Thu, 10 Dec 2026 22:29:27 +0000",Title or summary
+S004_4829,C004,Amazon,Company,Build conversational voice agents on WebRTC with Amazon IVS,https://aws.amazon.com/blogs/machine-learning/build-conversational-voice-agents-on-webrtc-with-amazon-ivs/,"Thu, 10 Dec 2026 21:29:28 +0000",Title or summary
+S004_4831,C004,Amazon,Company,How Databox built personalization into Genie with Amazon Bedrock AgentCore Memory,https://aws.amazon.com/blogs/machine-learning/how-databox-built-personalization-into-genie-with-amazon-bedrock-agentcore-memory/,"Thu, 10 Dec 2026 20:12:17 +0000",Title or summary
+S004_4833,C004,Amazon,Company,Track agent failures with continuous insights in Amazon Bedrock AgentCore,https://aws.amazon.com/blogs/machine-learning/track-agent-failures-with-continuous-insights-in-amazon-bedrock-agentcore/,"Thu, 10 Dec 2026 19:11:01 +0000",Title or summary
+S004_4835,C004,Amazon,Company,Amazon SageMaker AI now announces integration with AWS Glue Data Catalog and AWS Context,https://aws.amazon.com/blogs/machine-learning/amazon-sagemaker-ai-now-announces-integration-with-aws-glue-data-catalog-and-aws-context/,"Thu, 10 Dec 2026 18:52:09 +0000",Title or summary
+S004_4837,C004,Amazon,Company,Accelerate data preparation with the Amazon SageMaker AI optimizer,https://aws.amazon.com/blogs/machine-learning/accelerate-data-preparation-with-the-amazon-sagemaker-ai-optimizer/,"Thu, 10 Dec 2026 17:09:29 +0000",Title or summary
+S004_4839,C004,Amazon,Company,From approval to enforcement: How Hyland and AWS built AI agent governance with AgentCore,https://aws.amazon.com/blogs/machine-learning/from-approval-to-enforcement-how-hyland-and-aws-built-ai-agent-governance-with-agentcore/,"Thu, 10 Dec 2026 17:02:23 +0000",Title or summary
+S004_4841,C004,Amazon,Company,How GUESS builds shoppable looks with Amazon Bedrock,https://aws.amazon.com/blogs/machine-learning/how-guess-builds-shoppable-looks-with-amazon-bedrock/,"Thu, 10 Dec 2026 16:52:43 +0000",Title or summary
+S004_4843,C004,Amazon,Company,Enable safe agentic payments through your agent with AgentCore payments,https://aws.amazon.com/blogs/machine-learning/enable-safe-agentic-payments-through-your-agent-with-agentcore-payments/,"Wed, 09 Dec 2026 17:59:42 +0000",Title or summary
+S004_4845,C004,Amazon,Company,"AgentCore payments now supports agentic commerce, with Stripe, PayPal and Amazon Pay",https://aws.amazon.com/blogs/machine-learning/agentcore-payments-now-supports-agentic-commerce-with-stripe-paypal-and-amazon-pay/,"Wed, 09 Dec 2026 17:59:36 +0000",Title or summary
+S004_4847,C001,NVIDIA,Company,Odyssey’s path to real-time world model inference on Amazon EC2 P6-B200,https://aws.amazon.com/blogs/machine-learning/odysseys-path-to-real-time-world-model-inference-on-amazon-ec2-p6-b200/,"Tue, 08 Dec 2026 21:36:23 +0000",Title or summary
+S004_4847,C004,Amazon,Company,Odyssey’s path to real-time world model inference on Amazon EC2 P6-B200,https://aws.amazon.com/blogs/machine-learning/odysseys-path-to-real-time-world-model-inference-on-amazon-ec2-p6-b200/,"Tue, 08 Dec 2026 21:36:23 +0000",Title or summary
+S004_4849,C004,Amazon,Company,Get transcripts in seconds with the new Amazon Transcribe synchronous API,https://aws.amazon.com/blogs/machine-learning/get-transcripts-in-seconds-with-the-new-amazon-transcribe-synchronous-api/,"Tue, 08 Dec 2026 21:31:51 +0000",Title or summary
+S004_4851,C004,Amazon,Company,How CentralSquare builds and tests software with AI-driven development,https://aws.amazon.com/blogs/machine-learning/how-centralsquare-builds-and-tests-software-with-ai-driven-development/,"Tue, 08 Dec 2026 19:52:51 +0000",Title or summary
+S004_4851,C011,Anthropic,Company,How CentralSquare builds and tests software with AI-driven development,https://aws.amazon.com/blogs/machine-learning/how-centralsquare-builds-and-tests-software-with-ai-driven-development/,"Tue, 08 Dec 2026 19:52:51 +0000",Title or summary
+S004_4853,C004,Amazon,Company,"Deploy AI agents with layered, policy-governed isolation using Strands Box on Amazon Bedrock AgentCore runtime",https://aws.amazon.com/blogs/machine-learning/deploy-ai-agents-with-layered-policy-governed-isolation-using-strands-box-on-amazon-bedrock-agentcore-runtime/,"Tue, 08 Dec 2026 19:17:05 +0000",Title or summary
+S004_4855,C004,Amazon,Company,"Introducing training, model deployment, and observability capabilities for SageMaker HyperPod EKS in SageMaker Studio",https://aws.amazon.com/blogs/machine-learning/introducing-training-model-deployment-and-observability-capabilities-for-sagemaker-hyperpod-eks-in-sagemaker-studio/,"Mon, 07 Dec 2026 21:20:42 +0000",Title or summary
+S004_4857,C004,Amazon,Company,High-performance document and image search using a multi-tiered cache with Amazon Bedrock AgentCore and Amazon ElastiCache,https://aws.amazon.com/blogs/machine-learning/high-performance-document-and-image-search-using-a-multi-tiered-cache-with-amazon-bedrock-agentcore-and-amazon-elasticache/,"Mon, 07 Dec 2026 17:08:31 +0000",Title or summary
+S004_4859,C004,Amazon,Company,Unify multi-service authentication for AI agents with AgentCore Gateway,https://aws.amazon.com/blogs/machine-learning/unify-multi-service-authentication-for-ai-agents-with-agentcore-gateway/,"Mon, 07 Dec 2026 16:54:18 +0000",Title or summary
+S004_4861,C004,Amazon,Company,How Commonwealth Bank of Australia built agentic data lineage,https://aws.amazon.com/blogs/machine-learning/how-commonwealth-bank-of-australia-built-agentic-data-lineage/,"Mon, 07 Dec 2026 16:45:13 +0000",Title or summary
+S004_4863,C004,Amazon,Company,Phoenix AWS Quick User Group gets hands-on with agentic AI,https://aws.amazon.com/blogs/machine-learning/phoenix-aws-quick-user-group-gets-hands-on-with-agentic-ai/,"Mon, 07 Dec 2026 16:25:10 +0000",Title or summary
+5f50428864d4f467,C002,Microsoft,Company,"Azure Storage innovations: Built to evolve for AI, cloud-native, and mission-critical applications",https://azure.microsoft.com/en-us/blog/azure-storage-innovations-built-to-evolve-for-ai-cloud-native-and-mission-critical-applications/,2026-12-09T18:00:00+00:00,Title or summary
+5f50428864d4f467,T001,GPUs,Technology,"Azure Storage innovations: Built to evolve for AI, cloud-native, and mission-critical applications",https://azure.microsoft.com/en-us/blog/azure-storage-innovations-built-to-evolve-for-ai-cloud-native-and-mission-critical-applications/,2026-12-09T18:00:00+00:00,Title or summary
+4638af57f79fa6e2,C002,Microsoft,Company,From sovereign datacenters to the factory floor: Azure on your terms at Microsoft Ignite 2026,https://azure.microsoft.com/en-us/blog/from-sovereign-datacenters-to-the-factory-floor-azure-on-your-terms-at-microsoft-ignite-2026/,2026-12-02T17:00:00+00:00,Title or summary
+897e27c9acfefedc,C002,Microsoft,Company,Microsoft and Oracle bring agentic AI into flow of enterprise work,https://azure.microsoft.com/en-us/blog/microsoft-and-oracle-bring-agentic-ai-into-flow-of-enterprise-work/,2026-11-17T18:35:00+00:00,Title or summary
+3bbf433ec4eecff6,C002,Microsoft,Company,Introducing Azure Catalyst agentic modernization and new AI infrastructure innovations,https://azure.microsoft.com/en-us/blog/introducing-azure-catalyst-agentic-modernization-and-new-ai-infrastructure-innovations/,2026-11-17T18:35:00+00:00,Title or summary
+09e16fd83a224ad8,C002,Microsoft,Company,"Microsoft Ignite 2026: What’s new in Azure, the platform purpose-built for AI",https://azure.microsoft.com/en-us/blog/microsoft-ignite-2026-whats-new-in-azure-the-platform-purpose-built-for-ai/,2026-11-17T18:35:00+00:00,Title or summary
+77e62298fd221a2b,C002,Microsoft,Company,"Azure Cobalt 200 VMs now available, proven on real workloads and built for the agentic era",https://azure.microsoft.com/en-us/blog/azure-cobalt-200-vms-now-available-proven-on-real-workloads-and-built-for-the-agentic-era/,2026-11-17T18:20:00+00:00,Title or summary
+776c537f1fb9964d,C002,Microsoft,Company,Continuous improvement comes to Microsoft Foundry,https://azure.microsoft.com/en-us/blog/continuous-improvement-comes-to-microsoft-foundry/,2026-11-17T18:15:00+00:00,Title or summary
+0e87b7a4ca335ef8,C002,Microsoft,Company,Introducing the new Microsoft IQ: Putting your organization’s intelligence to work in every agent,https://azure.microsoft.com/en-us/blog/introducing-the-new-microsoft-iq-putting-your-organizations-intelligence-to-work-in-every-agent/,2026-11-17T18:05:00+00:00,Title or summary
+8844055d4f3ec016,C002,Microsoft,Company,Building the next generation of multimodal AI experiences with fal in Microsoft Foundry,https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/building-the-next-generation-of-multimodal-ai-experiences-with-fal-in-microsoft-/4570032,2026-11-06T19:08:44+00:00,Title or summary
+3399c882f4124f42,C002,Microsoft,Company,Stop treating agents as one-off projects and start running them as a continuous discipline,https://azure.microsoft.com/en-us/blog/stop-treating-agents-as-one-off-projects-and-start-running-them-as-a-continuous-discipline/,2026-11-05T17:00:00+00:00,Title or summary
+b76c09e0d38d08d3,C002,Microsoft,Company,AI safety can’t wait—We need bold action now to protect the public,https://blogs.microsoft.com/blog/2026/12/08/ai-safety-cant-wait/,2026-12-08T12:00:02+00:00,Title or summary
+170626d554c3e484,C002,Microsoft,Company,Ignite 2026: Building the frontier ecosystem,https://blogs.microsoft.com/blog/2026/11/17/ignite-2026-building-the-frontier-ecosystem/,2026-11-17T18:36:03+00:00,Title or summary
+fdf1081819b01077,C002,Microsoft,Company,From AI ambition to business impact,https://blogs.microsoft.com/blog/2026/11/12/from-ai-ambition-to-business-impact/,2026-11-12T17:00:03+00:00,Title or summary
+1dd51fb909f5a4db,C002,Microsoft,Company,Scaling AI value without losing control: Lessons from Frontier Firms,https://blogs.microsoft.com/blog/2026/11/12/scaling-ai-value-without-losing-control-lessons-from-frontier-firms/,2026-11-12T16:00:02+00:00,Title or summary
+9634ae3f006c02d9,C002,Microsoft,Company,Introducing the Microsoft Copilot harness: Unlocking the potential of truly multi-model agentic work,https://blogs.microsoft.com/blog/2026/10/28/introducing-the-microsoft-copilot-harness-unlocking-the-potential-of-truly-multi-model-agentic-work/,2026-10-28T16:51:35+00:00,Title or summary
+2570f42f169f4425,C002,Microsoft,Company,The platform approach to becoming Frontier,https://blogs.microsoft.com/blog/2026/10/27/the-platform-approach-to-becoming-frontier/,2026-10-27T16:01:38+00:00,Title or summary
+62377f17395c9d4e,C002,Microsoft,Company,Introducing a Voluntary Exit Offer,https://blogs.microsoft.com/blog/2026/10/26/introducing-a-voluntary-exit-offer/,2026-10-26T15:33:56+00:00,Title or summary
+02ab68be675b3bf6,C002,Microsoft,Company,Advancing digital sovereignty with greater control and choice,https://blogs.microsoft.com/blog/2026/10/20/advancing-digital-sovereignty-with-greater-control-and-choice/,2026-10-20T08:20:02+00:00,Title or summary
+3917e17d2e227fd7,C002,Microsoft,Company,Securing the agentic insider,https://blogs.microsoft.com/blog/2026/10/19/securing-the-agentic-insider/,2026-10-19T13:00:02+00:00,Title or summary
+b43fc89aefdae0f5,C002,Microsoft,Company,Microsoft to expand Azure Maia system to multi-gigawatt deployments,https://blogs.microsoft.com/blog/2026/10/12/microsoft-to-expand-azure-maia-system-to-multi-gigawatt-deployments/,2026-10-12T13:01:29+00:00,Title or summary

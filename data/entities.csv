@@ -1,0 +1,28 @@
+entity_id,name,entity_type,description,subsector
+C001,NVIDIA,Company,Designs GPUs and computing platforms,Semiconductors
+C002,Microsoft,Company,Technology company with major cloud and AI businesses,Cloud and AI
+C003,Alphabet,Company,Technology company with Google Cloud and AI businesses,Cloud and AI
+C004,Amazon,Company,Technology company with AWS and AI infrastructure businesses,Cloud and AI
+C005,AMD,Company,Designs CPUs and GPUs,Semiconductors
+C006,TSMC,Company,Manufactures advanced semiconductors,Semiconductors
+C007,Broadcom,Company,Designs semiconductor and networking products,Semiconductors
+C008,ASML,Company,Produces advanced semiconductor manufacturing equipment,Semiconductors
+I001,Semiconductors,Industry,Design and manufacturing of semiconductor chips,Hardware
+I002,Cloud Computing,Industry,Remote computing infrastructure and services,Infrastructure
+I003,Artificial Intelligence,Technology,Machine learning and AI systems,AI
+I004,Data Centers,Industry,Facilities that house computing infrastructure,Infrastructure
+I005,Robotics and Automation,Industry,Robotic systems and automated processes,Emerging Technology
+T001,GPUs,Technology,Processors designed for parallel computing,Hardware
+T002,Large Language Models,Technology,AI models trained to understand and generate language,AI
+T003,Advanced Chip Manufacturing,Technology,Production of leading-edge semiconductor chips,Hardware
+T004,AI Data Center Infrastructure,Technology,Computing infrastructure used to train and run AI systems,Infrastructure
+D001,AI Computing Demand,Market Driver,Growing demand for AI training and inference capacity,AI
+D002,Data Center Investment,Market Driver,Capital expenditure on data center infrastructure,Infrastructure
+D003,Electricity Demand,Market Driver,Energy requirements from expanding computing infrastructure,Energy
+E001,Global AI Infrastructure Expansion,Event,Expansion of investment in AI computing infrastructure,AI
+E002,Semiconductor Export Controls,Event,Government restrictions affecting semiconductor trade,Geopolitics
+C009,Intel,Company,Designs and manufactures semiconductor products and provides foundry services,Semiconductors
+C010,OpenAI,Company,AI research and deployment company,AI Models
+C011,Anthropic,Company,Develops frontier AI systems and AI products,AI Models
+I006,AI Model Development,Industry,Research and development of artificial intelligence models,AI
+T005,Foundation Models,Technology,Large AI models that can be adapted for different tasks,AI

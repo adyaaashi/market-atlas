@@ -1,0 +1,30 @@
+relationship_id,source_id,target_id,relationship_type,description,evidence_status
+R001,D001,T001,drives_demand,AI computing demand increases demand for GPUs,Illustrative
+R002,T001,C001,produces, NVIDIA designs GPUs,Illustrative
+R003,T001,C005,produces,AMD designs GPUs,Illustrative
+R004,T001,I001,belongs_to,GPUs are part of the semiconductor industry,Illustrative
+R005,C006,I001,operates_in,TSMC operates in semiconductor manufacturing,Illustrative
+R006,C008,I001,supplies_equipment,ASML supplies semiconductor manufacturing equipment,Illustrative
+R007,C007,I001,operates_in,Broadcom operates in the semiconductor industry,Illustrative
+R008,C001,I001,operates_in,NVIDIA operates in the semiconductor industry,Illustrative
+R009,C005,I001,operates_in,AMD operates in the semiconductor industry,Illustrative
+R010,C002,I002,operates_in,Microsoft operates in cloud computing,Illustrative
+R011,C003,I002,operates_in,Alphabet operates in cloud computing,Illustrative
+R012,C004,I002,operates_in,Amazon operates in cloud computing,Illustrative
+R013,I002,T004,provides_infrastructure,Cloud computing supports AI data center infrastructure,Illustrative
+R014,T004,D002,drives_investment,AI data center infrastructure contributes to data center investment,Illustrative
+R015,D002,D003,contributes_to,Data center investment can increase electricity demand,Illustrative
+R016,E001,D001,increases,AI infrastructure expansion can increase AI computing demand,Illustrative
+R017,E002,I001,affects,Semiconductor export controls can affect the semiconductor industry,Illustrative
+R018,T002,I003,belongs_to,Large language models are a type of artificial intelligence technology,Illustrative
+R019,I003,D001,drives_demand,AI development contributes to demand for computing,Illustrative
+R020,C001,T001,develops, NVIDIA develops GPU products,Illustrative
+R021,C009,I001,operates_in,Intel operates in the semiconductor industry,Illustrative
+R022,C010,I006,operates_in,OpenAI develops artificial intelligence models,Illustrative
+R023,C011,I006,operates_in,Anthropic develops artificial intelligence models,Illustrative
+R024,I006,T005,develops,AI model development produces foundation models,Illustrative
+R025,T005,I003,belongs_to,Foundation models are a category of artificial intelligence technology,Illustrative
+R026,C010,T005,develops,OpenAI develops foundation models,Illustrative
+R027,C011,T005,develops,Anthropic develops foundation models,Illustrative
+R028,C003,T005,develops,Alphabet develops foundation models,Illustrative
+R029,C002,T005,develops,Microsoft develops foundation models,Illustrative

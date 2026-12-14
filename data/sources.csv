@@ -1,0 +1,9 @@
+source_id,name,feed_url,source_type,enabled
+S001,OpenAI News,https://openai.com/news/rss.xml,Official Company Blog,true
+S002,NVIDIA Blog,https://blogs.nvidia.com/feed/,Official Company Blog,true
+S003,Hugging Face Blog,https://huggingface.co/blog/feed.xml,Official Company Blog,true
+S004,AWS Machine Learning Blog,https://aws.amazon.com/blogs/machine-learning/feed/,Official Company Blog,true
+S005,Microsoft Azure,https://azure.microsoft.com/en-us/blog/feed/,Official Company Blog,true
+S006,Microsoft Official Blog,https://blogs.microsoft.com/feed/,Official Company Blog,true
+S007,Google DeepMind,https://deepmind.google/blog/rss.xml,Official Company Blog,true
+S008,Google AI,https://blog.google/technology/ai/rss/,Official Company Blog,true
