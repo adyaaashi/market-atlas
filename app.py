@@ -1,6 +1,7 @@
 import base64
 import csv
 import math
+import sys
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -48,6 +49,8 @@ RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
 NEWS_FILE = DATA_DIR / "news_inbox.csv"
 SOURCES_FILE = DATA_DIR / "sources.csv"
 EVIDENCE_FILE = DATA_DIR / "relationship_evidence.csv"
+CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
+sys.path.insert(0, str(DATA_DIR))
 
 COLORS = {
     "Company": "#27B89A",
@@ -176,6 +179,12 @@ positions = force_layout(nodes, documented_relationships)
 articles = load_csv(NEWS_FILE)
 sources = load_csv(SOURCES_FILE)
 relationship_evidence = load_csv(EVIDENCE_FILE)
+try:
+    from discover_relationships import discover_relationships
+    discovered_candidates = discover_relationships()
+except Exception as discovery_error:
+    discovered_candidates = load_csv(CANDIDATES_FILE)
+    st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
 evidence_by_relationship = {}
 for item in relationship_evidence:
     evidence_by_relationship.setdefault(item.get("relationship_id", ""), []).append(item)
@@ -268,8 +277,8 @@ page = st.session_state.atlas_navigation
 metric_cols = st.columns(3)
 for column, label, value in zip(
     metric_cols,
-    ["ENTITIES MAPPED", "DOCUMENTED CONNECTIONS", "ARTICLES COLLECTED"],
-    [len(nodes), len(documented_relationships), len(articles)],
+    ["ENTITIES MAPPED", "DOCUMENTED CONNECTIONS", "DISCOVERED CANDIDATES"],
+    [len(nodes), len(documented_relationships), len(discovered_candidates)],
 ):
     with column:
         st.metric(label, value)
@@ -299,7 +308,8 @@ if page == "Market Map":
             r.get("evidence_status", "Unspecified") for r in valid_relationships
         })
         selected_status = st.selectbox("Evidence status", statuses)
-    include_hypotheses = st.checkbox("Include illustrative connections", value=False)
+    include_hypotheses = st.checkbox("Include illustrative connections", value=True)
+    include_candidates = st.checkbox("Show discovered candidates (dashed)", value=True)
 
     base_nodes = [
         node for node in nodes
@@ -343,8 +353,16 @@ if page == "Market Map":
 
     st.caption(
         f"Showing {len(visible_nodes)} entities and "
-        f"{len(visible_relationships)} relationships."
+        f"{len(visible_relationships)} recorded relationships and "
+        f"{len(candidate_relationships)} discovered candidates."
     )
+
+    candidate_relationships = [
+        candidate for candidate in discovered_candidates
+        if float(candidate.get("confidence", 0) or 0) >= 0.70
+        and candidate.get("source_id") in visible_ids
+        and candidate.get("target_id") in visible_ids
+    ] if include_candidates else []
 
     fig = go.Figure()
     for relationship in visible_relationships:
@@ -366,6 +384,23 @@ if page == "Market Map":
             text=[
                 f"{relationship['relationship_type']} · {status}",
                 relationship.get("description", ""),
+            ],
+            hovertemplate="<b>%{text[0]}</b><br>%{text[1]}<extra></extra>",
+            showlegend=False,
+        ))
+
+    for candidate in candidate_relationships:
+        source_id, target_id = candidate["source_id"], candidate["target_id"]
+        if source_id not in positions or target_id not in positions:
+            continue
+        x1, y1 = positions[source_id]
+        x2, y2 = positions[target_id]
+        fig.add_trace(go.Scatter(
+            x=[x1, x2], y=[y1, y2], mode="lines",
+            line={"color": "#D6A85F", "width": 1.8, "dash": "dash"},
+            text=[
+                f"Candidate · {candidate['relationship_type']} · {candidate['confidence']}",
+                candidate.get("discovery_reason", ""),
             ],
             hovertemplate="<b>%{text[0]}</b><br>%{text[1]}<extra></extra>",
             showlegend=False,
@@ -477,11 +512,24 @@ if page == "Market Map":
                             st.markdown(f"**Evidence:** [{source_title}]({source_url})")
                         st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
 
+    if discovered_candidates:
+        st.divider()
+        st.subheader("Discovered relationship candidates")
+        st.caption("Candidates are generated from entity mentions and relationship language in collected article titles and summaries. They are leads for review, not confirmed facts.")
+        review_candidates = [c for c in discovered_candidates if c.get("review_status") != "Rejected"]
+        st.caption(f"{len(review_candidates)} candidates awaiting review · {len(discovered_candidates)} total discovered")
+        for candidate in review_candidates[:30]:
+            confidence_pct = round(float(candidate.get("confidence", 0) or 0) * 100)
+            with st.expander(f"{candidate.get('source_name')} ↔ {candidate.get('target_name')} · {candidate.get('relationship_type')} · {confidence_pct}% signal"):
+                st.write(candidate.get("discovery_reason", ""))
+                st.caption(f"{candidate.get('source_name_publication', 'Source')} · {candidate.get('published', 'Date unavailable')}")
+                st.write(f"Matched entities: {candidate.get('matched_entities', '')}")
+                if candidate.get("article_url", "").startswith(("https://", "http://")):
+                    st.markdown(f"[Read source article]({candidate['article_url']})")
+        if len(review_candidates) > 30:
+            st.caption("Showing the 30 strongest candidates. All candidates are saved in data/relationship_candidates.csv.")
     st.divider()
-    st.caption(
-        "Documented connections link to supporting sources. Illustrative connections remain hypotheses "
-        "and are hidden unless you enable them."
-    )
+    st.caption("Solid teal = recorded relationship · Dashed gold = automatically discovered candidate · Grey = illustrative relationship. Candidate edges are not verified.")
 
 elif page == "Entity Directory":
     st.markdown('<div class="atlas-kicker">The registry</div>', unsafe_allow_html=True)
