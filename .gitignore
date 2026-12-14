@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local Market Atlas intelligence database
+data/market_atlas.db
+data/market_atlas.db-journal
+data/market_atlas.db-wal
+data/market_atlas.db-shm
