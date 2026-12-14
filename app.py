@@ -185,9 +185,24 @@ try:
 except Exception as discovery_error:
     discovered_candidates = load_csv(CANDIDATES_FILE)
     st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
-try:
+def intelligence_fingerprint():
+    watched_files = [
+        ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE, CANDIDATES_FILE
+    ]
+    return tuple(
+        (str(path), path.stat().st_mtime_ns, path.stat().st_size)
+        for path in watched_files if path.exists()
+    )
+
+
+@st.cache_data(show_spinner=False)
+def load_article_intelligence(_fingerprint):
     from intelligence_engine import build_intelligence
-    intelligence = build_intelligence()
+    return build_intelligence()
+
+
+try:
+    intelligence = load_article_intelligence(intelligence_fingerprint())
 except Exception as intelligence_error:
     intelligence = {"findings": [], "topics": [], "entity_topics": [], "summary": {}}
     st.warning(f"Article intelligence is temporarily unavailable: {intelligence_error}")
@@ -764,6 +779,35 @@ elif page == "Trend Explorer":
             )
         else:
             st.info("No topic associations have been found for this company in the currently collected articles.")
+
+    # Shared-topic signals surface companies worth investigating together.
+    topic_sets = {}
+    topic_counts = {}
+    for row in entity_topic_rows:
+        entity_id = row.get("entity_id")
+        if entity_id:
+            topic_sets.setdefault(entity_id, set()).add(row.get("topic"))
+            topic_counts[(entity_id, row.get("topic"))] = row.get("article_count", 0)
+    company_entities = [node for node in nodes if node.get("entity_type") == "Company"]
+    shared_signals = []
+    for index, first in enumerate(company_entities):
+        for second in company_entities[index + 1:]:
+            common = sorted(topic_sets.get(first["entity_id"], set()) & topic_sets.get(second["entity_id"], set()))
+            if common:
+                shared_signals.append({
+                    "Company A": first["name"],
+                    "Company B": second["name"],
+                    "Shared topics": ", ".join(common[:5]),
+                    "Topic overlap": len(common),
+                })
+    shared_signals.sort(key=lambda row: (row["Topic overlap"], row["Company A"]), reverse=True)
+    st.divider()
+    st.subheader("Shared-topic connection signals")
+    st.caption("Companies appearing in articles about overlapping topics. These are research leads, not evidence of a direct business relationship.")
+    if shared_signals:
+        st.dataframe(shared_signals[:30], use_container_width=True, hide_index=True)
+    else:
+        st.info("Shared-topic signals will appear as more companies and articles are covered.")
 
     st.divider()
     st.subheader("How to interpret these trends")
