@@ -1,3 +1,4 @@
+import base64
 import csv
 import math
 from pathlib import Path
@@ -166,48 +167,96 @@ articles = load_csv(NEWS_FILE)
 sources = load_csv(SOURCES_FILE)
 
 
-# Atlas identity and compact compass navigation.
-st.markdown("""
-<div class="atlas-brandline">
-  <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
-    <svg class="atlas-compass" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" aria-label="Market Atlas compass">
-      <circle cx="110" cy="110" r="87" fill="#103D50" stroke="#C5A66A" stroke-width="2"/>
-      <path d="M110 110 L110 23 A87 87 0 0 1 197 110 Z" fill="#F4F3EC"/>
-      <path d="M110 110 L197 110 A87 87 0 0 1 110 197 Z" fill="#087E78"/>
-      <path d="M110 110 L110 197 A87 87 0 0 1 23 110 Z" fill="#0B293B"/>
-      <path d="M110 110 L23 110 A87 87 0 0 1 110 23 Z" fill="#B5C9BD"/>
-      <circle cx="110" cy="110" r="87" fill="none" stroke="#C5A66A" stroke-width="2"/>
-      <path d="M110 23 V197 M23 110 H197" stroke="#C5A66A" stroke-width="1.2"/>
-      <circle cx="110" cy="110" r="11" fill="#C5A66A" stroke="#071D33" stroke-width="2"/>
-      <circle cx="110" cy="110" r="4" fill="#071D33"/>
-      <g fill="#C5A66A" font-size="11" text-anchor="middle" font-family="Georgia,serif">
-        <text x="110" y="14">N</text><text x="207" y="114">E</text><text x="110" y="215">S</text><text x="13" y="114">W</text>
-      </g>
-    </svg>
-    <div style="flex:1;min-width:240px;">
+# Atlas identity and illustrated compass navigation.
+# The compass is a real Streamlit button; opening it reveals the page destinations.
+if "atlas_nav_open" not in st.session_state:
+    st.session_state.atlas_nav_open = False
+if "atlas_navigation" not in st.session_state:
+    st.session_state.atlas_navigation = "Market Map"
+
+compass_svg = """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="51" fill="#0B2B3D" stroke="#C5A66A" stroke-width="1.25"/>
+  <circle cx="60" cy="60" r="45" fill="none" stroke="#C5A66A" stroke-width=".55" opacity=".8"/>
+  <circle cx="60" cy="60" r="36" fill="none" stroke="#B5C9BD" stroke-width=".45" opacity=".48"/>
+  <g fill="none" stroke="#C5A66A" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 12 L64.8 48.5 L60 60 L55.2 48.5 Z"/>
+    <path d="M60 108 L64.8 71.5 L60 60 L55.2 71.5 Z"/>
+    <path d="M12 60 L48.5 55.2 L60 60 L48.5 64.8 Z"/>
+    <path d="M108 60 L71.5 55.2 L60 60 L71.5 64.8 Z"/>
+    <path d="M26 26 L51.5 52 L60 60 L52 51.5 Z" opacity=".75"/>
+    <path d="M94 26 L68.5 52 L60 60 L68 51.5 Z" opacity=".75"/>
+    <path d="M94 94 L68.5 68 L60 60 L68 68.5 Z" opacity=".75"/>
+    <path d="M26 94 L51.5 68 L60 60 L52 68.5 Z" opacity=".75"/>
+  </g>
+  <path d="M60 18 L62.6 54.5 L60 60 L57.4 54.5 Z" fill="#E9D7A9" opacity=".95"/>
+  <path d="M60 102 L62.6 65.5 L60 60 L57.4 65.5 Z" fill="#0D776F"/>
+  <circle cx="60" cy="60" r="9.2" fill="#087E78" stroke="#D5B879" stroke-width="1.5"/>
+  <circle cx="57.2" cy="56.8" r="2.1" fill="#D7E5D9" opacity=".85"/>
+  <circle cx="60" cy="60" r="2.2" fill="#F4F3EC"/>
+  <g fill="#D8C28F" font-family="Georgia,serif" font-size="5.5" text-anchor="middle">
+    <text x="60" y="7.5">N</text><text x="113" y="62">E</text>
+    <text x="60" y="117">S</text><text x="7" y="62">W</text>
+  </g>
+</svg>
+"""
+compass_data = base64.b64encode(compass_svg.encode("utf-8")).decode("ascii")
+compass_rotation = "rotate(45deg)" if st.session_state.atlas_nav_open else "rotate(0deg)"
+st.markdown(f"""
+<style>
+.st-key-atlas_nav_toggle button {{
+  width:88px !important; height:88px !important; min-height:88px !important;
+  padding:0 !important; border:0 !important; border-radius:50% !important;
+  background-color:transparent !important;
+  background-image:url("data:image/svg+xml;base64,{compass_data}") !important;
+  background-position:center !important; background-repeat:no-repeat !important;
+  background-size:contain !important; box-shadow:none !important;
+  color:transparent !important; font-size:0 !important;
+  transform:{compass_rotation}; transition:transform .7s cubic-bezier(.2,.8,.2,1) !important;
+}
+.st-key-atlas_nav_toggle button:hover {{
+  border:0 !important; box-shadow:0 0 22px rgba(197,166,106,.18) !important;
+  filter:brightness(1.12); transform:{'rotate(58deg) scale(1.035)' if st.session_state.atlas_nav_open else 'rotate(10deg) scale(1.035)'};
+}}
+.atlas-nav-unfold {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
+@keyframes atlasUnfold {{
+  from {{opacity:0; transform:translateY(-8px) scale(.96);}}
+  to {{opacity:1; transform:translateY(0) scale(1);}}
+}}
+.st-key-atlas_navigation [role="radiogroup"] {{ gap:.55rem; }}
+.st-key-atlas_navigation label {{
+  border:1px solid rgba(197,166,106,.28); border-radius:999px;
+  padding:.45rem .9rem; background:rgba(16,61,80,.48);
+}}
+.st-key-atlas_navigation label:hover {{ border-color:#C5A66A; }}
+</style>
+""", unsafe_allow_html=True)
+
+brand_col, title_col = st.columns([1, 8], vertical_alignment="center")
+with brand_col:
+    if st.button(" ", key="atlas_nav_toggle", help="Open the atlas navigation"):
+        st.session_state.atlas_nav_open = not st.session_state.atlas_nav_open
+with title_col:
+    st.markdown("""
+    <div class="atlas-brandline">
       <div class="atlas-kicker">A global technology ecosystem intelligence platform</div>
       <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(3rem,7vw,5.8rem);line-height:.92;color:#F4F3EC;letter-spacing:.015em;">MARKET ATLAS</div>
       <div class="atlas-subtitle" style="margin-top:10px;">Mapping the forces shaping the global technology economy.</div>
     </div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
-nav_col, note_col = st.columns([1, 4])
-with nav_col:
-    with st.popover("✧  EXPLORE", help="Open the atlas navigation"):
-        page = st.radio(
-            "Navigate the atlas",
-            ["Market Map", "Entity Directory", "News Monitor", "About"],
-            key="atlas_navigation",
-            label_visibility="collapsed",
-        )
-with note_col:
-    st.markdown(
-        '<div style="padding:11px 4px;color:#B5C9BD;font-size:.84rem;">'
-        '✦ &nbsp; A living map of companies, technologies, capital, and influence'
-        '</div>',
-        unsafe_allow_html=True,
+    """, unsafe_allow_html=True)
+
+if st.session_state.atlas_nav_open:
+    st.markdown('<div class="atlas-nav-unfold">', unsafe_allow_html=True)
+    st.radio(
+        "Navigate the atlas",
+        ["Market Map", "Entity Directory", "News Monitor", "About"],
+        horizontal=True,
+        key="atlas_navigation",
+        label_visibility="collapsed",
     )
+    st.markdown('</div>', unsafe_allow_html=True)
+
+page = st.session_state.atlas_navigation
 
 metric_cols = st.columns(3)
 for column, label, value in zip(
