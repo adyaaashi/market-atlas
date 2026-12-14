@@ -268,10 +268,13 @@ if page == "Market Map":
     st.title("The Market Map")
     st.markdown('<div class="atlas-subtitle">Explore how companies, technologies, industries, and market drivers connect across the global technology ecosystem.</div>', unsafe_allow_html=True)
 
-    filter_col, search_col, status_col = st.columns([1, 1.5, 1])
+    filter_col, subsector_col, search_col, status_col = st.columns([1, 1.15, 1.5, 1])
     with filter_col:
         entity_types = ["All types"] + sorted({n["entity_type"] for n in nodes})
         selected_type = st.selectbox("Entity type", entity_types)
+    with subsector_col:
+        subsectors = ["All sectors"] + sorted({n.get("subsector", "") for n in nodes if n.get("subsector")})
+        selected_subsector = st.selectbox("Technology sector", subsectors)
     with search_col:
         search = st.text_input(
             "Find an entity",
@@ -286,6 +289,7 @@ if page == "Market Map":
     base_nodes = [
         node for node in nodes
         if (selected_type == "All types" or node["entity_type"] == selected_type)
+        and (selected_subsector == "All sectors" or node.get("subsector", "") == selected_subsector)
         and (
             not search
             or search.casefold() in node["name"].casefold()
@@ -464,14 +468,23 @@ elif page == "Entity Directory":
         "Search entities",
         placeholder="Enter a company, technology, or subsector",
     )
-    type_filter = st.selectbox(
-        "Entity type",
-        ["All types"] + sorted({node["entity_type"] for node in nodes}),
-        key="directory_type",
-    )
+    directory_filter_col, directory_sector_col = st.columns(2)
+    with directory_filter_col:
+        type_filter = st.selectbox(
+            "Entity type",
+            ["All types"] + sorted({node["entity_type"] for node in nodes}),
+            key="directory_type",
+        )
+    with directory_sector_col:
+        sector_filter = st.selectbox(
+            "Technology sector",
+            ["All sectors"] + sorted({node.get("subsector", "") for node in nodes if node.get("subsector")}),
+            key="directory_sector",
+        )
     filtered = [
         node for node in nodes
         if (type_filter == "All types" or node["entity_type"] == type_filter)
+        and (sector_filter == "All sectors" or node.get("subsector", "") == sector_filter)
         and (
             not query
             or query.casefold() in node["name"].casefold()
@@ -479,13 +492,34 @@ elif page == "Entity Directory":
             or query.casefold() in node.get("subsector", "").casefold()
         )
     ]
+    st.caption(f"{len(filtered)} matching entities across {len({node.get('subsector', '') for node in filtered if node.get('subsector')})} sectors")
     for node in sorted(filtered, key=lambda item: (item["entity_type"], item["name"])):
         with st.expander(f"{node['name']} · {node['entity_type']}"):
             st.write(node.get("description", ""))
             st.caption(
                 f"ID: {node['entity_id']} · "
-                f"Subsector: {safe_text(node.get('subsector', ''))}"
+                f"Sector: {safe_text(node.get('subsector', ''))}"
             )
+            connected = [
+                relationship for relationship in valid_relationships
+                if relationship["source_id"] == node["entity_id"]
+                or relationship["target_id"] == node["entity_id"]
+            ]
+            st.write("**Recorded connections**")
+            if not connected:
+                st.caption("No relationships have been recorded for this entity yet.")
+            for relationship in connected:
+                other_id = (
+                    relationship["target_id"]
+                    if relationship["source_id"] == node["entity_id"]
+                    else relationship["source_id"]
+                )
+                other = node_lookup[other_id]
+                st.markdown(
+                    f"- **{other['name']}** · {relationship['relationship_type']} "
+                    f"· {relationship.get('evidence_status', 'Unspecified')}"
+                )
+                st.caption(relationship.get("description", ""))
 
 elif page == "News Monitor":
     st.markdown('<div class="atlas-kicker">Signals from the world</div>', unsafe_allow_html=True)
