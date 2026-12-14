@@ -503,6 +503,13 @@ elif page == "Entity Directory":
                 f"ID: {node['entity_id']} · "
                 f"Sector: {safe_text(node.get('subsector', ''))}"
             )
+            memberships = [
+                row for row in load_csv(DATA_DIR / "subsectors.csv")
+                if node["entity_id"] in [value for value in row.get("company_ids", "").split(";") if value]
+            ] if node["entity_type"] == "Company" else []
+            if memberships:
+                st.write("**Ecosystem position**")
+                st.caption(" · ".join(f"{row['sector']} / {row['subsector']}" for row in memberships))
             connected = [
                 relationship for relationship in valid_relationships
                 if relationship["source_id"] == node["entity_id"]
@@ -511,23 +518,36 @@ elif page == "Entity Directory":
             st.write("**Recorded connections**")
             if not connected:
                 st.caption("No relationships have been recorded for this entity yet.")
-            for relationship in connected:
-                other_id = (
-                    relationship["target_id"]
-                    if relationship["source_id"] == node["entity_id"]
-                    else relationship["source_id"]
+            else:
+                connection_labels = []
+                for relationship in connected:
+                    other_id = relationship["target_id"] if relationship["source_id"] == node["entity_id"] else relationship["source_id"]
+                    other = node_lookup[other_id]
+                    connection_labels.append(
+                        f"{other['name']} · {relationship['relationship_type']} · {relationship.get('evidence_status', 'Unspecified')}"
+                    )
+                selected_connection_label = st.selectbox(
+                    "Select a connection to inspect",
+                    connection_labels,
+                    key=f"entity_connection_{node['entity_id']}",
                 )
+                selected_connection = connected[connection_labels.index(selected_connection_label)]
+                other_id = selected_connection["target_id"] if selected_connection["source_id"] == node["entity_id"] else selected_connection["source_id"]
                 other = node_lookup[other_id]
-                st.markdown(
-                    f"- **{other['name']}** · {relationship['relationship_type']} "
-                    f"· {relationship.get('evidence_status', 'Unspecified')}"
-                )
-                st.caption(relationship.get("description", ""))
-                for evidence in evidence_by_relationship.get(relationship["relationship_id"], []):
-                    source_title = evidence.get("source_title", "Open source")
-                    source_url = evidence.get("source_url", "")
-                    if source_url.startswith(("https://", "http://")):
-                        st.markdown(f"**Evidence:** [{source_title}]({source_url})")
+                st.markdown(f"**{node['name']} ↔ {other['name']}**")
+                st.write(selected_connection.get("description", "No plain-language explanation has been recorded."))
+                st.caption(f"Relationship type: {selected_connection.get('relationship_type', 'Unspecified')} · Evidence status: {selected_connection.get('evidence_status', 'Unspecified')}")
+                evidence_items = evidence_by_relationship.get(selected_connection["relationship_id"], [])
+                if evidence_items:
+                    for evidence in evidence_items:
+                        st.write(evidence.get("evidence_summary", "Evidence summary not provided."))
+                        source_title = evidence.get("source_title", "Open source")
+                        source_url = evidence.get("source_url", "")
+                        if source_url.startswith(("https://", "http://")):
+                            st.markdown(f"[{source_title}]({source_url})")
+                        st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')}")
+                else:
+                    st.caption("No linked source record is available for this relationship.")
                     st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
 
 elif page == "News Monitor":
