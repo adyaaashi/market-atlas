@@ -175,42 +175,76 @@ if "atlas_navigation" not in st.session_state:
     st.session_state.atlas_navigation = "Market Map"
 
 compass_svg = """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170">
  <defs>
-  <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F4F3EC"/><stop offset=".45" stop-color="#B9D8D2"/><stop offset=".8" stop-color="#6D9F9C"/><stop offset="1" stop-color="#DCEBE2"/></linearGradient>
-  <linearGradient id="inner" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#16495A"/><stop offset=".6" stop-color="#087E78"/><stop offset="1" stop-color="#082B3C"/></linearGradient>
-  <radialGradient id="pool"><stop stop-color="#5CCDBB" stop-opacity=".9"/><stop offset=".7" stop-color="#087E78" stop-opacity=".8"/><stop offset="1" stop-color="#082B3C"/></radialGradient>
-  <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="shellBody" x1=".08" y1=".08" x2=".94" y2=".9">
+   <stop stop-color="#FFFDF3"/><stop offset=".28" stop-color="#D9EAE0"/><stop offset=".58" stop-color="#A9D0C9"/><stop offset=".82" stop-color="#6FAAA5"/><stop offset="1" stop-color="#DCECE2"/>
+  </linearGradient>
+  <linearGradient id="shellLip" x1="0" y1="0" x2="1" y2="1">
+   <stop stop-color="#F9FFF5"/><stop offset=".5" stop-color="#B7DDD3"/><stop offset="1" stop-color="#5F9E9B"/>
+  </linearGradient>
+  <radialGradient id="lagoon" cx=".38" cy=".24" r=".9">
+   <stop stop-color="#79E0CC"/><stop offset=".42" stop-color="#168F88"/><stop offset="1" stop-color="#07364A"/>
+  </radialGradient>
+  <linearGradient id="ridge" x1="0" y1="0" x2="1" y2="0">
+   <stop stop-color="#F9FFF4" stop-opacity=".9"/><stop offset=".5" stop-color="#D2EBE0" stop-opacity=".55"/><stop offset="1" stop-color="#6B9F9B" stop-opacity=".18"/>
+  </linearGradient>
+  <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+   <feGaussianBlur stdDeviation="3.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
  </defs>
- <path d="M18 73 C26 61 31 48 43 40 L52 17 L64 35 L77 8 L86 34 L105 18 L108 42 C127 48 143 62 145 78 C148 95 131 108 112 111 C86 119 52 111 31 99 C18 92 12 83 18 73Z" fill="url(#shell)" stroke="#D5E8DF" stroke-width="1.5" stroke-linejoin="round"/>
- <g fill="none" stroke="#F4F3EC" stroke-opacity=".62" stroke-width="1.5" stroke-linecap="round">
-  <path d="M48 39 C39 56 35 76 40 96"/><path d="M62 35 C52 56 49 82 55 106"/><path d="M77 33 C68 57 67 86 72 111"/><path d="M92 36 C86 58 86 87 91 112"/><path d="M107 42 C105 62 108 87 113 108"/><path d="M121 51 C122 68 128 86 133 93"/>
+ <!-- softly sculpted, sideways conch -->
+ <path d="M18 94 C13 78 22 57 40 46 C54 37 65 37 77 42 C89 29 99 22 108 28 C117 33 115 43 111 51 C127 41 139 38 147 46 C155 54 149 65 143 72 C166 62 183 66 190 79 C198 94 187 111 168 122 C145 137 110 143 77 136 C46 130 25 116 18 94Z"
+       fill="url(#shellBody)" stroke="#E7F4EA" stroke-width="2.2" stroke-linejoin="round"/>
+ <!-- raised shell ribs -->
+ <g fill="none" stroke="url(#ridge)" stroke-width="3" stroke-linecap="round">
+  <path d="M43 47 C31 68 31 96 48 119"/><path d="M61 41 C49 68 51 106 66 132"/>
+  <path d="M80 42 C69 70 73 111 84 137"/><path d="M101 35 C91 67 96 112 103 139"/>
+  <path d="M122 43 C114 70 119 111 123 136"/><path d="M145 47 C137 73 143 107 145 130"/>
+  <path d="M166 68 C158 86 163 109 169 120"/>
  </g>
- <path d="M39 72 C49 51 75 42 100 49 C122 55 137 72 132 88 C127 103 105 108 82 103 C58 99 37 89 39 72Z" fill="url(#inner)" stroke="#B9E2D8" stroke-opacity=".8" stroke-width="2"/>
- <path d="M43 71 C61 54 91 50 116 64 C126 70 132 80 128 88 C116 78 101 72 82 73 C65 73 53 80 42 84Z" fill="url(#pool)" opacity=".9"/>
- <g fill="none" stroke="#A9E8DC" stroke-linecap="round"><path d="M47 68 C66 55 96 55 119 68" stroke-width="1.3" opacity=".8"/><path d="M51 92 C70 101 103 103 123 89" opacity=".55"/><path d="M35 61 C47 52 57 49 68 48" opacity=".55"/></g>
- <g transform="translate(88 77)" filter="url(#glow)" stroke-linejoin="round">
-  <circle r="25" fill="none" stroke="#A8E5D8" stroke-opacity=".45" stroke-width=".8"/>
-  <path d="M0 -23 C4 -10 4 -6 0 0 C-4 -6 -4 -10 0 -23Z" fill="#D9F5E9" stroke="#B9E8DC"/>
-  <path d="M0 23 C4 10 4 6 0 0 C-4 6 -4 10 0 23Z" fill="#2DAF9C" stroke="#A8E5D8"/>
-  <path d="M-23 0 C-10 -4 -6 -4 0 0 C-6 4 -10 4 -23 0Z" fill="#8BD6CA" stroke="#B9E8DC"/>
-  <path d="M23 0 C10 -4 6 -4 0 0 C6 4 10 4 23 0Z" fill="#247F83" stroke="#A8E5D8"/>
-  <path d="M-15 -15 L-4 -4 L0 0 L-4 -10Z M15 -15 L4 -4 L0 0 L4 -10Z M15 15 L4 4 L0 0 L4 10Z M-15 15 L-4 4 L0 0 L-4 10Z" fill="#D2F1E7" opacity=".72"/>
-  <circle r="6.5" fill="#075E59" stroke="#B9E8DC" stroke-width="1.5"/><circle r="2.4" fill="#DDF8EE"/>
+ <!-- curled spiral at the shell's left end -->
+ <path d="M25 91 C27 69 44 55 60 60 C75 65 77 83 67 95 C58 106 42 104 39 92 C36 82 45 74 53 78"
+       fill="none" stroke="#F7FFF4" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+ <path d="M25 91 C27 69 44 55 60 60 C75 65 77 83 67 95 C58 106 42 104 39 92"
+       fill="none" stroke="#77AAA3" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
+ <!-- broad opening and the little pool held inside -->
+ <path d="M91 67 C111 49 145 47 171 60 C197 73 205 96 189 113 C174 130 141 133 113 119 C91 108 79 84 91 67Z"
+       fill="url(#lagoon)" stroke="url(#shellLip)" stroke-width="5"/>
+ <path d="M96 69 C119 55 150 57 174 70 C187 78 194 91 190 101 C169 84 145 81 123 88 C108 92 99 101 91 108 C84 94 86 79 96 69Z"
+       fill="#B8F1DF" opacity=".28"/>
+ <!-- ripples around the compass -->
+ <g fill="none" stroke="#B8F1E5" stroke-linecap="round">
+  <path d="M105 65 C126 54 155 57 176 70" stroke-width="1.8" opacity=".85"/>
+  <path d="M112 119 C135 131 165 126 184 111" stroke-width="1.4" opacity=".7"/>
+  <path d="M98 77 C107 71 115 68 124 68" stroke-width="1.2" opacity=".7"/>
  </g>
- <path d="M53 47 C64 42 75 41 85 43" fill="none" stroke="#FFF" stroke-width="1.2" opacity=".7"/><circle cx="119" cy="57" r="1.8" fill="#DDF8EE"/>
+ <!-- eight-point compass floating in the tide pool -->
+ <g transform="translate(145 91)" filter="url(#softGlow)" stroke-linejoin="round">
+  <circle r="32" fill="none" stroke="#B8F1E5" stroke-width="1.2" opacity=".55"/>
+  <circle r="25" fill="none" stroke="#D7F5E9" stroke-width=".8" opacity=".45"/>
+  <path d="M0 -29 C5 -13 5 -7 0 0 C-5 -7 -5 -13 0 -29Z" fill="#F2FFF4" stroke="#B9E9DA" stroke-width="1.1"/>
+  <path d="M0 29 C5 13 5 7 0 0 C-5 7 -5 13 0 29Z" fill="#35BBA5" stroke="#B9E9DA" stroke-width="1.1"/>
+  <path d="M-29 0 C-13 -5 -7 -5 0 0 C-7 5 -13 5 -29 0Z" fill="#A8E9D9" stroke="#D7F5E9"/>
+  <path d="M29 0 C13 -5 7 -5 0 0 C7 5 13 5 29 0Z" fill="#187D80" stroke="#A8E9D9"/>
+  <path d="M-20 -20 L-5 -5 L0 0 L-6 -14Z M20 -20 L5 -5 L0 0 L6 -14Z M20 20 L5 5 L0 0 L6 14Z M-20 20 L-5 5 L0 0 L-6 14Z" fill="#DDF8EC" opacity=".86"/>
+  <circle r="8.5" fill="#075D59" stroke="#D0F3E5" stroke-width="2"/><circle r="3" fill="#F1FFF4"/>
+ </g>
+ <!-- tiny water glints -->
+ <circle cx="184" cy="58" r="2.5" fill="#E8FFF4"/><circle cx="202" cy="86" r="1.7" fill="#C8F4E6"/>
+ <path d="M178 48 Q184 42 190 48" fill="none" stroke="#D9F7EA" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
 </svg>""" 
 compass_data = base64.b64encode(compass_svg.encode("utf-8")).decode("ascii")
 compass_rotation = "rotate(45deg)" if st.session_state.atlas_nav_open else "rotate(0deg)"
 st.markdown(f"""
 <style>
 .st-key-atlas_nav_toggle button {{
-  width:124px !important; height:104px !important; min-height:104px !important;
+  width:174px !important; height:132px !important; min-height:132px !important;
   padding:0 !important; border:0 !important; border-radius:22px !important;
   background-color:transparent !important;
   background-image:url("data:image/svg+xml;base64,{compass_data}") !important;
   background-position:center !important; background-repeat:no-repeat !important;
-  background-size:contain !important; box-shadow:none !important;
+  background-size:100% 100% !important; box-shadow:none !important;
   color:transparent !important; font-size:0 !important;
   transform:{compass_rotation}; transition:transform .7s cubic-bezier(.2,.8,.2,1) !important;
 }}
@@ -233,7 +267,7 @@ st.markdown(f"""
 </style>
 """, unsafe_allow_html=True)
 
-brand_col, title_col = st.columns([1, 8], vertical_alignment="center")
+brand_col, title_col = st.columns([1.45, 7.55], vertical_alignment="center")
 with brand_col:
     if st.button(" ", key="atlas_nav_toggle", help="Open the atlas navigation"):
         st.session_state.atlas_nav_open = not st.session_state.atlas_nav_open
