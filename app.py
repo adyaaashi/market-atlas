@@ -174,145 +174,70 @@ if "atlas_nav_open" not in st.session_state:
 if "atlas_navigation" not in st.session_state:
     st.session_state.atlas_navigation = "Market Map"
 
-compass_svg = """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 210">
- <defs>
-  <linearGradient id="shell" x1="0" y1="0" x2=".9" y2="1">
-   <stop stop-color="#FFFDF2"/><stop offset=".22" stop-color="#E9E8D9"/>
-   <stop offset=".48" stop-color="#C7DCD2"/><stop offset=".72" stop-color="#8FBAB1"/>
-   <stop offset="1" stop-color="#547F7F"/>
-  </linearGradient>
-  <linearGradient id="lip" x1=".1" y1="0" x2=".9" y2="1">
-   <stop stop-color="#FFFDF3"/><stop offset=".38" stop-color="#E0E9DD"/>
-   <stop offset=".72" stop-color="#A8CBC0"/><stop offset="1" stop-color="#668F8C"/>
-  </linearGradient>
-  <linearGradient id="inner" x1="0" y1="0" x2="1" y2="1">
-   <stop stop-color="#F4F0E2"/><stop offset=".48" stop-color="#C7DCD0"/><stop offset="1" stop-color="#719F98"/>
-  </linearGradient>
-  <radialGradient id="pool" cx=".36" cy=".22" r=".9">
-   <stop stop-color="#8DE4D2"/><stop offset=".35" stop-color="#279F98"/>
-   <stop offset=".72" stop-color="#08716F"/><stop offset="1" stop-color="#07364A"/>
-  </radialGradient>
-  <linearGradient id="rib" x1="0" y1="0" x2="1" y2="0">
-   <stop stop-color="#FFFDF2" stop-opacity=".9"/><stop offset=".48" stop-color="#E6F0E5" stop-opacity=".55"/>
-   <stop offset="1" stop-color="#557F7C" stop-opacity=".12"/>
-  </linearGradient>
-  <filter id="shadow" x="-30%" y="-40%" width="170%" height="190%">
-   <feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/>
-   <feComponentTransfer><feFuncA type="linear" slope=".24"/></feComponentTransfer>
-   <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-   <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
- </defs>
- <!-- Natural, sideways queen-conch silhouette: pointed spire at left, broad body and flared lip at right. -->
- <g filter="url(#shadow)">
-  <path d="M17 111
-   C27 100 39 88 53 77
-   L78 53 L101 42 L119 54 L137 45 L157 60
-   C181 52 209 57 231 70
-   C256 83 276 101 299 111
-   C315 119 322 132 315 146
-   C306 164 281 178 250 183
-   C207 191 156 184 113 168
-   C75 154 42 137 17 111Z"
-   fill="url(#shell)" stroke="#E9F0E5" stroke-width="2.1" stroke-linejoin="round"/>
-  <!-- Distinct pointed shoulder spines, following the shell's natural outer ridge. -->
-  <path d="M45 91 L25 71 L56 78 L53 54 L78 69 L91 38 L111 67 L132 45 L145 75
-   L169 61 L177 85" fill="url(#lip)" stroke="#E5EEE2" stroke-width="2" stroke-linejoin="round"/>
-  <!-- Flared aperture rim and recessed inner shell. -->
-  <path d="M171 82 C203 62 246 76 280 101
-   C307 121 309 145 284 163
-   C255 184 211 177 179 157
-   C157 143 150 105 171 82Z"
-   fill="url(#lip)" stroke="#F7F5E9" stroke-width="3"/>
-  <path d="M181 91 C207 76 243 86 272 107
-   C294 123 296 140 278 153
-   C255 169 222 164 195 148
-   C174 135 164 105 181 91Z"
-   fill="url(#inner)" opacity=".96"/>
-  <!-- Shell growth ribs and fine natural striations. -->
-  <g fill="none" stroke="url(#rib)" stroke-linecap="round">
-   <path d="M43 91 C54 112 77 139 111 158" stroke-width="5"/>
-   <path d="M65 75 C72 105 92 139 126 166" stroke-width="4.5"/>
-   <path d="M88 60 C91 94 108 139 143 174" stroke-width="4"/>
-   <path d="M111 54 C111 89 126 139 159 178" stroke-width="4"/>
-   <path d="M137 58 C135 91 146 136 176 177" stroke-width="3.5"/>
-   <path d="M161 69 C158 99 166 137 190 171" stroke-width="3.2"/>
-   <path d="M185 76 C180 103 187 139 208 166" stroke-width="2.8"/>
-   <path d="M211 81 C205 108 212 142 228 163" stroke-width="2.4"/>
-   <path d="M238 91 C231 116 237 145 250 157" stroke-width="2"/>
-  </g>
-  <!-- The shell's curled apex and subtle spiral detail. -->
-  <path d="M19 110 C32 94 47 89 58 96 C68 103 63 116 53 120
-   C44 124 37 116 43 109 C47 104 53 106 54 110"
-   fill="none" stroke="#F8F5E9" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>
-  <path d="M20 111 C33 95 47 90 58 97" fill="none" stroke="#739E97" stroke-width="1.2" opacity=".7"/>
-  <!-- A contained tide pool, visually seated within the recessed aperture. -->
-  <path d="M185 103 C207 88 241 96 265 113
-   C284 127 283 143 265 151
-   C242 163 211 151 194 137
-   C181 126 177 111 185 103Z"
-   fill="url(#pool)" stroke="#DDEDE1" stroke-width="1.8"/>
-  <path d="M188 107 C211 93 240 101 260 116" fill="none"
-   stroke="#E7FFF1" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-  <!-- Gentle water rings. -->
-  <g fill="none" stroke="#D1F6E9" stroke-linecap="round">
-   <path d="M194 112 C211 100 238 103 255 116" stroke-width="1.5" opacity=".72"/>
-   <path d="M199 142 C218 156 247 157 265 143" stroke-width="1.2" opacity=".6"/>
-   <path d="M190 126 C199 121 205 120 212 121" stroke-width="1" opacity=".5"/>
-  </g>
-  <!-- Eight-point compass rose, floating at the waterline rather than pasted onto the shell. -->
-  <g transform="translate(230 126)" filter="url(#glow)" stroke-linejoin="round">
-   <circle r="26" fill="none" stroke="#D9F8EA" stroke-width="1" opacity=".5"/>
-   <path d="M0 -23 C4 -11 4 -5 0 0 C-4 -5 -4 -11 0 -23Z" fill="#F1FFF2" stroke="#C9F0DF" stroke-width="1"/>
-   <path d="M0 23 C4 11 4 5 0 0 C-4 5 -4 11 0 23Z" fill="#36C3AC" stroke="#B9EBDD" stroke-width="1"/>
-   <path d="M-23 0 C-11 -4 -5 -4 0 0 C-5 4 -11 4 -23 0Z" fill="#B8F0E1" stroke="#D9F8EA" stroke-width="1"/>
-   <path d="M23 0 C11 -4 5 -4 0 0 C5 4 11 4 23 0Z" fill="#167F7D" stroke="#B9EBDD" stroke-width="1"/>
-   <path d="M-16 -16 L-4 -4 L0 0 L-5 -12Z M16 -16 L4 -4 L0 0 L5 -12Z
-    M16 16 L4 4 L0 0 L5 12Z M-16 16 L-4 4 L0 0 L-5 12Z"
-    fill="#E5FFF0" opacity=".9"/>
-   <circle r="6.5" fill="#075D59" stroke="#D8F8E9" stroke-width="1.8"/>
-   <circle r="2.1" fill="#F4FFF2"/>
-  </g>
-  <!-- Small natural surface glints, restrained rather than decorative sparkles. -->
-  <path d="M270 103 Q280 100 287 108" fill="none" stroke="#F7FFF0" stroke-width="1.4" opacity=".72"/>
-  <circle cx="279" cy="151" r="1.5" fill="#DDF8EA" opacity=".8"/>
- </g>
-</svg>"""
-compass_data = base64.b64encode(compass_svg.encode("utf-8")).decode("ascii")
-compass_rotation = "rotate(45deg)" if st.session_state.atlas_nav_open else "rotate(0deg)"
-st.markdown(f"""
+# Photographic queen-conch navigation, cropped to the upright three-quarter view.
+# The shell photograph is H. Zell's Wikimedia Commons image, licensed CC BY-SA 3.0.
+compass_rotation = "rotate(42deg)" if st.session_state.atlas_nav_open else "rotate(0deg)"
+st.markdown("""
 <style>
-.st-key-atlas_nav_toggle button {{
-  width:232px !important; height:158px !important; min-height:158px !important;
-  padding:0 !important; border:0 !important; border-radius:22px !important;
-  background-color:transparent !important;
-  background-image:url("data:image/svg+xml;base64,{compass_data}") !important;
-  background-position:center !important; background-repeat:no-repeat !important;
-  background-size:100% 100% !important; box-shadow:none !important;
+.st-key-atlas_nav_toggle button {
+  position:relative !important;
+  width:220px !important; height:204px !important; min-height:204px !important;
+  padding:0 !important; border:0 !important; border-radius:18px !important;
+  background-color:#071D33 !important;
+  background-image:url("https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Lobatus_gigas_01.jpg/1280px-Lobatus_gigas_01.jpg") !important;
+  background-size:300% 200% !important;
+  background-position:100% 0% !important;
+  background-repeat:no-repeat !important;
+  background-blend-mode:screen !important;
+  box-shadow:none !important;
   color:transparent !important; font-size:0 !important;
-  transform:{compass_rotation}; transition:transform .7s cubic-bezier(.2,.8,.2,1) !important;
-}}
-.st-key-atlas_nav_toggle button:hover {{
-  border:0 !important; box-shadow:0 0 22px rgba(131,207,193,.18) !important;
-  filter:brightness(1.12); transform:{'rotate(7deg) scale(1.035)' if st.session_state.atlas_nav_open else 'rotate(-2deg) scale(1.035)'};
-}}
-.atlas-nav-unfold {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
-@keyframes atlasUnfold {{
-  from {{opacity:0; transform:translateY(-8px) scale(.96);}}
-  to {{opacity:1; transform:translateY(0) scale(1);}}
-}}
-.st-key-atlas_navigation {{ animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }}
-.st-key-atlas_navigation [role="radiogroup"] {{ gap:.55rem; }}
-.st-key-atlas_navigation label {{
+  overflow:visible !important;
+  transition:filter .25s ease, transform .25s ease !important;
+}
+.st-key-atlas_nav_toggle button::before {
+  content:"";
+  position:absolute; z-index:1; pointer-events:none;
+  left:69%; top:31%; width:62px; height:52px;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 38% 32%, rgba(146,245,220,.95), rgba(31,157,151,.92) 48%, rgba(4,65,75,.96) 100%);
+  border:1px solid rgba(229,255,241,.78);
+  box-shadow:inset 0 2px 8px rgba(230,255,245,.32), 0 2px 12px rgba(0,0,0,.35);
+  transform:rotate(-17deg);
+}
+.st-key-atlas_nav_toggle button::after {
+  content:"";
+  position:absolute; z-index:2; pointer-events:none;
+  left:70%; top:28%; width:58px; height:58px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='43' fill='none' stroke='%23e9fff1' stroke-width='1.5' opacity='.72'/%3E%3Cpath d='M50 7 L58 43 L50 50 L42 43 Z' fill='%23f5fff3' stroke='%23d6f5e5' stroke-width='1'/%3E%3Cpath d='M50 93 L58 57 L50 50 L42 57 Z' fill='%2350cbb2' stroke='%23d6f5e5' stroke-width='1'/%3E%3Cpath d='M7 50 L43 42 L50 50 L43 58 Z' fill='%23d7f8e9'/%3E%3Cpath d='M93 50 L57 42 L50 50 L57 58 Z' fill='%230f7d7a'/%3E%3Cpath d='M50 18 L53 47 L50 50 L47 47 Z' fill='%23ffffff' opacity='.8'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23073b43' stroke='%23f4fff1' stroke-width='2'/%3E%3C/svg%3E");
+  background-size:contain; background-repeat:no-repeat; background-position:center;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.55));
+  transform:rotate(0deg);
+  transition:transform .7s cubic-bezier(.2,.8,.2,1);
+}
+.st-key-atlas_nav_toggle button:hover {
+  border:0 !important;
+  box-shadow:0 0 22px rgba(131,207,193,.18) !important;
+  filter:brightness(1.12);
+  transform:translateY(-2px) scale(1.025);
+}
+.atlas-nav-unfold { animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes atlasUnfold {
+  from {opacity:0; transform:translateY(-8px) scale(.96);}
+  to {opacity:1; transform:translateY(0) scale(1);}
+}
+.st-key-atlas_navigation { animation:atlasUnfold .42s cubic-bezier(.2,.8,.2,1) both; }
+.st-key-atlas_navigation [role="radiogroup"] { gap:.55rem; }
+.st-key-atlas_navigation label {
   border:1px solid rgba(131,207,193,.24); border-radius:999px;
   padding:.45rem .9rem; background:rgba(16,61,80,.48);
-}}
-.st-key-atlas_navigation label:hover {{ border-color:#83CFC1; }}
+}
+.st-key-atlas_navigation label:hover { border-color:#83CFC1; }
 </style>
 """, unsafe_allow_html=True)
+st.markdown(
+    f"<style>.st-key-atlas_nav_toggle button::after {{ transform:{compass_rotation}; }}</style>",
+    unsafe_allow_html=True,
+)
 
 brand_col, title_col = st.columns([1.45, 7.55], vertical_alignment="center")
 with brand_col:
