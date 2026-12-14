@@ -45,27 +45,27 @@ ALIASES = {
 # captures a useful actor phrase where possible; role direction is still
 # marked "uncertain" unless the wording gives a defensible order.
 RELATION_PATTERNS = [
-    ("acquisition", re.compile(r"\\b(acquir(?:e|es|ed|ing)|acquisition of|bought|buyout of|merg(?:e|es|ed|er|ing) with)\\b", re.I), 1.00),
-    ("strategic_partnership", re.compile(r"\\b(partner(?:s|ed|ing|ship)? with|strategic alliance with|joint venture with|collaborat(?:e|es|ed|ing) with|agreement with)\\b", re.I), 0.96),
-    ("investment", re.compile(r"\\b(invest(?:s|ed|ing) in|investment in|funding round in|takes? a stake in|backs?|backed)\\b", re.I), 0.94),
-    ("manufacturing_or_supply", re.compile(r"\\b(suppl(?:y|ies|ied) .{0,45} to|supplier to|manufactur(?:e|es|ed|ing) for|fabricat(?:e|es|ed) for|produces? .{0,45} for)\\b", re.I), 0.91),
-    ("compute_or_cloud", re.compile(r"\\b(host(?:s|ed|ing) .{0,45} on|runs? on|powered by|provid(?:e|es|ed) .{0,45} compute to|cloud provider for)\\b", re.I), 0.89),
-    ("customer_or_deployment", re.compile(r"\\b(customer of|becomes? a customer of|selected .{0,45} as|deploy(?:s|ed|ing) .{0,45} from|adopt(?:s|ed|ing) .{0,45} from)\\b", re.I), 0.87),
-    ("technology_integration", re.compile(r"\\b(integrat(?:e|es|ed|ing) with|built with|works? with|incorporat(?:e|es|ed|ing) .{0,45} into)\\b", re.I), 0.82),
-    ("research_collaboration", re.compile(r"\\b(research collaboration with|jointly develop(?:s|ed|ing) with|co-develop(?:s|ed|ing))\\b", re.I), 0.90),
+    ("acquisition", re.compile(r"\b(acquir(?:e|es|ed|ing)|acquisition of|bought|buyout of|merg(?:e|es|ed|er|ing) with)\b", re.I), 1.00),
+    ("strategic_partnership", re.compile(r"\b(partner(?:s|ed|ing|ship)? with|strategic alliance with|joint venture with|collaborat(?:e|es|ed|ing) with|agreement with)\b", re.I), 0.96),
+    ("investment", re.compile(r"\b(invest(?:s|ed|ing) in|investment in|funding round in|takes? a stake in|backs?|backed)\b", re.I), 0.94),
+    ("manufacturing_or_supply", re.compile(r"\b(suppl(?:y|ies|ied) .{0,45} to|supplier to|manufactur(?:e|es|ed|ing) for|fabricat(?:e|es|ed) for|produces? .{0,45} for)\b", re.I), 0.91),
+    ("compute_or_cloud", re.compile(r"\b(host(?:s|ed|ing) .{0,45} on|runs? on|powered by|provid(?:e|es|ed) .{0,45} compute to|cloud provider for)\b", re.I), 0.89),
+    ("customer_or_deployment", re.compile(r"\b(customer of|becomes? a customer of|selected .{0,45} as|deploy(?:s|ed|ing) .{0,45} from|adopt(?:s|ed|ing) .{0,45} from)\b", re.I), 0.87),
+    ("technology_integration", re.compile(r"\b(integrat(?:e|es|ed|ing) with|built with|works? with|incorporat(?:e|es|ed|ing) .{0,45} into)\b", re.I), 0.82),
+    ("research_collaboration", re.compile(r"\b(research collaboration with|jointly develop(?:s|ed|ing) with|co-develop(?:s|ed|ing))\b", re.I), 0.90),
 ]
 
 NEGATION_RE = re.compile(
-    r"\\b(den(?:y|ies|ied)|disput(?:e|es|ed)|not|never|no longer|did not|has not|"
-    r"hasn't|isn't|wasn't|without|reject(?:s|ed))\\b", re.I
+    r"\b(den(?:y|ies|ied)|disput(?:e|es|ed)|not|never|no longer|did not|has not|"
+    r"hasn't|isn't|wasn't|without|reject(?:s|ed))\b", re.I
 )
 UNCERTAINTY_RE = re.compile(
-    r"\\b(report(?:edly|s?)|rumou?red|rumou?rs?|alleg(?:e|es|ed|edly)|"
+    r"\b(report(?:edly|s?)|rumou?red|rumou?rs?|alleg(?:e|es|ed|edly)|"
     r"may|might|could|would|plans? to|planned to|propos(?:e|es|ed)|"
     r"consider(?:s|ed|ing)|explor(?:e|es|ed|ing)|talks? to|in talks? with|"
-    r"subject to|if approved|potential(?:ly)?)\\b", re.I
+    r"subject to|if approved|potential(?:ly)?)\b", re.I
 )
-FUTURE_RE = re.compile(r"\\b(plans? to|will |set to |intends? to|announced plans? to)\\b", re.I)
+FUTURE_RE = re.compile(r"\b(plans? to|will |set to |intends? to|announced plans? to)\b", re.I)
 
 # Publisher classes are deliberately broad and transparent. Company-owned
 # announcements are useful primary evidence but do not count as independent
@@ -173,7 +173,7 @@ def select_pair(mentions, trigger):
 def classify_claim(sentence, trigger):
     before = sentence[max(0, trigger["start"] - 55):trigger["start"]]
     after = sentence[trigger["end"]:trigger["end"] + 55]
-    if NEGATION_RE.search(before) or re.match(r"\\s*(?:not|never|no longer)\\b", after, re.I):
+    if NEGATION_RE.search(before) or re.match(r"\s*(?:not|never|no longer)\b", after, re.I):
         return "negated"
     if UNCERTAINTY_RE.search(sentence):
         return "uncertain"
@@ -202,13 +202,9 @@ def recency_score(published):
     if not published:
         return 0.45
     parsed = None
-    for fmt in (None, "%Y-%m-%d", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            parsed = datetime.fromisoformat(published.replace("Z", "+00:00")) if fmt is None else datetime.strptime(published[:len(fmt)], fmt)
-            break
-        except (ValueError, TypeError):
-            continue
-    if parsed is None:
+    try:
+        parsed = datetime.fromisoformat(published.replace("Z", "+00:00"))
+    except (ValueError, TypeError):
         try:
             from email.utils import parsedate_to_datetime
             parsed = parsedate_to_datetime(published)
@@ -249,7 +245,7 @@ def discover_from_records(entities, articles):
         for region_name, region_text in regions:
             if not region_text:
                 continue
-            sentences = [part.strip() for part in re.split(r"(?<=[.!?])\\s+", region_text) if part.strip()]
+            sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", region_text) if part.strip()]
             for sentence in sentences:
                 mentions = detect_mentions(sentence, patterns)
                 distinct = {m["entity_id"] for m in mentions}
