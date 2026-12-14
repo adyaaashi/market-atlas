@@ -176,30 +176,24 @@ if "atlas_navigation" not in st.session_state:
 
 compass_svg = """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="51" fill="#0B2B3D" stroke="#C5A66A" stroke-width="1.25"/>
-  <circle cx="60" cy="60" r="45" fill="none" stroke="#C5A66A" stroke-width=".55" opacity=".8"/>
-  <circle cx="60" cy="60" r="36" fill="none" stroke="#B5C9BD" stroke-width=".45" opacity=".48"/>
-  <g fill="none" stroke="#C5A66A" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M60 12 L64.8 48.5 L60 60 L55.2 48.5 Z"/>
-    <path d="M60 108 L64.8 71.5 L60 60 L55.2 71.5 Z"/>
-    <path d="M12 60 L48.5 55.2 L60 60 L48.5 64.8 Z"/>
-    <path d="M108 60 L71.5 55.2 L60 60 L71.5 64.8 Z"/>
-    <path d="M26 26 L51.5 52 L60 60 L52 51.5 Z" opacity=".75"/>
-    <path d="M94 26 L68.5 52 L60 60 L68 51.5 Z" opacity=".75"/>
-    <path d="M94 94 L68.5 68 L60 60 L68 68.5 Z" opacity=".75"/>
-    <path d="M26 94 L51.5 68 L60 60 L52 68.5 Z" opacity=".75"/>
+  <circle cx="60" cy="60" r="51" fill="#0B2B3D" stroke="#C5A66A" stroke-width="1.1" opacity=".98"/>
+  <circle cx="60" cy="60" r="44" fill="none" stroke="#B5C9BD" stroke-width=".65" opacity=".42"/>
+  <circle cx="60" cy="60" r="35" fill="none" stroke="#C5A66A" stroke-width=".55" opacity=".5"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M60 17 C64 31 67 44 60 60 C53 44 56 31 60 17Z" fill="#E8D7AE" stroke="#C5A66A" stroke-width="1"/>
+    <path d="M60 103 C56 89 53 76 60 60 C67 76 64 89 60 103Z" fill="#087E78" stroke="#C5A66A" stroke-width="1"/>
+    <path d="M17 60 C31 56 44 53 60 60 C44 67 31 64 17 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
+    <path d="M103 60 C89 64 76 67 60 60 C76 53 89 56 103 60Z" fill="#16495A" stroke="#B5C9BD" stroke-width=".8"/>
+    <path d="M31 31 L53 53 L60 60 L53 47Z" fill="#C5A66A" opacity=".8"/>
+    <path d="M89 31 L67 53 L60 60 L67 47Z" fill="#C5A66A" opacity=".8"/>
+    <path d="M89 89 L67 67 L60 60 L67 73Z" fill="#C5A66A" opacity=".8"/>
+    <path d="M31 89 L53 67 L60 60 L53 73Z" fill="#C5A66A" opacity=".8"/>
   </g>
-  <path d="M60 18 L62.6 54.5 L60 60 L57.4 54.5 Z" fill="#E9D7A9" opacity=".95"/>
-  <path d="M60 102 L62.6 65.5 L60 60 L57.4 65.5 Z" fill="#0D776F"/>
-  <circle cx="60" cy="60" r="9.2" fill="#087E78" stroke="#D5B879" stroke-width="1.5"/>
-  <circle cx="57.2" cy="56.8" r="2.1" fill="#D7E5D9" opacity=".85"/>
-  <circle cx="60" cy="60" r="2.2" fill="#F4F3EC"/>
-  <g fill="#D8C28F" font-family="Georgia,serif" font-size="5.5" text-anchor="middle">
-    <text x="60" y="7.5">N</text><text x="113" y="62">E</text>
-    <text x="60" y="117">S</text><text x="7" y="62">W</text>
-  </g>
-</svg>
-"""
+  <circle cx="60" cy="60" r="10.5" fill="#087E78" stroke="#E2C88F" stroke-width="1.4"/>
+  <circle cx="60" cy="60" r="5.2" fill="#0B2B3D" stroke="#B5C9BD" stroke-width=".7"/>
+  <circle cx="60" cy="60" r="2.1" fill="#F4F3EC"/>
+  <path d="M60 7 L62 11 L60 14 L58 11Z" fill="#C5A66A"/>
+</svg>"""
 compass_data = base64.b64encode(compass_svg.encode("utf-8")).decode("ascii")
 compass_rotation = "rotate(45deg)" if st.session_state.atlas_nav_open else "rotate(0deg)"
 st.markdown(f"""
