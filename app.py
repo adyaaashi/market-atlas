@@ -101,8 +101,8 @@ hr { border-color:rgba(165,192,180,.22); margin:1.8rem 0 !important; }
 DATA_DIR = Path(__file__).parent / "data"
 ENTITIES_FILE = DATA_DIR / "entities.csv"
 RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
-NEWS_FILE = DATA_DIR / "news_inbox.csv"
-SOURCES_FILE = DATA_DIR / "sources.csv"
+NEWS_FILE = DATA_DIR / "collected_documents.csv"
+SOURCES_FILE = DATA_DIR / "source_registry.csv"
 EVIDENCE_FILE = DATA_DIR / "relationship_evidence.csv"
 CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
 sys.path.insert(0, str(DATA_DIR))
@@ -353,7 +353,11 @@ page = st.session_state.atlas_navigation
 subsector_rows = load_csv(DATA_DIR / "subsectors.csv")
 collected_documents = load_csv(DATA_DIR / "collected_documents.csv")
 normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
-lifecycle_candidates = build_relationship_lifecycle(discovered_candidates)
+lifecycle_records = build_relationship_lifecycle(
+    discovered_candidates, recorded_relationships=valid_relationships, evidence=relationship_evidence
+)
+lifecycle_candidates = [row for row in lifecycle_records if row.get("record_kind") == "candidate"]
+lifecycle_recorded = [row for row in lifecycle_records if row.get("record_kind") == "recorded_relationship"]
 signal_rows = load_csv(DATA_DIR / "intelligence_signals.csv")
 event_documents = list(collected_documents)
 for signal in signal_rows:
@@ -722,7 +726,7 @@ elif page == "News Monitor":
     st.markdown('<div class="atlas-kicker">Signals from the world</div>', unsafe_allow_html=True)
     st.title("News Monitor")
     st.caption(
-        "Collected RSS metadata. A collected article is not automatically relevant, "
+        "Collected source documents and summaries. A collected record is not automatically relevant, "
         "independently verified, or an endorsement of its claims."
     )
     if not articles:
@@ -828,6 +832,22 @@ elif page == "Source Intelligence":
                     if metadata:
                         st.caption(metadata)
                     st.divider()
+
+    st.divider()
+    st.subheader("Refresh source data")
+    st.caption("Runs only sources whose configured refresh interval is due, while respecting failure cooldowns. Collection may take several minutes depending on SEC and news-provider availability.")
+    if st.session_state.get("last_collection_result"):
+        previous_run = st.session_state.pop("last_collection_result")
+        st.success(f"Collection finished: {previous_run['accepted_this_run']} new documents, {previous_run.get('needs_review_this_run', 0)} needing review, {previous_run.get('refreshed_this_run', 0)} refreshed, {previous_run['rejected_this_run']} rejected.")
+        st.json(previous_run["runs"])
+    if st.button("Collect sources due for refresh", key="run_due_collection"):
+        try:
+            from market_data_pipeline import run_pipeline
+            with st.spinner("Collecting and filtering source data..."):
+                st.session_state["last_collection_result"] = run_pipeline(due_only=True)
+            st.rerun()
+        except Exception as refresh_error:
+            st.error(f"Collection could not complete: {refresh_error}")
 
     with st.expander("Extraction methodology"):
         st.write("The current engine matches known company names and aliases in article titles and RSS summaries, then stores sentence-level excerpts as findings. Topic categories are matched using a maintained vocabulary. This is a transparent first-pass extraction system, not semantic verification or full-article analysis.")
@@ -997,6 +1017,9 @@ elif page == "Company View":
                 other = node_lookup.get(other_id, {"name": other_id})
                 with st.expander(f"{rel.get('relationship_type', 'Relationship')} · {other['name']} · {rel.get('evidence_status', 'Unspecified')}"):
                     st.write(rel.get("description", ""))
+                    lifecycle = next((x for x in lifecycle_recorded if x.get("relationship_id") == rel.get("relationship_id")), None)
+                    if lifecycle:
+                        st.caption(f"Evidence lifecycle: {lifecycle['lifecycle_status']} · {lifecycle['lifecycle_reason']}")
                     evidence = evidence_by_relationship.get(rel.get("relationship_id", ""), [])
                     if evidence:
                         for item in evidence:

@@ -1,13 +1,11 @@
 """Deduplicated event records and cautious company/sector exposure mapping."""
-import csv, hashlib, json, re
+import csv,hashlib,json,re
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime,timezone
 from pathlib import Path
-
 BASE_DIR=Path(__file__).resolve().parent.parent
 DATA_DIR=BASE_DIR/"data"
 EVENT_FIELDS=["event_id","event_type","title","first_published","last_published","company_ids","company_names","sector_names","event_status","impact_direction","impact_summary","evidence_count","evidence_items"]
-
 def _read(path):
     if not path.exists(): return []
     with path.open("r",encoding="utf-8-sig",newline="") as h: return list(csv.DictReader(h))
@@ -22,7 +20,9 @@ def _similar(a,b):
     aa,bb=_tokens(a),_tokens(b)
     return len(aa&bb)/max(1,len(aa|bb))
 def _date(value):
-    try: return datetime.fromisoformat(str(value).replace("Z","+00:00"))
+    try:
+        dt=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
     except (TypeError,ValueError): return None
 def _infer_event_type(doc):
     explicit=doc.get("event_type") or doc.get("signal_type")
@@ -48,10 +48,9 @@ def _event_direction(kind,text):
     if kind in {"product_or_technology_launch","capacity_or_expansion","investment_or_funding","partnership_or_collaboration"}:
         return "potential_opportunity_or_capacity"
     return "mixed_or_unclassified"
-
 def build_events(documents,entities,subsectors,relationships=None,output_path=None):
-    """Cluster similar reports and map possible exposure; never infer causation."""
-    relationships=relationships or []
+    """Cluster similar reports; only documented edges may support exposure pathways."""
+    relationships=[r for r in (relationships or []) if (r.get("evidence_status","") or "").casefold() in {"documented","verified"}]
     company_lookup={e["entity_id"]:e for e in entities if e.get("entity_type")=="Company"}
     memberships=defaultdict(set)
     for row in subsectors:

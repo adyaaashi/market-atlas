@@ -13,7 +13,7 @@ RULES = [
     ("compute_or_cloud", re.compile(r"\b(host(?:s|ed|ing)\b.{0,45}?\bon\b|runs? on|powered by|provid(?:e|es|ed)\b.{0,45}?\bcompute to\b|cloud provider for)", re.I), "directed", (0.20,0.20,0.20,0.20,0.15,0.05)),
     ("customer_or_deployment", re.compile(r"\b(customer of|becomes? a customer of|selected\b.{0,45}?\bas\b|deploy(?:s|ed|ing)\b.{0,45}?\bfrom\b|adopt(?:s|ed|ing)\b.{0,45}?\bfrom)", re.I), "directed", (0.20,0.25,0.15,0.20,0.15,0.05)),
     ("technology_integration", re.compile(r"\b(integrat(?:e|es|ed|ing) with|built with|works? with|incorporat(?:e|es|ed|ing)\b.{0,45}?\binto)", re.I), "undirected", (0.20,0.10,0.20,0.20,0.20,0.10)),
-    ("research_collaboration", re.compile(r"\b(research collaboration with|jointly develop(?:s|ed|ing) with|co-develop(?:s|ed|ing))", re.I), "undirected", (0.20,0.10,0.20,0.20,0.20,0.10)),
+    ("research_collaboration", re.compile(r"\b(research collaboration with|jointly develop(?:s|ed|ing)(?:\s+\w+){0,5}\s+with|co-develop(?:s|ed|ing)(?:\s+\w+){0,5}\s+with)", re.I), "undirected", (0.20,0.10,0.20,0.20,0.20,0.10)),
     ("licensing", re.compile(r"\b(licenses?\b.{0,55}?\bto\b|licensed\b.{0,55}?\bto\b|licenses?\b.{0,55}?\bfrom\b|licensed\b.{0,55}?\bfrom\b)", re.I), "directed", (0.25,0.25,0.15,0.20,0.10,0.05)),
     ("competition", re.compile(r"\b(competes? with|competing with|rival(?:s|ing)?|direct competitor of)", re.I), "undirected", (0.20,0.10,0.20,0.20,0.20,0.10)),
 ]

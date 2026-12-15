@@ -30,6 +30,18 @@ def write_state(path, state):
         writer.writerows(state[key] for key in sorted(state))
     temp.replace(path)
 
+def available_sources(sources, state, now=None):
+    """Return enabled sources not currently in failure cooldown."""
+    now = now or datetime.now(timezone.utc)
+    result = []
+    for source in sources:
+        if str(source.get("enabled", "true")).casefold() != "true":
+            continue
+        cooldown = _date(state.get(source.get("source_id", ""), {}).get("cooldown_until"))
+        if not cooldown or cooldown <= now:
+            result.append(source)
+    return result
+
 def due_sources(sources, state, now=None):
     now = now or datetime.now(timezone.utc)
     due = []

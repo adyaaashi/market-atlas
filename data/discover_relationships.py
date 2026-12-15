@@ -22,6 +22,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 ENTITIES_FILE = DATA_DIR / "entities.csv"
 NEWS_FILE = DATA_DIR / "news_inbox.csv"
+COLLECTED_DOCUMENTS_FILE = DATA_DIR / "collected_documents.csv"
 CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
 
 FIELDS = [
@@ -70,6 +71,7 @@ UNCERTAINTY_RE = re.compile(
     r"subject to|if approved|potential(?:ly)?)\b", re.I
 )
 FUTURE_RE = re.compile(r"\b(plans? to|will |set to |intends? to|announced plans? to)\b", re.I)
+ENDED_RELATIONSHIP_RE = re.compile(r"\b(terminated|ended|expired|cancelled|canceled|dissolved|wound down|discontinued|no longer)\b", re.I)
 
 # Publisher classes are deliberately broad and transparent. Company-owned
 # announcements are useful primary evidence but do not count as independent
@@ -177,6 +179,8 @@ def select_pair(mentions, trigger):
 def classify_claim(sentence, trigger):
     before = sentence[max(0, trigger["start"] - 55):trigger["start"]]
     after = sentence[trigger["end"]:trigger["end"] + 55]
+    if ENDED_RELATIONSHIP_RE.search(sentence) and not re.search(r"\b(?:not|never|denied|did not)\s+(?:\w+\s+){0,2}(?:end|terminate|expire|cancel|dissolve)\b", sentence, re.I):
+        return "ended"
     if NEGATION_RE.search(before) or re.match(r"\s*(?:not|never|no longer)\b", after, re.I):
         return "negated"
     if UNCERTAINTY_RE.search(sentence):
@@ -382,7 +386,20 @@ def discover_from_records(entities, articles):
 
 
 def discover_relationships():
-    result = discover_from_records(read_csv(ENTITIES_FILE), read_csv(NEWS_FILE))
+    documents = read_csv(COLLECTED_DOCUMENTS_FILE)
+    if documents:
+        articles = [{
+            "article_id": row.get("document_id") or row.get("url", ""),
+            "source_id": row.get("source_id", ""),
+            "title": row.get("title", ""),
+            "summary": row.get("summary", ""),
+            "url": row.get("url", ""),
+            "published": row.get("published", ""),
+            "source_name": row.get("source_name", ""),
+        } for row in documents if row.get("filter_status") in {"accepted", "needs_review"}]
+    else:
+        articles = read_csv(NEWS_FILE)
+    result = discover_from_records(read_csv(ENTITIES_FILE), articles)
     write_csv(CANDIDATES_FILE, result)
     return result
 
