@@ -36,11 +36,14 @@ def discover_from_sec_filings(entities, filings, mention_detector):
                 if m.get("entity_id") in companies and m["entity_id"] != issuer_id
             })
             for target_id in competitors:
-                key = (issuer_id, target_id, "competition")
+                source_id, canonical_target_id = sorted((issuer_id, target_id))
+                source_company = companies[source_id]
+                target_company = companies[canonical_target_id]
+                key = (source_id, canonical_target_id, "competition")
                 row = grouped.setdefault(key, {
-                    "source_id": issuer_id, "target_id": target_id,
-                    "source_name": issuer.get("name", issuer_id),
-                    "target_name": companies[target_id].get("name", target_id),
+                    "source_id": source_id, "target_id": canonical_target_id,
+                    "source_name": source_company.get("name", source_id),
+                    "target_name": target_company.get("name", canonical_target_id),
                     "relationship_type": "competition", "confidence": "94.0",
                     "review_status": "Needs review - issuer-disclosed",
                     "article_title": f"{form or 'SEC filing'} competitor disclosure",
