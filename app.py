@@ -657,7 +657,11 @@ if page == "Market Map":
             st.markdown("**Recorded relationships and supporting evidence**")
             connected = [
                 rel for rel in valid_relationships
-                if rel.get("source_id") == selected_id or rel.get("target_id") == selected_id
+                if (rel.get("source_id") == selected_id or rel.get("target_id") == selected_id)
+                and node_lookup.get(
+                    rel.get("target_id") if rel.get("source_id") == selected_id else rel.get("source_id"),
+                    {},
+                ).get("entity_type") == "Company"
             ]
             if not connected:
                 st.info("No recorded relationships are currently linked to this company.")
