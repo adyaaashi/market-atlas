@@ -533,6 +533,8 @@ if page == "Market Map":
                 continue
             if selected_status != "All evidence states" and not edge["status_counts"].get(selected_status.casefold()):
                 continue
+            if selected_relationship_type != "All relationship types" and not edge["relationship_types"].get(selected_relationship_type):
+                continue
             x1,y1=positions[edge["source_sector"]]; x2,y2=positions[edge["target_sector"]]
             status_text=", ".join(f"{k}: {v}" for k,v in edge["status_counts"].items())
             fig.add_trace(go.Scatter(x=[x1,x2],y=[y1,y2],mode="lines",
