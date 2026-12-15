@@ -1,0 +1,175 @@
+"""Multi-source Market Atlas acquisition, filtering, and evidence-backed event signals."""
+import argparse,csv,hashlib,json,os,re,time
+from datetime import datetime,timezone,timedelta
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+from urllib.parse import urlsplit,urlunsplit
+import feedparser,requests
+ROOT=Path(__file__).resolve().parent.parent; DATA=ROOT/"data"
+REGISTRY=DATA/"source_registry.csv"; ENTITIES=DATA/"entities.csv"; TICKERS=DATA/"company_tickers.csv"
+DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"
+DOC_FIELDS=["document_id","source_id","source_name","source_type","trust_tier","entity_ids","entity_names","title","published","url","domain","language","summary","collected_at","filter_status","filter_reasons","quality_score","relevance_score","collection_method"]
+FACT_FIELDS=["fact_id","entity_id","company","ticker","metric","value","unit","period_start","period_end","filed","form","accession","source_url","collected_at"]
+SIGNAL_FIELDS=["signal_id","entity_id","company","signal_type","title","excerpt","published","source_name","source_url","quality_score","confidence_score","confidence_label","conclusion","review_status"]
+RUN_FIELDS=["run_id","source_id","source_name","started_at","finished_at","status","records_found","records_accepted","records_rejected","error"]
+ALIASES={"C001":["Nvidia","NVIDIA Corporation"],"C002":["Microsoft Corporation"],"C003":["Google","Google LLC","Alphabet Inc."],"C004":["Amazon.com","Amazon Web Services","AWS"],"C005":["Advanced Micro Devices"],"C006":["Taiwan Semiconductor Manufacturing Company","Taiwan Semiconductor"],"C007":["Broadcom Inc."],"C008":["ASML Holding"],"C009":["Intel Corporation"],"C010":["OpenAI, Inc."],"C011":["Anthropic PBC"],"C012":["Qualcomm Incorporated"],"C013":["Samsung","Samsung Electronics Co."],"C014":["SK Hynix","SK hynix Inc."],"C015":["Micron"],"C016":["Applied Materials, Inc."],"C017":["Lam Research Corporation"],"C018":["Tokyo Electron Limited"],"C019":["Oracle Corporation"],"C020":["Alibaba"],"C021":["Tencent Holdings"],"C022":["Huawei Technologies"],"C023":["International Business Machines"],"C024":["Cisco Systems"],"C027":["Salesforce.com"],"C034":["Apple Inc."],"C035":["Sony"]}
+EVENTS=[("acquisition_or_merger",r"\b(acquir(?:e|es|ed|ing)|acquisition|merger|merges with|buyout)\b"),("partnership_or_collaboration",r"\b(partner(?:ship|s|ed)?|collaborat(?:e|es|ed|ion)|joint venture|alliance)\b"),("investment_or_funding",r"\b(invest(?:s|ed|ment|ing)|fund(?:s|ed|ing)|financing|capital expenditure)\b"),("product_or_technology_launch",r"\b(launch(?:es|ed)?|unveil(?:s|ed)?|introduc(?:es|ed)|releases?|debut(?:s|ed)?)\b"),("capacity_or_expansion",r"\b(expan(?:d|ds|ded|sion)|build(?:s|ing)?|production capacity|data cent(?:er|re))\b"),("earnings_or_financial_update",r"\b(quarterly results|earnings|revenue|net income|guidance|fiscal year)\b"),("regulation_or_legal",r"\b(regulat(?:ion|ory)|antitrust|export control|sanction|lawsuit|investigation|fine|settlement)\b"),("supply_chain_or_customer",r"\b(supplier|supply chain|customer|orders?|contract|selected as|deployment)\b"),("risk_or_disruption",r"\b(shortage|disruption|recall|delay|shutdown|cyberattack|breach|warning)\b")]
+METRICS={"revenue":["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"],"net_income":["NetIncomeLoss"],"total_assets":["Assets"],"cash_and_equivalents":["CashAndCashEquivalentsAtCarryingValue","CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],"operating_income":["OperatingIncomeLoss"],"research_and_development":["ResearchAndDevelopmentExpense"]}
+FORMS={"10-K","10-Q","20-F","40-F","6-K","8-K"}
+def now(): return datetime.now(timezone.utc).isoformat()
+def read_csv(path):
+    if not path.exists(): return []
+    with path.open(encoding="utf-8-sig",newline="") as f: return list(csv.DictReader(f))
+def write_csv(path,fields,rows):
+    path.parent.mkdir(parents=True,exist_ok=True); tmp=path.with_suffix(path.suffix+".tmp")
+    with tmp.open("w",encoding="utf-8",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(rows)
+    tmp.replace(path)
+def sid(*parts): return hashlib.sha256("|".join(str(x or "") for x in parts).encode()).hexdigest()[:20]
+def norm_url(url):
+    p=urlsplit((url or "").strip())
+    return urlunsplit((p.scheme.lower(),p.netloc.lower(),p.path.rstrip("/"),"","")) if p.scheme and p.netloc else ""
+def parse_date(value):
+    if not value: return None
+    value=str(value).strip()
+    try:
+        d=parsedate_to_datetime(value); return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+    except (TypeError,ValueError,OverflowError): pass
+    for fmt in ("%Y%m%dT%H%M%SZ","%Y-%m-%d"):
+        try: return datetime.strptime(value,fmt).replace(tzinfo=timezone.utc)
+        except ValueError: pass
+    try:
+        d=datetime.fromisoformat(value.replace("Z","+00:00")); return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+    except ValueError: return None
+def load_entities():
+    out=[]
+    for e in read_csv(ENTITIES):
+        if e.get("entity_type")=="Company": e["aliases"]=[x for x in [e.get("name","")]+ALIASES.get(e.get("entity_id",""),[]) if x]; out.append(e)
+    return out
+def identify_entities(text,entities):
+    found=[]
+    for e in entities:
+        for alias in sorted(e["aliases"],key=len,reverse=True):
+            if re.search(r"(?<![A-Za-z0-9])"+re.escape(alias)+r"(?![A-Za-z0-9])",text or "",re.I): found.append(e); break
+    return found
+def event_type(text):
+    for label,pattern in EVENTS:
+        if re.search(pattern,text or "",re.I): return label
+    return "company_or_industry_development"
+def filter_document(raw,entities,known_urls,collected_at=None):
+    collected_at=collected_at or now(); title=re.sub(r"\s+"," ",str(raw.get("title") or "")).strip()
+    url=str(raw.get("url") or "").strip(); domain=urlsplit(url).netloc.lower().removeprefix("www.")
+    summary=re.sub(r"\s+"," ",str(raw.get("summary") or "")).strip(); language=str(raw.get("language") or "English").strip()
+    matched=identify_entities(title+" "+summary,entities)
+    if raw.get("entity_id") and not any(e["entity_id"]==raw["entity_id"] for e in matched): matched.extend(e for e in entities if e["entity_id"]==raw["entity_id"])
+    reasons=[]; key=norm_url(url)
+    if not title: reasons.append("missing_title")
+    if not key: reasons.append("invalid_url")
+    if language and language.casefold() not in {"english","en"}: reasons.append("non_english")
+    if not matched: reasons.append("no_tracked_company_match")
+    if key and key in known_urls: reasons.append("duplicate_url")
+    trust=str(raw.get("trust_tier") or "medium").lower(); quality=min(100,{"high":95,"medium":65,"low":35}.get(trust,50)+(5 if url.startswith("https://") else 0))
+    title_match=any(identify_entities(title,[e]) for e in matched); relevance=100 if title_match else 80 if matched else 0
+    if event_type(title+" "+summary)!="company_or_industry_development": relevance=min(100,relevance+10)
+    published=parse_date(raw.get("published"))
+    if published and published<datetime.now(timezone.utc)-timedelta(days=365): reasons.append("older_than_one_year")
+    status="rejected" if reasons else "needs_review" if quality<40 or relevance<60 else "accepted"
+    return {"document_id":sid(key or title,raw.get("source_id")),"source_id":raw.get("source_id",""),"source_name":raw.get("source_name",""),"source_type":raw.get("source_type",""),"trust_tier":trust,"entity_ids":"|".join(e["entity_id"] for e in matched),"entity_names":"|".join(e["name"] for e in matched),"title":title,"published":raw.get("published",""),"url":url,"domain":domain,"language":language,"summary":summary[:5000],"collected_at":collected_at,"filter_status":status,"filter_reasons":"|".join(reasons),"quality_score":quality,"relevance_score":relevance,"collection_method":raw.get("collection_method","")}
+def make_signal(doc):
+    if doc.get("filter_status")!="accepted": return None
+    kind=event_type((doc.get("title","")+" "+doc.get("summary","")).strip())
+    if kind=="company_or_industry_development": return None
+    names=(doc.get("entity_names") or "").split("|"); ids=(doc.get("entity_ids") or "").split("|")
+    if not names or not ids: return None
+    quality=int(doc.get("quality_score") or 0); relevance=int(doc.get("relevance_score") or 0); score=round(.55*quality+.45*relevance)
+    label="high-priority review" if score>=85 else "standard review" if score>=65 else "low-priority review"
+    conclusion=f"The source reports a {kind.replace('_',' ')} development involving {names[0]}. This is an evidence-backed event signal, not an independently verified conclusion; review the source before treating it as a company fact."
+    return {"signal_id":sid(doc.get("document_id"),kind),"entity_id":ids[0],"company":names[0],"signal_type":kind,"title":doc.get("title",""),"excerpt":(doc.get("summary") or doc.get("title") or "")[:700],"published":doc.get("published",""),"source_name":doc.get("source_name",""),"source_url":doc.get("url",""),"quality_score":quality,"confidence_score":score,"confidence_label":label,"conclusion":conclusion,"review_status":"Needs review"}
+def get_json(session,url,params=None,headers=None,timeout=35):
+    r=session.get(url,params=params,headers=headers,timeout=timeout); r.raise_for_status(); return r.json()
+def collect_rss(source):
+    feed=feedparser.parse(source["endpoint"],request_headers={"User-Agent":"MarketAtlas/0.1 (+https://github.com/adyaaashi/market-atlas)"})
+    if getattr(feed,"bozo",False) and not feed.entries: raise RuntimeError("RSS feed could not be parsed")
+    return [{"source_id":source["source_id"],"source_name":source["name"],"source_type":source["source_type"],"trust_tier":source["trust_tier"],"title":e.get("title",""),"url":e.get("link",""),"published":e.get("published",e.get("updated","")),"summary":e.get("summary",e.get("description","")),"language":"English","collection_method":"rss"} for e in feed.entries]
+def collect_gdelt(source,entities,session,max_articles,max_companies):
+    results=[]
+    for i in range(0,min(len(entities),max_companies),5):
+        batch=entities[i:i+5]; query=" OR ".join('"'+e["name"].replace('"',"")+'"' for e in batch)
+        payload=get_json(session,source["endpoint"],{"query":query,"mode":"ArtList","format":"json","maxrecords":min(250,max(25,max_articles)),"sort":"DateDesc","timespan":"7d"},timeout=45)
+        for a in payload.get("articles",[]):
+            d=parse_date(a.get("seendate",""))
+            results.append({"source_id":source["source_id"],"source_name":source["name"],"source_type":source["source_type"],"trust_tier":source["trust_tier"],"title":a.get("title",""),"url":a.get("url",""),"published":d.isoformat() if d else "","summary":a.get("excerpt",""),"language":a.get("language","English"),"collection_method":"gdelt"})
+        time.sleep(.25)
+    return results
+def cik_lookup(session):
+    ua=os.getenv("SEC_USER_AGENT","MarketAtlas/0.1 (https://github.com/adyaaashi/market-atlas)")
+    payload=get_json(session,"https://www.sec.gov/files/company_tickers.json",headers={"User-Agent":ua,"Accept-Encoding":"gzip, deflate"})
+    return {str(r.get("ticker","")).upper():str(r.get("cik_str","")).zfill(10) for r in payload.values()}
+def extract_company_facts(payload,entity,ticker,collected_at):
+    gaap=payload.get("facts",{}).get("us-gaap",{}); out=[]
+    for metric,tags in METRICS.items():
+        entries=[]
+        for tag in tags:
+            entries=gaap.get(tag,{}).get("units",{}).get("USD",[])
+            if entries: break
+        seen=set(); count=0
+        for item in sorted(entries,key=lambda x:(x.get("filed",""),x.get("end","")),reverse=True):
+            form=item.get("form","")
+            if form not in FORMS or not item.get("end"): continue
+            period=(item.get("start",""),item["end"],item.get("fp",""))
+            if period in seen: continue
+            seen.add(period); accession=item.get("accn",""); cik=payload.get("cik","")
+            archive=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/" if cik and accession else ""
+            out.append({"fact_id":sid(entity["entity_id"],metric,item.get("start"),item["end"],accession),"entity_id":entity["entity_id"],"company":entity["name"],"ticker":ticker,"metric":metric,"value":item.get("val",""),"unit":"USD","period_start":item.get("start",""),"period_end":item["end"],"filed":item.get("filed",""),"form":form,"accession":accession,"source_url":archive,"collected_at":collected_at})
+            count+=1
+            if count>=8: break
+    return out
+def collect_sec(source,entities,session):
+    ua=os.getenv("SEC_USER_AGENT","MarketAtlas/0.1 (https://github.com/adyaaashi/market-atlas)"); headers={"User-Agent":ua,"Accept-Encoding":"gzip, deflate"}
+    tickers={r["entity_id"]:r["ticker"].strip().upper() for r in read_csv(TICKERS) if r.get("enabled","").lower()=="true"}
+    ciks=cik_lookup(session); by_id={e["entity_id"]:e for e in entities}; docs=[]; facts=[]
+    for entity_id,ticker in tickers.items():
+        entity=by_id.get(entity_id); cik=ciks.get(ticker)
+        if not entity or not cik: continue
+        sub=get_json(session,f"https://data.sec.gov/submissions/CIK{cik}.json",headers=headers); recent=sub.get("filings",{}).get("recent",{})
+        for i,form in enumerate(recent.get("form",[])):
+            if form not in FORMS: continue
+            accession=recent["accessionNumber"][i]; filing=recent["filingDate"][i]; primary=recent["primaryDocument"][i]
+            url=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/{primary}"
+            docs.append({"source_id":source["source_id"],"source_name":"SEC EDGAR","source_type":"regulatory","trust_tier":"high","entity_id":entity_id,"title":f"{entity['name']} {form} filing ({filing})","url":url,"published":filing,"summary":f"SEC filing type {form}; accession {accession}.","language":"English","collection_method":"sec_submissions"})
+        payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers)
+        facts.extend(extract_company_facts(payload,entity,ticker,now())); time.sleep(.15)
+    return docs,facts
+def run_pipeline(max_articles=100,max_companies=30,include_sec=True):
+    entities=load_entities(); sources=[s for s in read_csv(REGISTRY) if s.get("enabled","").lower()=="true"]
+    docs_by_id={r["document_id"]:r for r in read_csv(DOCS) if r.get("document_id")}; facts_by_id={r["fact_id"]:r for r in read_csv(FACTS) if r.get("fact_id")}
+    urls={norm_url(r.get("url","")) for r in docs_by_id.values()}; runs=[]; session=requests.Session(); session.headers.update({"User-Agent":"MarketAtlas/0.1 (+https://github.com/adyaaashi/market-atlas)"})
+    for source in sources:
+        if source["collector"]=="sec" and not include_sec: continue
+        started=now(); found=accepted=rejected=0
+        try:
+            if source["collector"]=="rss": raw=collect_rss(source)
+            elif source["collector"]=="gdelt": raw=collect_gdelt(source,entities,session,max_articles,max_companies)
+            elif source["collector"]=="sec":
+                raw,facts=collect_sec(source,entities,session)
+                for f in facts: facts_by_id[f["fact_id"]]=f
+            else: continue
+            found=len(raw)
+            for item in raw:
+                doc=filter_document(item,entities,urls)
+                if doc["filter_status"]=="rejected": rejected+=1; continue
+                accepted+=1; urls.add(norm_url(doc["url"])); docs_by_id[doc["document_id"]]=doc
+            status,error="success",""
+        except Exception as exc: status,error="failed",f"{type(exc).__name__}: {exc}"[:500]
+        runs.append({"run_id":sid(source["source_id"],started),"source_id":source["source_id"],"source_name":source["name"],"started_at":started,"finished_at":now(),"status":status,"records_found":found,"records_accepted":accepted,"records_rejected":rejected,"error":error})
+    docs=list(docs_by_id.values()); signals={}
+    for doc in docs:
+        s=make_signal(doc)
+        if s: signals[s["signal_id"]]=s
+    write_csv(DOCS,DOC_FIELDS,sorted(docs,key=lambda r:r.get("published",""),reverse=True)); write_csv(FACTS,FACT_FIELDS,list(facts_by_id.values()))
+    write_csv(SIGNALS,SIGNAL_FIELDS,sorted(signals.values(),key=lambda r:r.get("published",""),reverse=True)); write_csv(RUNS,RUN_FIELDS,(read_csv(RUNS)+runs)[-2000:])
+    return {"documents_total":len(docs),"company_facts_total":len(facts_by_id),"signals_total":len(signals),"runs":runs,"accepted_this_run":sum(r["records_accepted"] for r in runs),"rejected_this_run":sum(r["records_rejected"] for r in runs)}
+def main():
+    p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=30); p.add_argument("--skip-sec",action="store_true")
+    a=p.parse_args(); print(json.dumps(run_pipeline(a.max_articles,a.max_companies,not a.skip_sec),indent=2))
+if __name__=="__main__": main()
