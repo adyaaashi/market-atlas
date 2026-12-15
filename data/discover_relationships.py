@@ -1,9 +1,9 @@
-"""Evidence-led relationship candidate discovery for Market Atlas.
+"""Evidence-led and taxonomy-assisted relationship candidate discovery.
 
-This module deliberately favors precision over recall: a co-mention is never
-enough. Candidates require an explicit relationship phrase in the same
-sentence as two known companies. Every result retains its source excerpt and
-claim status for human review. Scores are triage signals, not probabilities.
+Article candidates require an explicit relationship phrase in a sentence
+mentioning two known companies. A separate market-overlap algorithm generates
+clearly labeled review leads from shared mapped subsegments. Neither co-mentions
+nor taxonomy overlap are treated as confirmed relationships.
 """
 import csv
 import hashlib
