@@ -1,6 +1,9 @@
 import unittest
 
-from data.map_visualization import (\n    company_positions, company_ecosystem_positions, relationship_color,\n    sector_graph_data, sector_node_positions, sector_positions,\n)
+from data.map_visualization import (
+    company_positions, company_ecosystem_positions, relationship_color,
+    sector_graph_data, sector_node_positions, sector_positions,
+)
 
 
 class MapVisualizationTests(unittest.TestCase):
@@ -50,6 +53,49 @@ class MapVisualizationTests(unittest.TestCase):
             relationship_color("competition", "documented"),
         )
         self.assertEqual(relationship_color("investment", "disputed"), "#87949A")
+
+
+    def test_company_ecosystem_includes_second_degree_company_only(self):
+        nodes = [
+            {"entity_id": "a", "name": "Alpha", "entity_type": "Company"},
+            {"entity_id": "b", "name": "Beta", "entity_type": "Company"},
+            {"entity_id": "c", "name": "Gamma", "entity_type": "Company"},
+            {"entity_id": "sector", "name": "Compute", "entity_type": "Sector"},
+        ]
+        relationships = [
+            {"source_id": "a", "target_id": "b"},
+            {"source_id": "b", "target_id": "c"},
+        ]
+        positions, distances = company_ecosystem_positions("a", nodes, relationships)
+        self.assertEqual(set(positions), {"a", "b", "c"})
+        self.assertEqual(distances, {"a": 0, "b": 1, "c": 2})
+        self.assertEqual(positions["a"], (0.0, 0.0))
+        self.assertNotIn("sector", positions)
+
+    def test_sector_graph_aggregates_cross_sector_relationships_only(self):
+        nodes = [
+            {"entity_id": "a", "name": "Alpha", "entity_type": "Company"},
+            {"entity_id": "b", "name": "Beta", "entity_type": "Company"},
+            {"entity_id": "c", "name": "Gamma", "entity_type": "Company"},
+        ]
+        subsectors = [
+            {"sector": "Compute", "company_ids": "a;b"},
+            {"sector": "Semiconductors", "company_ids": "c"},
+        ]
+        relationships = [
+            {"source_id": "a", "target_id": "b", "evidence_status": "documented",
+             "relationship_type": "investment"},
+            {"source_id": "a", "target_id": "c", "evidence_status": "reported",
+             "relationship_type": "supply"},
+            {"source_id": "b", "target_id": "c", "evidence_status": "documented",
+             "relationship_type": "partnership"},
+        ]
+        sector_nodes, edges = sector_graph_data(nodes, subsectors, relationships)
+        self.assertEqual({node["name"] for node in sector_nodes}, {"Compute", "Semiconductors"})
+        self.assertEqual(len(edges), 1)
+        self.assertEqual(edges[0]["relationship_count"], 2)
+        self.assertEqual(edges[0]["status_counts"], {"reported": 1, "documented": 1})
+        self.assertEqual(len(edges[0]["company_pairs"]), 2)
 
 
 if __name__ == "__main__":
