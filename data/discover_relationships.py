@@ -421,8 +421,11 @@ def discover_relationships():
         articles = read_csv(NEWS_FILE)
     entities = read_csv(ENTITIES_FILE)
     article_candidates = discover_from_records(entities, articles)
+    sec_patterns = compile_entity_patterns(entities)
     sec_candidates = discover_from_sec_filings(
-        entities, read_csv(SEC_FILINGS_FILE), detect_mentions,
+        entities,
+        read_csv(SEC_FILINGS_FILE),
+        lambda text, _entities: detect_mentions(text, sec_patterns),
     )
     taxonomy_candidates = discover_market_overlap_candidates(
         entities,
