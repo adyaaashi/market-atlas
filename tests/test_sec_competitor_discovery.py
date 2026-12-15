@@ -55,5 +55,16 @@ class SECompetitorDiscoveryTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["evidence_count"], "2")
 
+    def test_reciprocal_issuer_disclosures_collapse_to_one_undirected_edge(self):
+        rows = discover_from_sec_filings(ENTITIES, [
+            {"entity_id": "C1", "form": "20-F", "filing_url": "https://www.sec.gov/nokia",
+             "text": "Our competitors include Ericsson."},
+            {"entity_id": "C3", "form": "20-F", "filing_url": "https://www.sec.gov/ericsson",
+             "text": "We compete with Nokia in mobile networks."},
+        ], detect)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["source_id"], rows[0]["target_id"]), ("C1", "C3"))
+        self.assertEqual(rows[0]["evidence_count"], "2")
+
 if __name__ == "__main__":
     unittest.main()
