@@ -6,9 +6,9 @@ from data.discover_relationships import discover_from_records
 class RelationshipDiscoveryTests(unittest.TestCase):
     def setUp(self):
         self.entities = [
-            {"entity_id": "C001", "name": "NVIDIA"},
-            {"entity_id": "C002", "name": "Microsoft"},
-            {"entity_id": "C003", "name": "OpenAI"},
+            {"entity_id": "C001", "name": "NVIDIA", "entity_type": "Company"},
+            {"entity_id": "C002", "name": "Microsoft", "entity_type": "Company"},
+            {"entity_id": "C003", "name": "OpenAI", "entity_type": "Company"},
         ]
 
     def test_ignores_simple_co_mentions(self):
