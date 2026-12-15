@@ -620,8 +620,8 @@ if page == "Market Map":
                 selected_node = visible_nodes[point_index]
                 break
 
-    if mode == "Company ecosystem":
-        selected_node = next((n for n in visible_nodes if n["entity_id"] == focal_id), selected_node)
+    if mode == "Company ecosystem" and selected_node is None:
+        selected_node = next((n for n in visible_nodes if n["entity_id"] == focal_id), None)
 
     if selected_node:
         selected_id = selected_node["entity_id"]
@@ -648,6 +648,12 @@ if page == "Market Map":
                     f"{rel.get('relationship_type', 'Relationship')} · {other['name']} · "
                     f"{rel.get('evidence_status', 'Unspecified')}"
                 ):
+                    direction = (
+                        f"{selected_node['name']} → {other['name']}"
+                        if rel.get("source_id") == selected_id
+                        else f"{other['name']} → {selected_node['name']}"
+                    )
+                    st.caption(f"Direction: {direction}")
                     st.write(rel.get("description", ""))
                     lifecycle = next((item for item in lifecycle_recorded
                                       if item.get("relationship_id") == rel.get("relationship_id")), None)
