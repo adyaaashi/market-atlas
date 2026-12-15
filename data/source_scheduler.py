@@ -18,7 +18,22 @@ def read_state(path):
     if not path.exists():
         return {}
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        return {row["source_id"]: row for row in csv.DictReader(handle) if row.get("source_id")}
+        rows = {}
+        for row in csv.DictReader(handle):
+            source_id = row.get("source_id", "")
+            if not source_id:
+                continue
+            # Migrate the older last_checked/status schema without discarding its
+            # successful collection timestamp.
+            if not row.get("last_attempt_at") and row.get("last_checked"):
+                row["last_attempt_at"] = row.get("last_checked", "")
+                row["last_success_at"] = row.get("last_checked", "") if row.get("status", "").casefold() == "success" else ""
+                row["last_status"] = row.get("status", "").casefold()
+                row["consecutive_failures"] = "0"
+                row["cooldown_until"] = ""
+                row["last_error"] = ""
+            rows[source_id] = row
+        return rows
 
 def write_state(path, state):
     path = Path(path)
@@ -51,6 +66,10 @@ def due_sources(sources, state, now=None):
         row = state.get(source.get("source_id", ""), {})
         cooldown = _date(row.get("cooldown_until"))
         next_due = _date(row.get("next_due_at"))
+        if not next_due:
+            last_success = _date(row.get("last_success_at") or row.get("last_checked"))
+            if last_success:
+                next_due = last_success + timedelta(minutes=max(5, int(source.get("refresh_minutes") or 180)))
         if cooldown and cooldown > now:
             continue
         if next_due and next_due > now:

@@ -71,8 +71,8 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(rows[0]["relationship_type"], "manufacturing_or_supply")
         import json
         components = json.loads(rows[0]["score_components"])
-        # Manufacturing/supply assigns 25% to role clarity; partnership uses 10%.
-        self.assertEqual(components["role_clarity"], 22.5)
+        # Manufacturing/supply assigns 30% to role clarity; partnership uses 10%.
+        self.assertEqual(components["role_clarity"], 27.0)
 
     def test_candidate_has_article_provenance(self):
         articles = [{

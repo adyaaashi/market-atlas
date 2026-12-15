@@ -3,7 +3,7 @@ import argparse,csv,hashlib,json,os,re,time
 from datetime import datetime,timezone,timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import urlsplit,urlunsplit
+from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode
 import feedparser,requests
 try:
     from .financial_normalization import normalize_company_facts
@@ -31,8 +31,26 @@ def write_csv(path,fields,rows):
     tmp.replace(path)
 def sid(*parts): return hashlib.sha256("|".join(str(x or "") for x in parts).encode()).hexdigest()[:20]
 def norm_url(url):
-    p=urlsplit((url or "").strip())
-    return urlunsplit((p.scheme.lower(),p.netloc.lower(),p.path.rstrip("/"),"","")) if p.scheme and p.netloc else ""
+    try:
+        p=urlsplit((url or "").strip())
+    except ValueError:
+        return ""
+    if not p.scheme or not p.netloc:
+        return ""
+    host=p.hostname.lower() if p.hostname else ""
+    if not host:
+        return ""
+    port=p.port
+    netloc=host
+    if port and not ((p.scheme.lower()=="http" and port==80) or (p.scheme.lower()=="https" and port==443)):
+        netloc=f"{host}:{port}"
+    tracking={"fbclid","gclid","dclid","mc_cid","mc_eid","ref","ref_src","source"}
+    query_pairs=[
+        (key,value) for key,value in parse_qsl(p.query,keep_blank_values=True)
+        if not key.casefold().startswith("utm_") and key.casefold() not in tracking
+    ]
+    query=urlencode(sorted(query_pairs))
+    return urlunsplit((p.scheme.lower(),netloc,p.path.rstrip("/"),query,""))
 def parse_date(value):
     if not value: return None
     value=str(value).strip()

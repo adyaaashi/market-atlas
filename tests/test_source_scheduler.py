@@ -29,5 +29,17 @@ class SourceSchedulerTests(unittest.TestCase):
             write_state(path, state)
             self.assertEqual(read_state(path)["A"]["last_error"], "429")
 
+
+    def test_legacy_source_state_is_migrated_and_refresh_interval_honored(self):
+        now=datetime(2026,12,15,tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"legacy.csv"
+            path.write_text("source_id,last_checked,status\\nS1,2026-12-14T00:00:00+00:00,Success\\n",encoding="utf-8")
+            state=read_state(path)
+            self.assertEqual(state["S1"]["last_success_at"],"2026-12-14T00:00:00+00:00")
+            source={"source_id":"S1","enabled":"true","refresh_minutes":"360"}
+            self.assertEqual(due_sources([source],state,now),[])
+            self.assertEqual(due_sources([source],state,now+timedelta(days=1)),[source])
+
 if __name__ == "__main__":
     unittest.main()

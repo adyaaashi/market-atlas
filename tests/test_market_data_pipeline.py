@@ -195,5 +195,14 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(new["data_quality_status"], "conflicting_reports_latest_selected")
 
 
+
+    def test_url_normalization_removes_tracking_but_preserves_content_query(self):
+        first=p.norm_url("https://example.com/story?id=1&utm_source=newsletter#top")
+        same=p.norm_url("https://example.com/story?utm_campaign=spring&id=1")
+        different=p.norm_url("https://example.com/story?id=2")
+        self.assertEqual(first,"https://example.com/story?id=1")
+        self.assertEqual(first,same)
+        self.assertNotEqual(first,different)
+
 if __name__ == "__main__":
     unittest.main()
