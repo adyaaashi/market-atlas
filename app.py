@@ -582,7 +582,7 @@ if page == "Market Map":
                         source_url = evidence.get("source_url", "")
                         if source_url.startswith(("https://", "http://")):
                             st.markdown(f"**Evidence:** [{source_title}]({source_url})")
-                        st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
+    
 
     if discovered_candidates:
         st.divider()

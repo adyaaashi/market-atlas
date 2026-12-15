@@ -85,26 +85,53 @@ def make_signal(doc):
     label="high-priority review" if score>=85 else "standard review" if score>=65 else "low-priority review"
     conclusion=f"The source reports a {kind.replace('_',' ')} development involving {names[0]}. This is an evidence-backed event signal, not an independently verified conclusion; review the source before treating it as a company fact."
     return {"signal_id":sid(doc.get("document_id"),kind),"entity_id":ids[0],"company":names[0],"signal_type":kind,"title":doc.get("title",""),"excerpt":(doc.get("summary") or doc.get("title") or "")[:700],"published":doc.get("published",""),"source_name":doc.get("source_name",""),"source_url":doc.get("url",""),"quality_score":quality,"confidence_score":score,"confidence_label":label,"conclusion":conclusion,"review_status":"Needs review"}
-def get_json(session,url,params=None,headers=None,timeout=35):
-    r=session.get(url,params=params,headers=headers,timeout=timeout); r.raise_for_status(); return r.json()
+def get_json(session,url,params=None,headers=None,timeout=35,retries=0,backoff=3):
+    """GET JSON with bounded retry for transient throttling and server errors."""
+    for attempt in range(retries+1):
+        try:
+            response=session.get(url,params=params,headers=headers,timeout=timeout)
+            if response.status_code in {429,500,502,503,504} and attempt<retries:
+                retry_after=response.headers.get("Retry-After","")
+                try: wait=max(float(retry_after),backoff*(2**attempt))
+                except (TypeError,ValueError): wait=backoff*(2**attempt)
+                time.sleep(min(wait,45))
+                continue
+            response.raise_for_status()
+            return response.json()
+        except requests.RequestException:
+            if attempt>=retries: raise
+            time.sleep(min(backoff*(2**attempt),45))
+    raise RuntimeError("JSON request exhausted retries")
 def collect_rss(source):
     feed=feedparser.parse(source["endpoint"],request_headers={"User-Agent":"MarketAtlas/0.1 (+https://github.com/adyaaashi/market-atlas)"})
     if getattr(feed,"bozo",False) and not feed.entries: raise RuntimeError("RSS feed could not be parsed")
     return [{"source_id":source["source_id"],"source_name":source["name"],"source_type":source["source_type"],"trust_tier":source["trust_tier"],"title":e.get("title",""),"url":e.get("link",""),"published":e.get("published",e.get("updated","")),"summary":e.get("summary",e.get("description","")),"language":"English","collection_method":"rss"} for e in feed.entries]
 def collect_gdelt(source,entities,session,max_articles,max_companies):
+    """Use small query batches and respect GDELT throttling with bounded backoff."""
     results=[]
-    for i in range(0,min(len(entities),max_companies),5):
-        batch=entities[i:i+5]; query=" OR ".join('"'+e["name"].replace('"',"")+'"' for e in batch)
-        payload=get_json(session,source["endpoint"],{"query":query,"mode":"ArtList","format":"json","maxrecords":min(250,max(25,max_articles)),"sort":"DateDesc","timespan":"7d"},timeout=45)
-        for a in payload.get("articles",[]):
-            d=parse_date(a.get("seendate",""))
-            results.append({"source_id":source["source_id"],"source_name":source["name"],"source_type":source["source_type"],"trust_tier":source["trust_tier"],"title":a.get("title",""),"url":a.get("url",""),"published":d.isoformat() if d else "","summary":a.get("excerpt",""),"language":a.get("language","English"),"collection_method":"gdelt"})
-        time.sleep(.25)
+    selected=entities[:max_companies]
+    for i in range(0,len(selected),5):
+        batch=selected[i:i+5]
+        query=" OR ".join('"'+e["name"].replace('"',"")+'"' for e in batch)
+        payload=get_json(
+            session,source["endpoint"],
+            {"query":query,"mode":"ArtList","format":"json",
+             "maxrecords":min(100,max(25,max_articles)),"sort":"DateDesc","timespan":"7d"},
+            timeout=45,retries=4,backoff=5,
+        )
+        for article in payload.get("articles",[]):
+            published=parse_date(article.get("seendate",""))
+            results.append({
+                "source_id":source["source_id"],"source_name":source["name"],
+                "source_type":source["source_type"],"trust_tier":source["trust_tier"],
+                "title":article.get("title",""),"url":article.get("url",""),
+                "published":published.isoformat() if published else "",
+                "summary":article.get("excerpt",""),"language":article.get("language","English"),
+                "collection_method":"gdelt",
+            })
+        # GDELT's public endpoint is aggressively rate-limited; pace requests.
+        if i+5<len(selected): time.sleep(3)
     return results
-def cik_lookup(session):
-    ua=os.getenv("SEC_USER_AGENT","MarketAtlas/0.1 (https://github.com/adyaaashi/market-atlas)")
-    payload=get_json(session,"https://www.sec.gov/files/company_tickers.json",headers={"User-Agent":ua,"Accept-Encoding":"gzip, deflate"})
-    return {str(r.get("ticker","")).upper():str(r.get("cik_str","")).zfill(10) for r in payload.values()}
 def extract_company_facts(payload,entity,ticker,collected_at):
     gaap=payload.get("facts",{}).get("us-gaap",{}); out=[]
     for metric,tags in METRICS.items():
@@ -125,19 +152,27 @@ def extract_company_facts(payload,entity,ticker,collected_at):
             if count>=8: break
     return out
 def collect_sec(source,entities,session):
-    ua=os.getenv("SEC_USER_AGENT","MarketAtlas/0.1 (https://github.com/adyaaashi/market-atlas)"); headers={"User-Agent":ua,"Accept-Encoding":"gzip, deflate"}
-    tickers={r["entity_id"]:r["ticker"].strip().upper() for r in read_csv(TICKERS) if r.get("enabled","").lower()=="true"}
-    ciks=cik_lookup(session); by_id={e["entity_id"]:e for e in entities}; docs=[]; facts=[]
-    for entity_id,ticker in tickers.items():
-        entity=by_id.get(entity_id); cik=ciks.get(ticker)
-        if not entity or not cik: continue
-        sub=get_json(session,f"https://data.sec.gov/submissions/CIK{cik}.json",headers=headers); recent=sub.get("filings",{}).get("recent",{})
+    ua=os.getenv("SEC_USER_AGENT","MarketAtlas/0.2 (https://github.com/adyaaashi/market-atlas)")
+    headers={"User-Agent":ua,"Accept-Encoding":"gzip, deflate"}
+    # Use the reviewed local CIK crosswalk instead of SEC's www.sec.gov ticker
+    # directory, which is frequently blocked for cloud-hosted IP addresses.
+    tickers={
+        row["entity_id"]:(row.get("ticker","").strip().upper(),row.get("cik","").strip().zfill(10))
+        for row in read_csv(TICKERS)
+        if row.get("enabled","").lower()=="true" and row.get("cik","").strip()
+    }
+    by_id={entity["entity_id"]:entity for entity in entities}; docs=[]; facts=[]
+    for entity_id,(ticker,cik) in tickers.items():
+        entity=by_id.get(entity_id)
+        if not entity: continue
+        sub=get_json(session,f"https://data.sec.gov/submissions/CIK{cik}.json",headers=headers,retries=2,backoff=2)
+        recent=sub.get("filings",{}).get("recent",{})
         for i,form in enumerate(recent.get("form",[])):
             if form not in FORMS: continue
             accession=recent["accessionNumber"][i]; filing=recent["filingDate"][i]; primary=recent["primaryDocument"][i]
             url=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/{primary}"
             docs.append({"source_id":source["source_id"],"source_name":"SEC EDGAR","source_type":"regulatory","trust_tier":"high","entity_id":entity_id,"title":f"{entity['name']} {form} filing ({filing})","url":url,"published":filing,"summary":f"SEC filing type {form}; accession {accession}.","language":"English","collection_method":"sec_submissions"})
-        payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers)
+        payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         facts.extend(extract_company_facts(payload,entity,ticker,now())); time.sleep(.15)
     return docs,facts
 def run_pipeline(max_articles=100,max_companies=30,include_sec=True):

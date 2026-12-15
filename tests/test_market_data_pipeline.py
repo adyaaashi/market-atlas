@@ -21,5 +21,31 @@ class PipelineTests(unittest.TestCase):
   rows=p.extract_company_facts(payload,{"entity_id":"C001","name":"NVIDIA"},"NVDA","now")
   self.assertEqual(rows[0]["metric"],"revenue"); self.assertEqual(rows[0]["value"],1000); self.assertIn("/Archives/edgar/data/123/",rows[0]["source_url"])
  def test_rfc822_date(self): self.assertIsNotNone(p.parse_date("Fri, 11 Dec 2026 19:00:00 GMT"))
+ def test_sec_uses_local_cik_crosswalk_without_ticker_directory(self):
+  import tempfile,csv
+  from unittest.mock import patch,Mock
+  with tempfile.TemporaryDirectory() as tmp:
+   path=Path(tmp)/"tickers.csv"
+   path.write_text("entity_id,ticker,cik,enabled\\nC001,NVDA,0001045810,true\\n",encoding="utf-8")
+   responses=[
+    {"filings":{"recent":{"form":[],"accessionNumber":[],"filingDate":[],"primaryDocument":[]}}},
+    {"cik":"1045810","facts":{"us-gaap":{}}},
+   ]
+   def fake_get_json(session,url,**kwargs):
+    self.assertIn("CIK0001045810",url)
+    return responses.pop(0)
+   with patch.object(p,"TICKERS",path),patch.object(p,"get_json",side_effect=fake_get_json):
+    docs,facts=p.collect_sec({"source_id":"SEC","name":"SEC"},self.entities,Mock())
+   self.assertEqual(docs,[]); self.assertEqual(facts,[])
+ def test_retry_after_rate_limit(self):
+  from unittest.mock import patch,Mock
+  session=Mock()
+  first=Mock(status_code=429,headers={"Retry-After":"0"})
+  second=Mock(status_code=200)
+  second.json.return_value={"articles":[]}
+  session.get.side_effect=[first,second]
+  with patch.object(p.time,"sleep"):
+   result=p.get_json(session,"https://example.com",retries=1)
+  self.assertEqual(result,{"articles":[]}); self.assertEqual(session.get.call_count,2)
  def test_generic_mention_is_not_event(self): self.assertEqual(p.event_type("NVIDIA discussed its products."),"company_or_industry_development")
 if __name__=="__main__": unittest.main()
