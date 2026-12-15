@@ -224,11 +224,11 @@ def recency_score(published):
     return max(0.2, 1.0 - min(age_days, 1460) / 1825)
 
 
-def score_candidate(language_strength, role_clarity, context_quality, source_score, corroboration, recency, relationship_type="strategic_partnership"):
+def score_candidate(language_strength, role_clarity, context_quality, source_score, corroboration, recency, relationship_type="strategic_partnership", evidence_text=""):
     """Relationship-specific review-priority score, not a probability."""
     return score_relationship(
         relationship_type, language_strength, role_clarity, context_quality,
-        source_score, corroboration, recency,
+        source_score, corroboration, recency, evidence_text,
     )
 
 
@@ -291,7 +291,7 @@ def discover_from_records(entities, articles):
                     score_inputs["language"], score_inputs["role_clarity"],
                     score_inputs["context_quality"], score_inputs["source_score"],
                     score_inputs["corroboration"], score_inputs["recency"],
-                    claim["type"],
+                    claim["type"], sentence,
                 )
                 raw.append({
                     "source_id": source_id, "target_id": target_id,
@@ -335,7 +335,7 @@ def discover_from_records(entities, articles):
             score_inputs["language"], score_inputs["role_clarity"],
             score_inputs["context_quality"], score_inputs["source_score"],
             corroboration, score_inputs["recency"],
-            primary["relationship_type"],
+            primary["relationship_type"], primary["excerpt"],
         )
         if primary["claim_status"] == "uncertain":
             score = round(score * 0.72, 1)

@@ -71,10 +71,70 @@ def extract_relationship(sentence, mentions):
             return {"type":kind,"trigger":trigger,"source":source,"target":target,"direction":direction,"role_clarity":clarity,"direction_type":direction_type}
     return None
 
-def score_relationship(kind, language, role, context, source, corroboration, recency):
+def _acquisition_score(text):
+    t=text.casefold()
+    if re.search(r"\b(completed|closed|consummated)\b.{0,45}\b(acquisition|takeover|deal)\b",t): return 8
+    if re.search(r"\b(agreement to acquire|plans? to acquire|proposed acquisition)\b",t): return -8
+    return 0
+
+def _partnership_score(text):
+    t=text.casefold()
+    if "joint venture" in t or "multi-year partnership" in t: return 6
+    if "memorandum of understanding" in t or re.search(r"\b(mou|exploring|explore)\b",t): return -7
+    return 0
+
+def _investment_score(text):
+    t=text.casefold()
+    return (5 if "lead investor" in t else 0)+(4 if "equity stake" in t else 0)-(8 if "considering an investment" in t else 0)
+
+def _supply_score(text):
+    t=text.casefold()
+    return (6 if "sole supplier" in t else 0)+(4 if "long-term supply" in t else 0)-(6 if "trial production" in t else 0)
+
+def _compute_score(text):
+    t=text.casefold()
+    return (5 if "compute capacity" in t else 0)+(4 if "multi-year" in t else 0)-(6 if "pilot" in t else 0)
+
+def _customer_score(text):
+    t=text.casefold()
+    return (6 if "production deployment" in t else 0)+(3 if "production use" in t else 0)-(6 if "pilot" in t or "evaluation" in t else 0)
+
+def _technology_score(text):
+    t=text.casefold()
+    return (6 if "integrated into production" in t else 0)+(4 if "certified" in t else 0)
+
+def _research_score(text):
+    t=text.casefold()
+    return (5 if "joint research lab" in t else 0)+(5 if "co-authored" in t else 0)+(2 if "research project" in t else 0)
+
+def _licensing_score(text):
+    t=text.casefold()
+    return (6 if "exclusive license" in t else 0)+(4 if "license agreement" in t else 0)+(3 if "royalty" in t else 0)-(6 if "non-binding" in t else 0)
+
+def _competition_score(text):
+    t=text.casefold()
+    return (6 if "direct competitor" in t else 0)+(4 if "head-to-head" in t else 0)+(3 if "market overlap" in t else 0)
+
+RELATIONSHIP_SCORERS = {
+    "acquisition": _acquisition_score,
+    "strategic_partnership": _partnership_score,
+    "investment": _investment_score,
+    "manufacturing_or_supply": _supply_score,
+    "compute_or_cloud": _compute_score,
+    "customer_or_deployment": _customer_score,
+    "technology_integration": _technology_score,
+    "research_collaboration": _research_score,
+    "licensing": _licensing_score,
+    "competition": _competition_score,
+}
+
+def score_relationship(kind, language, role, context, source, corroboration, recency, evidence_text=""):
     rule = next((r for r in RULES if r[0] == kind), None)
     weights = rule[3] if rule else (0.20,0.15,0.20,0.20,0.15,0.10)
     names = ("language","role_clarity","context","source","corroboration","recency")
     values = (language,role,context,source,corroboration,recency)
     parts = {n:round(max(0,min(1,v))*w*100,1) for n,v,w in zip(names,values,weights)}
-    return round(sum(parts.values()),1), parts
+    adjustment = RELATIONSHIP_SCORERS.get(kind, lambda _: 0)(evidence_text or "")
+    parts["relationship_specific_adjustment"] = adjustment
+    score = max(0,min(100,sum(v for k,v in parts.items() if k != "relationship_specific_adjustment")+adjustment))
+    return round(score,1), parts

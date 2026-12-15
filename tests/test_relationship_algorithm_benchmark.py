@@ -1,6 +1,6 @@
 import unittest
 from data.discover_relationships import discover_from_records
-from data.relationship_algorithms import RULES
+from data.relationship_algorithms import RULES, RELATIONSHIP_SCORERS, score_relationship
 
 ENTITIES=[
     {"entity_id":"C001","name":"NVIDIA","entity_type":"Company"},
@@ -61,5 +61,40 @@ class RelationshipAlgorithmBenchmark(unittest.TestCase):
 
     def test_unrelated_company_pair_is_not_connected_by_co_mention(self):
         self.assertEqual(discover("NVIDIA and Microsoft both reported quarterly results."),[])
+
+
+    def test_each_relationship_has_a_distinct_evidence_specific_scoring_algorithm(self):
+        examples={
+            "acquisition":"Completed acquisition deal.",
+            "strategic_partnership":"A multi-year partnership.",
+            "investment":"Lead investor with an equity stake.",
+            "manufacturing_or_supply":"Sole supplier under a long-term supply agreement.",
+            "compute_or_cloud":"Multi-year compute capacity agreement.",
+            "customer_or_deployment":"Production deployment by the customer.",
+            "technology_integration":"Integrated into production systems and certified.",
+            "research_collaboration":"Joint research lab and co-authored work.",
+            "licensing":"Exclusive license agreement with royalties.",
+            "competition":"Direct competitor in a head-to-head market overlap.",
+        }
+        self.assertEqual(set(examples),set(RELATIONSHIP_SCORERS))
+        for kind,text in examples.items():
+            with self.subTest(kind=kind):
+                _,components=score_relationship(kind,0,0,0,0,0,0,text)
+                self.assertGreater(components["relationship_specific_adjustment"],0)
+
+    def test_relationship_specific_algorithms_reduce_weak_or_proposed_claims(self):
+        examples={
+            "acquisition":"Plans to acquire the company.",
+            "strategic_partnership":"The parties are exploring an MOU.",
+            "investment":"The company is considering an investment.",
+            "manufacturing_or_supply":"Trial production is underway.",
+            "compute_or_cloud":"A pilot compute deployment.",
+            "customer_or_deployment":"A customer evaluation pilot.",
+            "licensing":"A non-binding licensing discussion.",
+        }
+        for kind,text in examples.items():
+            with self.subTest(kind=kind):
+                _,components=score_relationship(kind,0,0,0,0,0,0,text)
+                self.assertLess(components["relationship_specific_adjustment"],0)
 
 if __name__=="__main__": unittest.main()
