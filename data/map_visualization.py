@@ -65,16 +65,19 @@ def company_positions(focal_id, nodes, relationships, candidates=()):
 
 def relationship_color(relationship_type, evidence_status):
     """Consistent visual encoding: relationship category sets hue; evidence status sets opacity/neutrality."""
-    kind = (relationship_type or "").casefold()
+    kind = (relationship_type or "").casefold().replace("_", " ")
     palette = {
         "acquisition": "#D6A85F",
         "strategic partnership": "#83CFC1",
         "investment": "#B69BE5",
         "manufacturing and supply": "#72B7D2",
+        "manufacturing supply": "#72B7D2",
         "manufacturing or supply": "#72B7D2",
         "compute and cloud": "#6F9FE0",
+        "compute cloud": "#6F9FE0",
         "compute or cloud": "#6F9FE0",
         "customer and deployment": "#9CCB83",
+        "customer deployment": "#9CCB83",
         "customer or deployment": "#9CCB83",
         "technology integration": "#C1A2D4",
         "research collaboration": "#B5C6D8",
