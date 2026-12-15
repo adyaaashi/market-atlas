@@ -19,6 +19,11 @@ try:
     from .relationship_inference import discover_market_overlap_candidates
 except ImportError:  # Support direct execution as a script.
     from relationship_inference import discover_market_overlap_candidates
+
+try:
+    from .sec_competitor_discovery import discover_from_sec_filings
+except ImportError:  # Support direct execution as a script.
+    from sec_competitor_discovery import discover_from_sec_filings
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -31,6 +36,7 @@ COLLECTED_DOCUMENTS_FILE = DATA_DIR / "collected_documents.csv"
 CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
 SUBSECTORS_FILE = DATA_DIR / "subsectors.csv"
 RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
+SEC_FILINGS_FILE = DATA_DIR / "sec_filings.csv"
 
 FIELDS = [
     "candidate_id", "source_id", "target_id", "source_name", "target_name",
@@ -415,14 +421,17 @@ def discover_relationships():
         articles = read_csv(NEWS_FILE)
     entities = read_csv(ENTITIES_FILE)
     article_candidates = discover_from_records(entities, articles)
+    sec_candidates = discover_from_sec_filings(
+        entities, read_csv(SEC_FILINGS_FILE), detect_mentions,
+    )
     taxonomy_candidates = discover_market_overlap_candidates(
         entities,
         read_csv(SUBSECTORS_FILE),
         recorded_relationships=read_csv(RELATIONSHIPS_FILE),
-        evidence_candidates=article_candidates,
+        evidence_candidates=article_candidates + sec_candidates,
     )
     result = sorted(
-        article_candidates + taxonomy_candidates,
+        article_candidates + sec_candidates + taxonomy_candidates,
         key=lambda item: (float(item.get("confidence") or 0), item.get("published", "")),
         reverse=True,
     )
