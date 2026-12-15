@@ -484,7 +484,7 @@ if page == "Market Map":
         else:
             # The full ecosystem is the default map: every mapped company is shown,
             # regardless of whether it currently has a recorded relationship.
-            visible_positions = force_layout(company_nodes, company_relationships)
+            visible_positions = force_layout(company_nodes, company_relationships + graph_candidates)
             hop_distance = {}
             st.caption(
                 "Every mapped company is shown, including companies without recorded "
@@ -578,7 +578,7 @@ if page == "Market Map":
             marker={"size":sizes,"color":colors,"opacity":.95,"line":{"width":1.5,"color":"#D8E7DF"}},
             hovertemplate=company_hover,showlegend=False))
         if scope == "Entire ecosystem":
-            st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are inferred leads.")
+            st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are review leads from article evidence or shared market-segment inference.")
     else:
         st.caption("Sector map contains sector nodes only. Each line summarizes recorded company relationships crossing sector boundaries.")
         visible_sector_nodes=[s for s in sector_nodes if not search or search.casefold() in s["name"].casefold()]
@@ -692,7 +692,7 @@ if page == "Market Map":
 
     with st.expander("Map legend and interpretation"):
         if mode=="Company ecosystem":
-            st.markdown("- **Nodes:** companies only. Node color indicates sector membership.\n- **Solid lines:** recorded company-to-company relationships.\n- **Dashed gold lines:** extracted relationship leads requiring validation.\n- **Entire ecosystem:** every mapped company is shown, including isolated companies.\n- **View by company:** shows the selected company and its first- and second-degree ecosystem. A two-hop path is not a direct relationship.")
+            st.markdown("- **Nodes:** companies only. Node color indicates sector membership.\n- **Solid lines:** recorded company-to-company relationships.\n- **Dashed gold lines:** inferred leads requiring validation, from article evidence or shared market-segment overlap.\n- **Entire ecosystem:** every mapped company is shown, including isolated companies.\n- **View by company:** shows the selected company and its first- and second-degree ecosystem. A two-hop path is not a direct relationship.")
         else:
             st.markdown("- **Nodes:** sectors only; companies and subsectors are not drawn.\n- **Lines:** aggregates of recorded company-to-company links crossing sector boundaries.\n- A sector-level line does not imply every company in either sector is connected.")
     
