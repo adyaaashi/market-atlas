@@ -39,6 +39,34 @@ Observations are grouped by company, metric, unit, and exact reporting period (o
 
 Event signals are research leads, not independently verified facts or direct company relationships. No direct relationship is inferred merely because two companies occur in one article.
 
+
+## Relationship discovery
+
+`data/discover_relationships.py` consumes collected article headlines and summaries. It does not infer a direct relationship from co-mentions. Each candidate must have two tracked company mentions and a relationship-specific trigger in the same sentence and evidence region.
+
+The rule engine is in `data/relationship_algorithms.py` and uses separate extraction, direction, and review-score rules for:
+- acquisition
+- strategic partnership
+- investment
+- manufacturing or supply
+- compute or cloud hosting
+- customer or deployment
+- technology integration
+- research collaboration
+- licensing
+- competition
+
+Directed types preserve actor/recipient roles where the sentence structure supports them. Collaboration, integration, and competition are represented as undirected/undetermined pairs. Ambiguous roles remain explicitly undetermined rather than being guessed. Negated claims are excluded; uncertain and planned claims remain review candidates with lower review priority. Evidence excerpts, source URLs, dates, publisher domains, and corroborating articles remain attached to each candidate.
+
+The 0-100 score is a type-specific review-priority score, not a probability or verification rating. Publisher quality, recency, language strength, context, role clarity, and independent corroboration are separate score components. Company-owned announcements are primary sources, not independent corroboration. All candidates remain marked Needs review.
+
+### Data collection coverage and limits
+- RSS ingestion is capped per feed per run and sorts newest entries first.
+- GDELT requests use smaller company batches and longer pacing to reduce rate-limit pressure; GDELT remains a discovery source, not a complete news archive.
+- SEC XBRL observations from distinct filings are retained separately so amended or comparative filings can be compared by the normalization layer.
+- Selected XBRL metric coverage is currently limited to revenue, net income, total assets, cash, operating income, and R&D. It does not represent a complete set of company financial statements.
+- Independent technology publishers supplement official company feeds. Their RSS availability and publisher coverage can change.
+
 ## Run
 ```bash
 python data/market_data_pipeline.py --max-companies 30 --max-articles 100
