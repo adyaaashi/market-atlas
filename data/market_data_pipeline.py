@@ -1,5 +1,6 @@
 """Multi-source Market Atlas acquisition, filtering, and evidence-backed event signals."""
-import argparse,csv,hashlib,json,os,re,time
+import argparse,csv,hashlib,json,os,re,time,html
+from html.parser import HTMLParser
 from datetime import datetime,timezone,timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -11,11 +12,12 @@ except ImportError:
     from financial_normalization import normalize_company_facts
 ROOT=Path(__file__).resolve().parent.parent; DATA=ROOT/"data"
 REGISTRY=DATA/"source_registry.csv"; ENTITIES=DATA/"entities.csv"; TICKERS=DATA/"company_tickers.csv"
-DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"; NORMALIZED_FACTS=DATA/"financial_facts_normalized.csv"; SOURCE_STATE=DATA/"source_state.csv"
+DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"; NORMALIZED_FACTS=DATA/"financial_facts_normalized.csv"; SOURCE_STATE=DATA/"source_state.csv"; SEC_FILINGS=DATA/"sec_filings.csv"
 DOC_FIELDS=["document_id","source_id","source_name","source_type","trust_tier","entity_ids","entity_names","title","published","url","domain","language","summary","collected_at","last_seen_at","refresh_count","source_observations","filter_status","filter_reasons","quality_score","relevance_score","collection_method"]
 FACT_FIELDS=["fact_id","entity_id","company","ticker","metric","value","unit","period_start","period_end","filed","form","accession","source_url","collected_at"]
 SIGNAL_FIELDS=["signal_id","entity_id","company","signal_type","title","excerpt","published","source_name","source_url","quality_score","confidence_score","confidence_label","conclusion","review_status"]
 RUN_FIELDS=["run_id","source_id","source_name","started_at","finished_at","status","records_found","records_accepted","records_needs_review","records_refreshed","records_rejected","error"]
+SEC_FILING_FIELDS=["entity_id","company_name","form","filing_date","accession","filing_url","text","collected_at"]
 ALIASES={"C001":["Nvidia","NVIDIA Corporation"],"C002":["Microsoft Corporation"],"C003":["Google","Google LLC","Alphabet Inc."],"C004":["Amazon.com","Amazon Web Services","AWS"],"C005":["Advanced Micro Devices"],"C006":["Taiwan Semiconductor Manufacturing Company","Taiwan Semiconductor"],"C007":["Broadcom Inc."],"C008":["ASML Holding"],"C009":["Intel Corporation"],"C010":["OpenAI, Inc."],"C011":["Anthropic PBC"],"C012":["Qualcomm Incorporated"],"C013":["Samsung","Samsung Electronics Co."],"C014":["SK Hynix","SK hynix Inc."],"C015":["Micron"],"C016":["Applied Materials, Inc."],"C017":["Lam Research Corporation"],"C018":["Tokyo Electron Limited"],"C019":["Oracle Corporation"],"C020":["Alibaba"],"C021":["Tencent Holdings"],"C022":["Huawei Technologies"],"C023":["International Business Machines"],"C024":["Cisco Systems"],"C027":["Salesforce.com"],"C034":["Apple Inc."],"C035":["Sony"]}
 EVENTS=[("acquisition_or_merger",r"\b(acquir(?:e|es|ed|ing)|acquisition|merger|merges with|buyout)\b"),("partnership_or_collaboration",r"\b(partner(?:ship|s|ed)?|collaborat(?:e|es|ed|ion)|joint venture|alliance)\b"),("investment_or_funding",r"\b(invest(?:s|ed|ment|ing)|fund(?:s|ed|ing)|financing|capital expenditure)\b"),("product_or_technology_launch",r"\b(launch(?:es|ed)?|unveil(?:s|ed)?|introduc(?:es|ed)|releases?|debut(?:s|ed)?)\b"),("capacity_or_expansion",r"\b(expan(?:d|ds|ded|sion)|build(?:s|ing)?|production capacity|data cent(?:er|re))\b"),("earnings_or_financial_update",r"\b(quarterly results|earnings|revenue|net income|guidance|fiscal year)\b"),("regulation_or_legal",r"\b(regulat(?:ion|ory)|antitrust|export control|sanction|lawsuit|investigation|fine|settlement)\b"),("supply_chain_or_customer",r"\b(supplier|supply chain|customer|orders?|contract|selected as|deployment)\b"),("risk_or_disruption",r"\b(shortage|disruption|recall|delay|shutdown|cyberattack|breach|warning)\b")]
 METRICS={"revenue":["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"],"net_income":["NetIncomeLoss"],"total_assets":["Assets"],"cash_and_equivalents":["CashAndCashEquivalentsAtCarryingValue","CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],"operating_income":["OperatingIncomeLoss"],"research_and_development":["ResearchAndDevelopmentExpense"]}
@@ -181,6 +183,32 @@ def extract_company_facts(payload,entity,ticker,collected_at):
             count+=1
             if count>=24: break
     return out
+
+
+class FilingTextExtractor(HTMLParser):
+    """Convert SEC filing HTML into readable text while dropping scripts/styles."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts=[]
+        self.skip_depth=0
+    def handle_starttag(self,tag,attrs):
+        if tag.lower() in {"script","style"}: self.skip_depth+=1
+        elif tag.lower() in {"p","div","br","tr","td","th","li","h1","h2","h3"} and not self.skip_depth: self.parts.append("\n")
+    def handle_endtag(self,tag):
+        if tag.lower() in {"script","style"} and self.skip_depth: self.skip_depth-=1
+        elif tag.lower() in {"p","div","tr","li","h1","h2","h3"} and not self.skip_depth: self.parts.append("\n")
+    def handle_data(self,data):
+        if not self.skip_depth and data.strip(): self.parts.append(data.strip())
+    def text(self):
+        return re.sub(r"\n{3,}","\n\n",re.sub(r"[ \t]+"," "," ".join(self.parts))).strip()
+
+def fetch_sec_filing_text(session,url,headers):
+    response=session.get(url,headers=headers,timeout=60)
+    response.raise_for_status()
+    parser=FilingTextExtractor()
+    parser.feed(response.text)
+    return parser.text()
+
 def collect_sec(source,entities,session):
     ua=os.getenv("SEC_USER_AGENT","MarketAtlas/0.2 (https://github.com/adyaaashi/market-atlas)")
     headers={"User-Agent":ua,"Accept-Encoding":"gzip, deflate"}
@@ -191,7 +219,7 @@ def collect_sec(source,entities,session):
         for row in read_csv(TICKERS)
         if row.get("enabled","").lower()=="true" and row.get("cik","").strip()
     }
-    by_id={entity["entity_id"]:entity for entity in entities}; docs=[]; facts=[]
+    by_id={entity["entity_id"]:entity for entity in entities}; docs=[]; facts=[]; sec_filings={row.get("accession"):row for row in read_csv(SEC_FILINGS) if row.get("accession")}
     for entity_id,(ticker,cik) in tickers.items():
         entity=by_id.get(entity_id)
         if not entity: continue
@@ -202,9 +230,16 @@ def collect_sec(source,entities,session):
             accession=recent["accessionNumber"][i]; filing=recent["filingDate"][i]; primary=recent["primaryDocument"][i]
             url=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/{primary}"
             docs.append({"source_id":source["source_id"],"source_name":"SEC EDGAR","source_type":"regulatory","trust_tier":"high","entity_id":entity_id,"title":f"{entity['name']} {form} filing ({filing})","url":url,"published":filing,"summary":f"SEC filing type {form}; accession {accession}.","language":"English","collection_method":"sec_submissions"})
+            if form in {"10-K","20-F"} and accession not in sec_filings:
+                filing_text=fetch_sec_filing_text(session,url,headers)
+                sec_filings[accession]={
+                    "entity_id":entity_id,"company_name":entity["name"],"form":form,
+                    "filing_date":filing,"accession":accession,"filing_url":url,
+                    "text":filing_text,"collected_at":now(),
+                }
         payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         facts.extend(extract_company_facts(payload,entity,ticker,now())); time.sleep(.15)
-    return docs,facts
+    return docs,facts,list(sec_filings.values())
 def run_pipeline(max_articles=100,max_companies=30,include_sec=True,due_only=False):
     try:
         from .source_scheduler import available_sources, due_sources, read_state, update_source_state, write_state
@@ -225,8 +260,9 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True,due_only=Fal
             if source["collector"]=="rss": raw=collect_rss(source,max_articles)
             elif source["collector"]=="gdelt": raw=collect_gdelt(source,entities,session,max_articles,max_companies)
             elif source["collector"]=="sec":
-                raw,facts=collect_sec(source,entities,session)
+                raw,facts,sec_filing_rows=collect_sec(source,entities,session)
                 for f in facts: facts_by_id[f["fact_id"]]=f
+                write_csv(SEC_FILINGS,SEC_FILING_FIELDS,sec_filing_rows)
             else: continue
             found=len(raw)
             for item in raw:
