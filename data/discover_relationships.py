@@ -10,7 +10,10 @@ import hashlib
 import json
 import re
 from collections import defaultdict
-from relationship_algorithms import extract_relationship, score_relationship
+try:
+    from .relationship_algorithms import extract_relationship, score_relationship
+except ImportError:  # Support direct execution as a script.
+    from relationship_algorithms import extract_relationship, score_relationship
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
