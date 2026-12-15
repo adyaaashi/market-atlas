@@ -33,14 +33,23 @@ def _pair(mentions, trigger):
             best = (key, first, second)
     return (best[1], best[2]) if best else (None, None)
 
-def _roles(kind, trigger, left, right):
+def _roles(kind, trigger, left, right, sentence):
     phrase = trigger["text"].lower()
+    suffix = (sentence[trigger["end"]:trigger["end"] + 24] or "").lower()
     if kind in {"strategic_partnership","technology_integration","research_collaboration","competition"}:
         return left, right, "undetermined", 0.78
+    if kind == "acquisition" and re.match(r"\s+by\b", suffix):
+        return right, left, "directed", 0.92
+    if kind == "manufacturing_or_supply" and (
+        re.match(r"\s+by\b", suffix) or " by" in phrase or "from" in phrase
+    ):
+        return right, left, "directed", 0.90
     if kind == "compute_or_cloud" and any(x in phrase for x in ("runs on","hosted on","powered by")):
         return right, left, "directed", 0.88
-    if kind == "customer_or_deployment" and any(x in phrase for x in ("deploy","adopt")):
-        return right, left, "directed", 0.82
+    if kind == "customer_or_deployment" and (
+        any(x in phrase for x in ("deploy","adopt")) or "customer of" in phrase
+    ):
+        return right, left, "directed", 0.84
     if kind == "licensing" and "from" in phrase:
         return right, left, "directed", 0.90
     if kind in {"acquisition","investment","manufacturing_or_supply","compute_or_cloud","customer_or_deployment","licensing"}:
@@ -58,7 +67,7 @@ def extract_relationship(sentence, mentions):
         trigger = {"start":match.start(),"end":match.end(),"text":match.group(0)}
         left, right = _pair(mentions, trigger)
         if left and right:
-            source, target, direction, clarity = _roles(kind, trigger, left, right)
+            source, target, direction, clarity = _roles(kind, trigger, left, right, sentence)
             return {"type":kind,"trigger":trigger,"source":source,"target":target,"direction":direction,"role_clarity":clarity,"direction_type":direction_type}
     return None
 

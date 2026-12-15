@@ -7,6 +7,7 @@ ENTITIES=[
     {"entity_id":"C002","name":"Microsoft","entity_type":"Company"},
     {"entity_id":"C003","name":"OpenAI","entity_type":"Company"},
     {"entity_id":"C004","name":"AMD","entity_type":"Company"},
+    {"entity_id":"C006","name":"TSMC","entity_type":"Company"},
 ]
 
 def discover(text):

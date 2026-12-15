@@ -730,7 +730,7 @@ elif page == "News Monitor":
         "independently verified, or an endorsement of its claims."
     )
     if not articles:
-        st.info("No articles have been collected yet. Run data/collect_news.py to populate this page.")
+        st.info("No source documents have been collected yet. Use the refresh action in Source Intelligence when a source is due.")
     else:
         source_names = ["All sources"] + sorted({
             article.get("source_name", "Unknown source") for article in articles
@@ -786,7 +786,7 @@ elif page == "News Monitor":
 elif page == "Source Intelligence":
     st.markdown('<div class="atlas-kicker">What the sources are telling us</div>', unsafe_allow_html=True)
     st.title("Source Intelligence")
-    st.caption("Company-organized findings extracted from collected article titles and RSS summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
+    st.caption("Company-organized findings extracted from collected source titles and summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
 
     company_nodes = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
