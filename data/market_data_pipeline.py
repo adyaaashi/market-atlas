@@ -103,10 +103,17 @@ def get_json(session,url,params=None,headers=None,timeout=35,retries=0,backoff=3
             if attempt>=retries: raise
             time.sleep(min(backoff*(2**attempt),45))
     raise RuntimeError("JSON request exhausted retries")
-def collect_rss(source):
+def collect_rss(source,max_articles=100):
     feed=feedparser.parse(source["endpoint"],request_headers={"User-Agent":"MarketAtlas/0.1 (+https://github.com/adyaaashi/market-atlas)"})
     if getattr(feed,"bozo",False) and not feed.entries: raise RuntimeError("RSS feed could not be parsed")
-    return [{"source_id":source["source_id"],"source_name":source["name"],"source_type":source["source_type"],"trust_tier":source["trust_tier"],"title":e.get("title",""),"url":e.get("link",""),"published":e.get("published",e.get("updated","")),"summary":e.get("summary",e.get("description","")),"language":"English","collection_method":"rss"} for e in feed.entries]
+    # Feeds vary in ordering and size. Bound work per source and keep the newest
+    # entries so a large feed cannot dominate a collection run.
+    entries=sorted(
+        feed.entries,
+        key=lambda e: parse_date(e.get("published",e.get("updated",""))) or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )[:max(1,int(max_articles))]
+    return [{"source_id":source["source_id"],"source_name":source["name"],"source_type":source["source_type"],"trust_tier":source["trust_tier"],"title":e.get("title",""),"url":e.get("link",""),"published":e.get("published",e.get("updated","")),"summary":e.get("summary",e.get("description","")),"language":"English","collection_method":"rss"} for e in entries]
 def collect_gdelt(source,entities,session,max_articles,max_companies):
     """Use small query batches and respect GDELT throttling with bounded backoff."""
     results=[]
@@ -185,7 +192,7 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True):
         if source["collector"]=="sec" and not include_sec: continue
         started=now(); found=accepted=rejected=0
         try:
-            if source["collector"]=="rss": raw=collect_rss(source)
+            if source["collector"]=="rss": raw=collect_rss(source,max_articles)
             elif source["collector"]=="gdelt": raw=collect_gdelt(source,entities,session,max_articles,max_companies)
             elif source["collector"]=="sec":
                 raw,facts=collect_sec(source,entities,session)

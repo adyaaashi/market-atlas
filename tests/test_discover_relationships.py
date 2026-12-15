@@ -58,6 +58,22 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["relationship_type"], "competition")
 
+    def test_relationship_score_uses_its_own_weight_profile_after_aggregation(self):
+        rows = discover_from_records(self.entities, [{
+            "article_id": "A7",
+            "title": "NVIDIA supplies GPUs to Microsoft",
+            "summary": "",
+            "source_name": "Example News",
+            "published": "2026-12-14",
+            "url": "https://example.com/supply-profile",
+        }])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["relationship_type"], "manufacturing_or_supply")
+        import json
+        components = json.loads(rows[0]["score_components"])
+        # Manufacturing/supply assigns 25% to role clarity; partnership uses 10%.
+        self.assertEqual(components["role_clarity"], 22.5)
+
     def test_candidate_has_article_provenance(self):
         articles = [{
             "article_id": "A3",

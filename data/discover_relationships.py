@@ -270,9 +270,19 @@ def discover_from_records(entities, articles):
                 domain = source_domain(article.get("url", ""))
                 source_score, source_kind = source_quality(domain)
                 context_quality = 1.0 if region_name == "headline" else 0.82
+                recency = recency_score(article.get("published", ""))
+                score_inputs = {
+                    "language": 1.0,
+                    "role_clarity": claim["role_clarity"],
+                    "context_quality": context_quality,
+                    "source_score": source_score,
+                    "corroboration": 0.0,
+                    "recency": recency,
+                }
                 score, components = score_candidate(
-                    1.0, claim["role_clarity"], context_quality,
-                    source_score, 0.0, recency_score(article.get("published", "")),
+                    score_inputs["language"], score_inputs["role_clarity"],
+                    score_inputs["context_quality"], score_inputs["source_score"],
+                    score_inputs["corroboration"], score_inputs["recency"],
                     claim["type"],
                 )
                 raw.append({
@@ -280,7 +290,7 @@ def discover_from_records(entities, articles):
                     "source_name": source_node.get("name", ""),
                     "target_name": target_node.get("name", ""),
                     "relationship_type": claim["type"], "score": score,
-                    "components": components, "claim_status": claim_status,
+                    "components": components, "score_inputs": score_inputs, "claim_status": claim_status,
                     "direction": claim["direction"], "domain": domain,
                     "source_kind": source_kind, "article": article,
                     "excerpt": sentence[:900], "trigger": claim["trigger"]["text"],
@@ -309,13 +319,12 @@ def discover_from_records(entities, articles):
         }
         primary = items[0]
         corroboration = min(1.0, max(0, len(independent_domains) - 1) / 2)
+        score_inputs = primary["score_inputs"]
         score, components = score_candidate(
-            primary["components"]["language"] / 30,
-            primary["components"]["role_clarity"] / 20,
-            primary["components"]["context"] / 20,
-            primary["components"]["source"] / 15,
-            corroboration,
-            primary["components"]["recency"] / 5,
+            score_inputs["language"], score_inputs["role_clarity"],
+            score_inputs["context_quality"], score_inputs["source_score"],
+            corroboration, score_inputs["recency"],
+            primary["relationship_type"],
         )
         if primary["claim_status"] == "uncertain":
             score = round(score * 0.72, 1)

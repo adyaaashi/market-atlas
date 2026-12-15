@@ -14,6 +14,19 @@ class PipelineTests(unittest.TestCase):
             {"entity_id": "C002", "name": "Microsoft", "aliases": ["Microsoft"]},
         ]
 
+    def test_rss_collection_is_bounded_and_newest_first(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        entries = [
+            SimpleNamespace(title="Old", link="https://example.com/old", published="2026-01-01", summary=""),
+            SimpleNamespace(title="Newest", link="https://example.com/new", published="2026-12-15", summary=""),
+            SimpleNamespace(title="Middle", link="https://example.com/mid", published="2026-11-01", summary=""),
+        ]
+        feed = SimpleNamespace(entries=entries, bozo=False)
+        with patch.object(p.feedparser, "parse", return_value=feed):
+            rows = p.collect_rss({"source_id":"T","name":"Test","source_type":"news","trust_tier":"high","endpoint":"https://example.com/feed"}, 2)
+        self.assertEqual([row["title"] for row in rows], ["Newest", "Middle"])
+
     def test_alias_detection(self):
         self.assertEqual(
             {x["entity_id"] for x in p.identify_entities("Microsoft and NVIDIA announced a platform", self.entities)},
