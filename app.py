@@ -397,8 +397,7 @@ for column, label, value in zip(
 ):
     with column:
         st.metric(label, value)
-if invalid_relationships:
-    st.warning(f"{len(invalid_relationships)} relationships have invalid entity IDs.")
+if invalid_relationships:    st.warning(f"{len(invalid_relationships)} relationships have invalid entity IDs.")
 st.divider()
 if page == "Market Map":
     st.markdown('<div class="atlas-kicker">Explore the technology ecosystem</div>', unsafe_allow_html=True)
@@ -797,8 +796,7 @@ elif page == "Entity Directory":
             key="directory_sector",
         )
     filtered = [
-        node for node in nodes
-        if (type_filter == "All types" or node["entity_type"] == type_filter)
+        node for node in nodes        if (type_filter == "All types" or node["entity_type"] == type_filter)
         and (sector_filter == "All sectors" or node.get("subsector", "") == sector_filter)
         and (
             not query
@@ -874,7 +872,8 @@ elif page == "News Monitor":
     else:
         source_names = ["All sources"] + sorted({
             article.get("source_name", "Unknown source") for article in articles
-        })        source_filter = st.selectbox("Source", source_names)
+        })
+        source_filter = st.selectbox("Source", source_names)
         article_query = st.text_input("Search article titles and summaries")
         filtered_articles = [
             article for article in articles
@@ -1198,79 +1197,3 @@ elif page == "Company View":
                             "Year-over-year": (f"{values['yoy']:+.1f}%" if values["yoy"] is not None else "—")}
                            for metric, values in financial_profile["growth"].items()]
             if growth_rows:
-                st.dataframe(growth_rows, use_container_width=True, hide_index=True)
-            latest_rows = [{"Metric": metric.replace("_", " ").title(),
-                            "Latest value": f"${item['value']:,.0f}",
-                            "Period end": item["period_end"],
-                            "Period type": item["period_class"]}
-                           for metric, item in financial_profile["latest_by_metric"].items()]
-            st.caption("Latest eligible observation by metric; dates can differ when issuers report on different schedules.")
-            st.dataframe(latest_rows, use_container_width=True, hide_index=True)
-        else:
-            st.info("No eligible standalone quarterly or annual USD observations are available for this company yet. YTD and point-in-time facts are intentionally excluded from flow ratios.")
-        st.subheader("Recorded relationships")
-        if profile["relationships"]:
-            for rel in profile["relationships"]:
-                other_id = rel["target_id"] if rel["source_id"] == selected_company_node["entity_id"] else rel["source_id"]
-                other = node_lookup.get(other_id, {"name": other_id})
-                with st.expander(f"{rel.get('relationship_type', 'Relationship')} · {other['name']} · {rel.get('evidence_status', 'Unspecified')}"):
-                    st.write(rel.get("description", ""))
-                    lifecycle = next((x for x in lifecycle_recorded if x.get("relationship_id") == rel.get("relationship_id")), None)
-                    if lifecycle:
-                        st.caption(f"Evidence lifecycle: {lifecycle['lifecycle_status']} · {lifecycle['lifecycle_reason']}")
-                    evidence = evidence_by_relationship.get(rel.get("relationship_id", ""), [])
-                    if evidence:
-                        for item in evidence:
-                            st.write(item.get("evidence_summary", ""))
-                            if item.get("source_url", "").startswith(("https://", "http://")):
-                                st.markdown(f"[{item.get('source_title', 'Open evidence')}]({item['source_url']})")
-                    else:
-                        st.caption("No linked evidence record is available.")
-        else:
-            st.info("No recorded relationships are linked to this company.")
-        st.subheader("Discovered relationship candidates")
-        if profile["candidates"]:
-            for candidate in profile["candidates"]:
-                with st.expander(f"{candidate.get('relationship_type', 'Candidate')} · {candidate.get('target_name', candidate.get('source_name', 'Company'))} · {candidate.get('lifecycle_status', 'unknown')}"):
-                    st.write(candidate.get("evidence_excerpt", ""))
-                    st.caption(candidate.get("lifecycle_reason", ""))
-                    if candidate.get("article_url", "").startswith(("https://", "http://")):
-                        st.markdown(f"[Read original evidence]({candidate['article_url']})")
-        else:
-            st.info("No relationship candidates currently involve this company.")
-        st.subheader("Company events")
-        if profile["events"]:
-            for event in profile["events"][:20]:
-                with st.expander(f"{event['title']} · {event['last_published']}"):
-                    st.caption(f"{event['event_type']} · {event['impact_direction']}")
-                    st.write(event["impact_summary"])
-        else:
-            st.info("No source-backed events are currently mapped to this company.")
-        st.subheader("Recent source documents")
-        for doc in profile["documents"][:15]:
-            with st.expander(f"{doc.get('title', 'Untitled')} · {doc.get('published', 'Date unavailable')}"):
-                st.caption(f"{doc.get('source_name', 'Source')} · quality {doc.get('quality_score', 'n/a')} · relevance {doc.get('relevance_score', 'n/a')}")
-                st.write(doc.get("summary", ""))
-                if doc.get("url", "").startswith(("https://", "http://")):
-                    st.markdown(f"[Open source]({doc['url']})")
-
-elif page == "About":
-    st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
-    st.title("About Market Atlas")
-    st.write(
-        "Market Atlas is an independent technology ecosystem intelligence project. "
-        "It organizes public information about companies, technologies, industries, "
-        "infrastructure, and policy developments."
-    )
-    st.write(
-        "The project separates collected information from interpretation. "
-        "Article mentions are discovery signals, and relationships remain hypotheses "
-        "until their evidence and source context are recorded."
-    )
-    st.write("**Current data limitations**")
-    st.markdown(
-        "- The current RSS source list is mostly company-controlled publishing.\\n"
-        "- Article collection stores feed metadata and summaries, not full article text.\\n"
-        "- Entity matching is a discovery aid, not a relevance or fact-checking system.\\n"
-        "- The network distinguishes documented relationships from illustrative hypotheses. Documented edges link to their supporting sources."
-    )
