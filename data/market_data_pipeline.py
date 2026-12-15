@@ -6,7 +6,6 @@ from pathlib import Path
 from urllib.parse import urlsplit,urlunsplit
 import feedparser,requests
 from financial_normalization import normalize_company_facts
-from financial_normalization import normalize_company_facts
 ROOT=Path(__file__).resolve().parent.parent; DATA=ROOT/"data"
 REGISTRY=DATA/"source_registry.csv"; ENTITIES=DATA/"entities.csv"; TICKERS=DATA/"company_tickers.csv"
 DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"; NORMALIZED_FACTS=DATA/"financial_facts_normalized.csv"
@@ -204,9 +203,6 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True):
         s=make_signal(doc)
         if s: signals[s["signal_id"]]=s
     write_csv(DOCS,DOC_FIELDS,sorted(docs,key=lambda r:r.get("published",""),reverse=True)); write_csv(FACTS,FACT_FIELDS,list(facts_by_id.values()))
-    normalized=normalize_company_facts(list(facts_by_id.values()))
-    normalized_fields=FACT_FIELDS+["observation_type","period_class","period_days","normalized_value","normalized_unit","normalized_period_start","normalized_period_end","derivation_method","duplicate_group_id","duplicate_count","conflicting_values","selected_for_analysis","analysis_eligible","data_quality_status"]
-    write_csv(NORMALIZED_FACTS,normalized_fields,normalized)
     normalized=normalize_company_facts(list(facts_by_id.values()))
     normalized_fields=FACT_FIELDS+["observation_type","period_class","period_days","normalized_value","normalized_unit","normalized_period_start","normalized_period_end","derivation_method","duplicate_group_id","duplicate_count","conflicting_values","selected_for_analysis","analysis_eligible","data_quality_status"]
     write_csv(NORMALIZED_FACTS,normalized_fields,normalized)
