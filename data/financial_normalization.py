@@ -168,6 +168,16 @@ def normalize_company_facts(raw_rows: list[dict[str, Any]]) -> list[dict[str, An
         cumulative[key].append(row)
 
     derived: list[dict[str, Any]] = []
+    # Reported discrete quarters are indexed across fiscal-period groups too:
+    # their own period_start differs from the fiscal-year YTD start.
+    reported_quarters_global = {
+        (
+            str(row.get("company", "")), str(row.get("metric", "")),
+            str(row.get("unit", "")), _date(row.get("period_start")),
+            _date(row.get("period_end")),
+        )
+        for row in selected if row["period_class"] == "quarter"
+    }
     for key, observations in cumulative.items():
         # Only cumulative observations are candidates for subtraction. A
         # standalone quarter is a useful predecessor only when its start is
@@ -177,10 +187,6 @@ def normalize_company_facts(raw_rows: list[dict[str, Any]]) -> list[dict[str, An
             if row["period_class"] in {"quarter", "six_month_ytd", "nine_month_ytd", "annual"}
         ]
         cumulative_rows.sort(key=lambda row: _date(row["period_end"]) or date.min)
-        reported_quarters = {
-            (_date(row.get("period_start")), _date(row.get("period_end")))
-            for row in cumulative_rows if row["period_class"] == "quarter"
-        }
         for previous, current in zip(cumulative_rows, cumulative_rows[1:]):
             # The minuend must be a cumulative YTD/annual fact. A standalone
             # Q2/Q3 fact must never be subtracted from another standalone fact.
@@ -200,7 +206,9 @@ def normalize_company_facts(raw_rows: list[dict[str, Any]]) -> list[dict[str, An
                 continue
             # If the standalone quarter is directly reported, do not
             # duplicate it with a derived value.
-            if (quarter_start, curr_end) in reported_quarters:
+            if (
+                key[0], key[1], key[2], quarter_start, curr_end
+            ) in reported_quarters_global:
                 continue
             # Shared grouping key enforces company/metric/unit/fiscal start.
             amount = curr_value - prev_value
