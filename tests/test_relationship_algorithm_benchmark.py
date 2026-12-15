@@ -1,7 +1,8 @@
 import unittest
 from data.discover_relationships import discover_from_records
+from data.relationship_algorithms import RULES
 
-ENTITIES = [
+ENTITIES=[
     {"entity_id":"C001","name":"NVIDIA","entity_type":"Company"},
     {"entity_id":"C002","name":"Microsoft","entity_type":"Company"},
     {"entity_id":"C003","name":"OpenAI","entity_type":"Company"},
@@ -17,23 +18,30 @@ def discover(text):
 
 class RelationshipAlgorithmBenchmark(unittest.TestCase):
     def test_all_ten_relationship_profiles_have_positive_fixtures(self):
-        cases = {
-            "acquisition": "Microsoft acquired OpenAI.",
-            "strategic_partnership": "Microsoft partners with OpenAI.",
-            "investment": "Microsoft invests in OpenAI.",
-            "manufacturing_or_supply": "NVIDIA supplies GPUs to Microsoft.",
-            "compute_or_cloud": "OpenAI runs on Microsoft Azure.",
-            "customer_or_deployment": "OpenAI deploys models from Microsoft.",
-            "technology_integration": "NVIDIA integrates with Microsoft.",
-            "research_collaboration": "NVIDIA jointly develops research with Microsoft.",
-            "licensing": "NVIDIA licenses technology to Microsoft.",
-            "competition": "NVIDIA competes with AMD.",
+        cases={
+            "acquisition":"Microsoft acquired OpenAI.",
+            "strategic_partnership":"Microsoft partners with OpenAI.",
+            "investment":"Microsoft invests in OpenAI.",
+            "manufacturing_or_supply":"NVIDIA supplies GPUs to Microsoft.",
+            "compute_or_cloud":"OpenAI runs on Microsoft Azure.",
+            "customer_or_deployment":"OpenAI deploys models from Microsoft.",
+            "technology_integration":"NVIDIA integrates with Microsoft.",
+            "research_collaboration":"NVIDIA jointly develops research with Microsoft.",
+            "licensing":"NVIDIA licenses technology to Microsoft.",
+            "competition":"NVIDIA competes with AMD.",
         }
-        for expected, sentence in cases.items():
+        for expected,sentence in cases.items():
             with self.subTest(expected=expected):
                 rows=discover(sentence)
                 self.assertEqual(len(rows),1)
                 self.assertEqual(rows[0]["relationship_type"],expected)
+
+    def test_each_relationship_type_has_its_own_normalized_weight_profile(self):
+        profiles=[rule[3] for rule in RULES]
+        self.assertEqual(len(profiles),10)
+        self.assertEqual(len(set(profiles)),10)
+        for profile in profiles:
+            self.assertAlmostEqual(sum(profile),1.0,places=6)
 
     def test_supply_and_cloud_direction_are_consistent(self):
         supply=discover("NVIDIA supplies GPUs to Microsoft.")[0]
@@ -53,5 +61,4 @@ class RelationshipAlgorithmBenchmark(unittest.TestCase):
     def test_unrelated_company_pair_is_not_connected_by_co_mention(self):
         self.assertEqual(discover("NVIDIA and Microsoft both reported quarterly results."),[])
 
-if __name__ == "__main__":
-    unittest.main()
+if __name__=="__main__": unittest.main()
