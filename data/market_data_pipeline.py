@@ -145,13 +145,13 @@ def extract_company_facts(payload,entity,ticker,collected_at):
         for item in sorted(entries,key=lambda x:(x.get("filed",""),x.get("end","")),reverse=True):
             form=item.get("form","")
             if form not in FORMS or not item.get("end"): continue
-            period=(item.get("start",""),item["end"],item.get("fp",""))
+            period=(item.get("start",""),item["end"],item.get("fp",""),item.get("accn",""),form)
             if period in seen: continue
             seen.add(period); accession=item.get("accn",""); cik=payload.get("cik","")
             archive=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/" if cik and accession else ""
             out.append({"fact_id":sid(entity["entity_id"],metric,item.get("start"),item["end"],accession),"entity_id":entity["entity_id"],"company":entity["name"],"ticker":ticker,"metric":metric,"value":item.get("val",""),"unit":"USD","period_start":item.get("start",""),"period_end":item["end"],"filed":item.get("filed",""),"form":form,"accession":accession,"source_url":archive,"collected_at":collected_at})
             count+=1
-            if count>=8: break
+            if count>=24: break
     return out
 def collect_sec(source,entities,session):
     ua=os.getenv("SEC_USER_AGENT","MarketAtlas/0.2 (https://github.com/adyaaashi/market-atlas)")
