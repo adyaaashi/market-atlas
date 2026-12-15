@@ -85,9 +85,9 @@ class MapVisualizationTests(unittest.TestCase):
         relationships = [
             {"source_id": "a", "target_id": "b", "evidence_status": "documented",
              "relationship_type": "investment"},
-            {"source_id": "a", "target_id": "c", "evidence_status": "reported",
+            {"relationship_id": "R1", "source_id": "a", "target_id": "c", "evidence_status": "reported",
              "relationship_type": "supply"},
-            {"source_id": "b", "target_id": "c", "evidence_status": "documented",
+            {"relationship_id": "R3", "source_id": "b", "target_id": "c", "evidence_status": "documented",
              "relationship_type": "partnership"},
         ]
         sector_nodes, edges = sector_graph_data(nodes, subsectors, relationships)
