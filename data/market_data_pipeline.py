@@ -5,9 +5,11 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlsplit,urlunsplit
 import feedparser,requests
+from financial_normalization import normalize_company_facts
+from financial_normalization import normalize_company_facts
 ROOT=Path(__file__).resolve().parent.parent; DATA=ROOT/"data"
 REGISTRY=DATA/"source_registry.csv"; ENTITIES=DATA/"entities.csv"; TICKERS=DATA/"company_tickers.csv"
-DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"
+DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"; NORMALIZED_FACTS=DATA/"financial_facts_normalized.csv"
 DOC_FIELDS=["document_id","source_id","source_name","source_type","trust_tier","entity_ids","entity_names","title","published","url","domain","language","summary","collected_at","filter_status","filter_reasons","quality_score","relevance_score","collection_method"]
 FACT_FIELDS=["fact_id","entity_id","company","ticker","metric","value","unit","period_start","period_end","filed","form","accession","source_url","collected_at"]
 SIGNAL_FIELDS=["signal_id","entity_id","company","signal_type","title","excerpt","published","source_name","source_url","quality_score","confidence_score","confidence_label","conclusion","review_status"]
@@ -202,8 +204,14 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True):
         s=make_signal(doc)
         if s: signals[s["signal_id"]]=s
     write_csv(DOCS,DOC_FIELDS,sorted(docs,key=lambda r:r.get("published",""),reverse=True)); write_csv(FACTS,FACT_FIELDS,list(facts_by_id.values()))
+    normalized=normalize_company_facts(list(facts_by_id.values()))
+    normalized_fields=FACT_FIELDS+["observation_type","period_class","period_days","normalized_value","normalized_unit","normalized_period_start","normalized_period_end","derivation_method","duplicate_group_id","duplicate_count","conflicting_values","selected_for_analysis","analysis_eligible","data_quality_status"]
+    write_csv(NORMALIZED_FACTS,normalized_fields,normalized)
+    normalized=normalize_company_facts(list(facts_by_id.values()))
+    normalized_fields=FACT_FIELDS+["observation_type","period_class","period_days","normalized_value","normalized_unit","normalized_period_start","normalized_period_end","derivation_method","duplicate_group_id","duplicate_count","conflicting_values","selected_for_analysis","analysis_eligible","data_quality_status"]
+    write_csv(NORMALIZED_FACTS,normalized_fields,normalized)
     write_csv(SIGNALS,SIGNAL_FIELDS,sorted(signals.values(),key=lambda r:r.get("published",""),reverse=True)); write_csv(RUNS,RUN_FIELDS,(read_csv(RUNS)+runs)[-2000:])
-    return {"documents_total":len(docs),"company_facts_total":len(facts_by_id),"signals_total":len(signals),"runs":runs,"accepted_this_run":sum(r["records_accepted"] for r in runs),"rejected_this_run":sum(r["records_rejected"] for r in runs)}
+    return {"documents_total":len(docs),"company_facts_total":len(facts_by_id),"normalized_financial_records":len(normalized),"derived_quarters":sum(1 for row in normalized if row["observation_type"]=="derived"),"conflicting_fact_observations":sum(1 for row in normalized if row["observation_type"]=="reported" and row["conflicting_values"]),"signals_total":len(signals),"runs":runs,"accepted_this_run":sum(r["records_accepted"] for r in runs),"rejected_this_run":sum(r["records_rejected"] for r in runs)}
 def main():
     p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=30); p.add_argument("--skip-sec",action="store_true")
     a=p.parse_args(); print(json.dumps(run_pipeline(a.max_articles,a.max_companies,not a.skip_sec),indent=2))
