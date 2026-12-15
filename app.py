@@ -110,6 +110,7 @@ from relationship_lifecycle import build_relationship_lifecycle
 from event_intelligence import build_events
 from market_views import build_sector_view, build_company_view
 from financial_analysis import build_financial_profile
+from data_quality import build_data_quality_report
 
 COLORS = {
     "Company": "#27B89A",
@@ -360,6 +361,12 @@ lifecycle_records = build_relationship_lifecycle(
 lifecycle_candidates = [row for row in lifecycle_records if row.get("record_kind") == "candidate"]
 lifecycle_recorded = [row for row in lifecycle_records if row.get("record_kind") == "recorded_relationship"]
 signal_rows = load_csv(DATA_DIR / "intelligence_signals.csv")
+source_state_rows = load_csv(DATA_DIR / "source_state.csv")
+collection_run_rows = load_csv(DATA_DIR / "collection_runs.csv")
+data_quality = build_data_quality_report(
+    collected_documents, nodes, source_state_rows, collection_run_rows,
+    normalized_financials
+)
 event_documents = list(collected_documents)
 for signal in signal_rows:
     event_documents.append({
@@ -789,6 +796,33 @@ elif page == "Source Intelligence":
     st.title("Source Intelligence")
     st.caption("Company-organized findings extracted from collected source titles and summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
 
+    quality_cols = st.columns(4)
+    quality_cols[0].metric("Collected documents", data_quality["document_count"])
+    quality_cols[1].metric("Accepted", data_quality["status_counts"].get("accepted", 0))
+    quality_cols[2].metric("Needs review", data_quality["status_counts"].get("needs_review", 0))
+    quality_cols[3].metric("Companies with financials",
+                           f"{data_quality['companies_with_financials']} / {len(data_quality['company_coverage'])}")
+    with st.expander("Document freshness"):
+        st.dataframe([{"Publication age": label, "Documents": count}
+                      for label, count in data_quality["freshness"].items()],
+                     use_container_width=True, hide_index=True)
+    with st.expander("Source coverage and diversity"):
+        st.dataframe([{"Source": row["source_name"], "Documents": row["documents"],
+                       "Accepted": row["accepted"], "Needs review": row["needs_review"],
+                       "Distinct domains": row["distinct_domains"],
+                       "Latest publication": row["latest_publication"]}
+                      for row in data_quality["source_coverage"]],
+                     use_container_width=True, hide_index=True)
+    with st.expander("Company coverage gaps"):
+        st.dataframe([{"Company": row["company"], "Documents": row["documents"],
+                       "Independent source domains": row["independent_source_domains"],
+                       "Latest publication": row["latest_publication"]}
+                      for row in data_quality["company_coverage"]],
+                     use_container_width=True, hide_index=True)
+        if data_quality["companies_without_documents"]:
+            st.warning("No collected documents currently match: " +
+                       ", ".join(data_quality["companies_without_documents"]))
+
     company_nodes = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
         key=lambda item: item.get("name", "")
@@ -834,7 +868,6 @@ elif page == "Source Intelligence":
                         st.caption(metadata)
                     st.divider()
 
-    source_state_rows = load_csv(DATA_DIR / "source_state.csv")
     if source_state_rows:
         with st.expander("Source refresh health"):
             state_by_id = {row.get("source_id"): row for row in source_state_rows}
