@@ -57,9 +57,12 @@ def build_data_quality_report(documents,entities,source_states=None,collection_r
     run_success=sum(1 for r in runs if (r.get("status","").casefold()=="success"))
     run_failed=sum(1 for r in runs if (r.get("status","").casefold()=="failed"))
     facts=financial_facts or []
-    financial_entities={f.get("entity_id") for f in facts if f.get("entity_id")}
+    eligible_facts=[f for f in facts
+        if str(f.get("selected_for_analysis","")).casefold() in {"true","1","yes"}
+        and str(f.get("analysis_eligible","")).casefold() in {"true","1","yes"}]
+    financial_entities={f.get("entity_id") for f in eligible_facts if f.get("entity_id")}
     metric_counts=defaultdict(int)
-    for fact in facts: metric_counts[fact.get("metric","unknown")]+=1
+    for fact in eligible_facts: metric_counts[fact.get("metric","unknown")]+=1
     company_rows=[]
     for item in company_stats.values():
         item["independent_source_domains"]=len(item["source_domains"])

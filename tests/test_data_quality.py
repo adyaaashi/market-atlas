@@ -20,7 +20,7 @@ class DataQualityTests(unittest.TestCase):
         ]
         report=build_data_quality_report(docs,entities,
             collection_runs=[{"status":"success"},{"status":"failed"}],
-            financial_facts=[{"entity_id":"C1","metric":"revenue"},{"entity_id":"C1","metric":"net_income"}],
+            financial_facts=[{"entity_id":"C1","metric":"revenue","selected_for_analysis":"true","analysis_eligible":"true"},{"entity_id":"C1","metric":"net_income","selected_for_analysis":"true","analysis_eligible":"true"}],
             now=now)
         self.assertEqual(report["document_count"],3)
         self.assertEqual(report["status_counts"]["accepted"],2)
