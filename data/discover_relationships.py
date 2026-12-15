@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 from collections import defaultdict
+from relationship_algorithms import extract_relationship, score_relationship
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -216,17 +217,12 @@ def recency_score(published):
     return max(0.2, 1.0 - min(age_days, 1460) / 1825)
 
 
-def score_candidate(language_strength, role_clarity, context_quality, source_score, corroboration, recency):
-    """Weighted review-priority score from 0-100; explicitly not a probability."""
-    parts = {
-        "language": round(language_strength * 30, 1),
-        "role_clarity": round(role_clarity * 20, 1),
-        "context": round(context_quality * 20, 1),
-        "source": round(source_score * 15, 1),
-        "corroboration": round(corroboration * 10, 1),
-        "recency": round(recency * 5, 1),
-    }
-    return round(sum(parts.values()), 1), parts
+def score_candidate(language_strength, role_clarity, context_quality, source_score, corroboration, recency, relationship_type="strategic_partnership"):
+    """Relationship-specific review-priority score, not a probability."""
+    return score_relationship(
+        relationship_type, language_strength, role_clarity, context_quality,
+        source_score, corroboration, recency,
+    )
 
 
 def discover_from_records(entities, articles):
@@ -251,43 +247,41 @@ def discover_from_records(entities, articles):
                 distinct = {m["entity_id"] for m in mentions}
                 if len(distinct) < 2:
                     continue
-                trigger = find_explicit_relationship(sentence)
-                if trigger is None:
+                claim = extract_relationship(sentence, mentions)
+                if claim is None:
                     continue
+                trigger = {
+                    "start": claim["trigger"]["start"],
+                    "end": claim["trigger"]["end"],
+                    "strength": 1.0,
+                    "trigger": claim["trigger"]["text"],
+                }
                 claim_status = classify_claim(sentence, trigger)
                 if claim_status == "negated":
                     continue
-                selected = select_pair(mentions, trigger)
-                if selected is None:
+                source_entity, target_entity = claim["source"], claim["target"]
+                source_id, target_id = source_entity["entity_id"], target_entity["entity_id"]
+                if source_id == target_id:
                     continue
-                _, _, _, _, first, second, direction = selected
-                if first["entity_id"] == second["entity_id"]:
-                    continue
-                # The current rules identify a pair but do not reliably parse
-                # grammatical subject/object roles. Canonicalize the pair so
-                # differently ordered headlines aggregate instead of creating
-                # duplicate reverse-direction edges.
-                left_id, right_id = sorted([first["entity_id"], second["entity_id"]])
-                left, right = entity_lookup[left_id], entity_lookup[right_id]
-                direction = "undetermined"
+                source_node, target_node = entity_lookup[source_id], entity_lookup[target_id]
                 domain = source_domain(article.get("url", ""))
                 source_score, source_kind = source_quality(domain)
-                # Role clarity is lower when the sentence does not place one
-                # entity on each side of the relationship trigger.
-                role_clarity = 0.55  # Pair detected; semantic actor/recipient not yet parsed.
                 context_quality = 1.0 if region_name == "headline" else 0.82
                 score, components = score_candidate(
-                    trigger["strength"], role_clarity, context_quality,
+                    1.0, claim["role_clarity"], context_quality,
                     source_score, 0.0, recency_score(article.get("published", "")),
+                    claim["type"],
                 )
                 raw.append({
-                    "source_id": left_id, "target_id": right_id,
-                    "source_name": left.get("name", ""), "target_name": right.get("name", ""),
-                    "relationship_type": trigger["type"], "score": score,
+                    "source_id": source_id, "target_id": target_id,
+                    "source_name": source_node.get("name", ""),
+                    "target_name": target_node.get("name", ""),
+                    "relationship_type": claim["type"], "score": score,
                     "components": components, "claim_status": claim_status,
-                    "direction": direction, "domain": domain, "source_kind": source_kind,
-                    "article": article, "excerpt": sentence[:900],
-                    "trigger": trigger["trigger"], "region": region_name,
+                    "direction": claim["direction"], "domain": domain,
+                    "source_kind": source_kind, "article": article,
+                    "excerpt": sentence[:900], "trigger": claim["trigger"]["text"],
+                    "region": region_name,
                 })
 
     # Aggregate evidence by directed relationship. One article can contribute

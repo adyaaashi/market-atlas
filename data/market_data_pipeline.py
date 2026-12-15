@@ -111,13 +111,14 @@ def collect_gdelt(source,entities,session,max_articles,max_companies):
     """Use small query batches and respect GDELT throttling with bounded backoff."""
     results=[]
     selected=entities[:max_companies]
-    for i in range(0,len(selected),5):
-        batch=selected[i:i+5]
+    batch_size=3
+    for i in range(0,len(selected),batch_size):
+        batch=selected[i:i+batch_size]
         query=" OR ".join('"'+e["name"].replace('"',"")+'"' for e in batch)
         payload=get_json(
             session,source["endpoint"],
             {"query":query,"mode":"ArtList","format":"json",
-             "maxrecords":min(100,max(25,max_articles)),"sort":"DateDesc","timespan":"7d"},
+             "maxrecords":min(25,max(10,max_articles//max(1,(len(selected)+batch_size-1)//batch_size))),"sort":"DateDesc","timespan":"7d"},
             timeout=45,retries=4,backoff=5,
         )
         for article in payload.get("articles",[]):
@@ -131,7 +132,7 @@ def collect_gdelt(source,entities,session,max_articles,max_companies):
                 "collection_method":"gdelt",
             })
         # GDELT's public endpoint is aggressively rate-limited; pace requests.
-        if i+5<len(selected): time.sleep(3)
+        if i+batch_size<len(selected): time.sleep(10)
     return results
 def extract_company_facts(payload,entity,ticker,collected_at):
     gaap=payload.get("facts",{}).get("us-gaap",{}); out=[]

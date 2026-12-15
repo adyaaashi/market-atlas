@@ -9,3 +9,8 @@ S005,Microsoft Azure,official_company,rss,https://azure.microsoft.com/en-us/blog
 S006,Microsoft Official Blog,official_company,rss,https://blogs.microsoft.com/feed/,high,true,360,Microsoft announcements
 S007,Google DeepMind,official_company,rss,https://deepmind.google/blog/rss.xml,high,true,360,Google DeepMind announcements
 S008,Google AI,official_company,rss,https://blog.google/technology/ai/rss/,high,true,360,Google AI announcements
+S009,The Verge,independent_publisher,rss,https://www.theverge.com/rss/index.xml,high,true,180,Independent technology reporting across platforms and AI
+S010,TechCrunch,independent_publisher,rss,https://techcrunch.com/feed/,high,true,180,Technology company reporting funding products and partnerships
+S011,Ars Technica,independent_publisher,rss,https://feeds.arstechnica.com/arstechnica/index,high,true,180,Technology reporting and technical analysis
+S012,MIT Technology Review,independent_publisher,rss,https://www.technologyreview.com/feed/,high,true,180,Independent technology research and industry reporting
+S013,CNBC Technology,independent_publisher,rss,https://www.cnbc.com/id/100003114/device/rss/rss.html,high,true,180,Technology business and market reporting

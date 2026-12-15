@@ -177,7 +177,17 @@ def normalize_company_facts(raw_rows: list[dict[str, Any]]) -> list[dict[str, An
             if row["period_class"] in {"quarter", "six_month_ytd", "nine_month_ytd", "annual"}
         ]
         cumulative_rows.sort(key=lambda row: _date(row["period_end"]) or date.min)
+        reported_quarters = {
+            (_date(row.get("period_start")), _date(row.get("period_end")))
+            for row in cumulative_rows if row["period_class"] == "quarter"
+        }
         for previous, current in zip(cumulative_rows, cumulative_rows[1:]):
+            # The minuend must be a cumulative YTD/annual fact. A standalone
+            # Q2/Q3 fact must never be subtracted from another standalone fact.
+            if current["period_class"] not in {"six_month_ytd", "nine_month_ytd", "annual"}:
+                continue
+            if previous["period_class"] not in {"quarter", "six_month_ytd", "nine_month_ytd"}:
+                continue
             prev_end = _date(previous.get("period_end"))
             curr_end = _date(current.get("period_end"))
             prev_value = _number(previous.get("value"))
@@ -188,8 +198,11 @@ def normalize_company_facts(raw_rows: list[dict[str, Any]]) -> list[dict[str, An
             quarter_days = (curr_end - quarter_start).days + 1
             if not 80 <= quarter_days <= 100:
                 continue
-            # A pair must be adjacent cumulative windows from the same fiscal
-            # start. The shared key enforces same company/metric/unit/start.
+            # If the standalone quarter is directly reported, do not
+            # duplicate it with a derived value.
+            if (quarter_start, curr_end) in reported_quarters:
+                continue
+            # Shared grouping key enforces company/metric/unit/fiscal start.
             amount = curr_value - prev_value
             fact_id = _stable_id("derived-quarter", *key, quarter_start, curr_end,
                                  previous.get("fact_id"), current.get("fact_id"))

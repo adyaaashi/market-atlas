@@ -149,6 +149,25 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(values[("2026-10-01", "2026-12-31")], 160)
         self.assertEqual(len([row for row in result if row["observation_type"] == "reported"]), 4)
 
+
+    def test_sec_keeps_same_period_from_separate_filings(self):
+        payload = {"cik": 123, "facts": {"us-gaap": {"Revenues": {"units": {"USD": [
+            {"val": 1000, "end": "2025-12-31", "start": "2025-01-01", "filed": "2026-02-01", "form": "10-K", "accn": "0000000123-26-000001", "fp": "FY"},
+            {"val": 950, "end": "2025-12-31", "start": "2025-01-01", "filed": "2026-03-01", "form": "10-K", "accn": "0000000123-26-000002", "fp": "FY"},
+        ]}}}}}
+        rows = p.extract_company_facts(payload, {"entity_id": "C001", "name": "NVIDIA"}, "NVDA", "now")
+        self.assertEqual(len(rows), 2)
+        self.assertEqual({row["value"] for row in rows}, {1000, 950})
+
+    def test_normalizer_does_not_subtract_two_standalone_quarters(self):
+        rows = [
+            self._fact("q1", "revenue", 100, "2026-01-01", "2026-03-31", "2026-05-01", "a"),
+            self._fact("q2", "revenue", 130, "2026-04-01", "2026-06-30", "2026-08-01", "b"),
+            self._fact("h1", "revenue", 230, "2026-01-01", "2026-06-30", "2026-08-01", "c"),
+        ]
+        result = normalize_company_facts(rows)
+        self.assertEqual([row for row in result if row["observation_type"] == "derived"], [])
+
     def test_normalizer_preserves_conflicts_and_selects_latest_filing(self):
         rows = [
             self._fact("old", "revenue", 100, "2025-01-01", "2025-03-31", "2025-05-01", "old"),

@@ -35,6 +35,29 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(results[0]["relationship_type"], "strategic_partnership")
         self.assertEqual(results[0]["review_status"], "Needs review")
 
+
+    def test_supply_and_cloud_relationships_use_distinct_roles(self):
+        supply = discover_from_records(self.entities, [{
+            "article_id": "A4", "title": "NVIDIA supplies GPUs to Microsoft",
+            "summary": "", "url": "https://example.com/supply",
+        }])[0]
+        cloud = discover_from_records(self.entities, [{
+            "article_id": "A5", "title": "OpenAI runs on Microsoft Azure",
+            "summary": "", "url": "https://example.com/cloud",
+        }])[0]
+        self.assertEqual(supply["relationship_type"], "manufacturing_or_supply")
+        self.assertEqual((supply["source_id"], supply["target_id"]), ("C001", "C002"))
+        self.assertEqual(cloud["relationship_type"], "compute_or_cloud")
+        self.assertEqual((cloud["source_id"], cloud["target_id"]), ("C002", "C003"))
+
+    def test_competition_is_not_classified_as_partnership(self):
+        rows = discover_from_records(self.entities, [{
+            "article_id": "A6", "title": "NVIDIA competes with Microsoft",
+            "summary": "", "url": "https://example.com/competition",
+        }])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["relationship_type"], "competition")
+
     def test_candidate_has_article_provenance(self):
         articles = [{
             "article_id": "A3",
