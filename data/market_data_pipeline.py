@@ -8,11 +8,11 @@ import feedparser,requests
 from financial_normalization import normalize_company_facts
 ROOT=Path(__file__).resolve().parent.parent; DATA=ROOT/"data"
 REGISTRY=DATA/"source_registry.csv"; ENTITIES=DATA/"entities.csv"; TICKERS=DATA/"company_tickers.csv"
-DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"; NORMALIZED_FACTS=DATA/"financial_facts_normalized.csv"
-DOC_FIELDS=["document_id","source_id","source_name","source_type","trust_tier","entity_ids","entity_names","title","published","url","domain","language","summary","collected_at","filter_status","filter_reasons","quality_score","relevance_score","collection_method"]
+DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"; NORMALIZED_FACTS=DATA/"financial_facts_normalized.csv"; SOURCE_STATE=DATA/"source_state.csv"
+DOC_FIELDS=["document_id","source_id","source_name","source_type","trust_tier","entity_ids","entity_names","title","published","url","domain","language","summary","collected_at","last_seen_at","refresh_count","source_observations","filter_status","filter_reasons","quality_score","relevance_score","collection_method"]
 FACT_FIELDS=["fact_id","entity_id","company","ticker","metric","value","unit","period_start","period_end","filed","form","accession","source_url","collected_at"]
 SIGNAL_FIELDS=["signal_id","entity_id","company","signal_type","title","excerpt","published","source_name","source_url","quality_score","confidence_score","confidence_label","conclusion","review_status"]
-RUN_FIELDS=["run_id","source_id","source_name","started_at","finished_at","status","records_found","records_accepted","records_rejected","error"]
+RUN_FIELDS=["run_id","source_id","source_name","started_at","finished_at","status","records_found","records_accepted","records_refreshed","records_rejected","error"]
 ALIASES={"C001":["Nvidia","NVIDIA Corporation"],"C002":["Microsoft Corporation"],"C003":["Google","Google LLC","Alphabet Inc."],"C004":["Amazon.com","Amazon Web Services","AWS"],"C005":["Advanced Micro Devices"],"C006":["Taiwan Semiconductor Manufacturing Company","Taiwan Semiconductor"],"C007":["Broadcom Inc."],"C008":["ASML Holding"],"C009":["Intel Corporation"],"C010":["OpenAI, Inc."],"C011":["Anthropic PBC"],"C012":["Qualcomm Incorporated"],"C013":["Samsung","Samsung Electronics Co."],"C014":["SK Hynix","SK hynix Inc."],"C015":["Micron"],"C016":["Applied Materials, Inc."],"C017":["Lam Research Corporation"],"C018":["Tokyo Electron Limited"],"C019":["Oracle Corporation"],"C020":["Alibaba"],"C021":["Tencent Holdings"],"C022":["Huawei Technologies"],"C023":["International Business Machines"],"C024":["Cisco Systems"],"C027":["Salesforce.com"],"C034":["Apple Inc."],"C035":["Sony"]}
 EVENTS=[("acquisition_or_merger",r"\b(acquir(?:e|es|ed|ing)|acquisition|merger|merges with|buyout)\b"),("partnership_or_collaboration",r"\b(partner(?:ship|s|ed)?|collaborat(?:e|es|ed|ion)|joint venture|alliance)\b"),("investment_or_funding",r"\b(invest(?:s|ed|ment|ing)|fund(?:s|ed|ing)|financing|capital expenditure)\b"),("product_or_technology_launch",r"\b(launch(?:es|ed)?|unveil(?:s|ed)?|introduc(?:es|ed)|releases?|debut(?:s|ed)?)\b"),("capacity_or_expansion",r"\b(expan(?:d|ds|ded|sion)|build(?:s|ing)?|production capacity|data cent(?:er|re))\b"),("earnings_or_financial_update",r"\b(quarterly results|earnings|revenue|net income|guidance|fiscal year)\b"),("regulation_or_legal",r"\b(regulat(?:ion|ory)|antitrust|export control|sanction|lawsuit|investigation|fine|settlement)\b"),("supply_chain_or_customer",r"\b(supplier|supply chain|customer|orders?|contract|selected as|deployment)\b"),("risk_or_disruption",r"\b(shortage|disruption|recall|delay|shutdown|cyberattack|breach|warning)\b")]
 METRICS={"revenue":["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"],"net_income":["NetIncomeLoss"],"total_assets":["Assets"],"cash_and_equivalents":["CashAndCashEquivalentsAtCarryingValue","CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],"operating_income":["OperatingIncomeLoss"],"research_and_development":["ResearchAndDevelopmentExpense"]}
@@ -118,7 +118,7 @@ def collect_gdelt(source,entities,session,max_articles,max_companies):
     """Use small query batches and respect GDELT throttling with bounded backoff."""
     results=[]
     selected=entities[:max_companies]
-    batch_size=3
+    batch_size=5
     for i in range(0,len(selected),batch_size):
         batch=selected[i:i+batch_size]
         query=" OR ".join('"'+e["name"].replace('"',"")+'"' for e in batch)
@@ -139,7 +139,7 @@ def collect_gdelt(source,entities,session,max_articles,max_companies):
                 "collection_method":"gdelt",
             })
         # GDELT's public endpoint is aggressively rate-limited; pace requests.
-        if i+batch_size<len(selected): time.sleep(10)
+        if i+batch_size<len(selected): time.sleep(15)
     return results
 def extract_company_facts(payload,entity,ticker,collected_at):
     gaap=payload.get("facts",{}).get("us-gaap",{}); out=[]
@@ -184,13 +184,18 @@ def collect_sec(source,entities,session):
         payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         facts.extend(extract_company_facts(payload,entity,ticker,now())); time.sleep(.15)
     return docs,facts
-def run_pipeline(max_articles=100,max_companies=30,include_sec=True):
-    entities=load_entities(); sources=[s for s in read_csv(REGISTRY) if s.get("enabled","").lower()=="true"]
-    docs_by_id={r["document_id"]:r for r in read_csv(DOCS) if r.get("document_id")}; facts_by_id={r["fact_id"]:r for r in read_csv(FACTS) if r.get("fact_id")}
-    urls={norm_url(r.get("url","")) for r in docs_by_id.values()}; runs=[]; session=requests.Session(); session.headers.update({"User-Agent":"MarketAtlas/0.1 (+https://github.com/adyaaashi/market-atlas)"})
+def run_pipeline(max_articles=100,max_companies=30,include_sec=True,due_only=False):
+    from source_scheduler import due_sources, read_state, update_source_state, write_state
+    entities=load_entities(); all_sources=[s for s in read_csv(REGISTRY) if s.get("enabled","").lower()=="true"]
+    source_state=read_state(SOURCE_STATE)
+    sources=due_sources(all_sources,source_state) if due_only else all_sources
+    docs_by_id={r["document_id"]:r for r in read_csv(DOCS) if r.get("document_id")}
+    docs_by_url={norm_url(r.get("url","")):r for r in docs_by_id.values() if norm_url(r.get("url",""))}
+    facts_by_id={r["fact_id"]:r for r in read_csv(FACTS) if r.get("fact_id")}
+    urls=set(docs_by_url); runs=[]; session=requests.Session(); session.headers.update({"User-Agent":"MarketAtlas/0.1 (+https://github.com/adyaaashi/market-atlas)"})
     for source in sources:
         if source["collector"]=="sec" and not include_sec: continue
-        started=now(); found=accepted=rejected=0
+        started=now(); found=accepted=refreshed=rejected=0
         try:
             if source["collector"]=="rss": raw=collect_rss(source,max_articles)
             elif source["collector"]=="gdelt": raw=collect_gdelt(source,entities,session,max_articles,max_companies)
@@ -200,12 +205,34 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True):
             else: continue
             found=len(raw)
             for item in raw:
-                doc=filter_document(item,entities,urls)
+                key=norm_url(item.get("url",""))
+                existing=docs_by_url.get(key) if key else None
+                doc=filter_document(item,entities,set() if existing else urls)
                 if doc["filter_status"]=="rejected": rejected+=1; continue
-                accepted+=1; urls.add(norm_url(doc["url"])); docs_by_id[doc["document_id"]]=doc
+                if existing:
+                    existing["last_seen_at"]=now()
+                    existing["refresh_count"]=str(int(existing.get("refresh_count") or 0)+1)
+                    observations=set(filter(None,(existing.get("source_observations") or "").split("|")))
+                    observations.add(source["source_id"])
+                    existing["source_observations"]="|".join(sorted(observations))
+                    if len(doc.get("summary","")) > len(existing.get("summary","")):
+                        existing["summary"]=doc["summary"]
+                    existing["entity_ids"]="|".join(sorted(set(filter(None,(existing.get("entity_ids","")+"|"+doc.get("entity_ids","")).split("|")))))
+                    existing["entity_names"]="|".join(sorted(set(filter(None,(existing.get("entity_names","")+"|"+doc.get("entity_names","")).split("|")))))
+                    docs_by_id[existing["document_id"]]=existing
+                    refreshed+=1
+                else:
+                    doc["last_seen_at"]=now()
+                    doc["refresh_count"]="0"
+                    doc["source_observations"]=source["source_id"]
+                    accepted+=1
+                    urls.add(key)
+                    docs_by_id[doc["document_id"]]=doc
+                    docs_by_url[key]=doc
             status,error="success",""
         except Exception as exc: status,error="failed",f"{type(exc).__name__}: {exc}"[:500]
-        runs.append({"run_id":sid(source["source_id"],started),"source_id":source["source_id"],"source_name":source["name"],"started_at":started,"finished_at":now(),"status":status,"records_found":found,"records_accepted":accepted,"records_rejected":rejected,"error":error})
+        update_source_state(source_state,source,status,source.get("refresh_minutes",180),error)
+        runs.append({"run_id":sid(source["source_id"],started),"source_id":source["source_id"],"source_name":source["name"],"started_at":started,"finished_at":now(),"status":status,"records_found":found,"records_accepted":accepted,"records_refreshed":refreshed,"records_rejected":rejected,"error":error})
     docs=list(docs_by_id.values()); signals={}
     for doc in docs:
         s=make_signal(doc)
@@ -215,8 +242,9 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True):
     normalized_fields=FACT_FIELDS+["observation_type","period_class","period_days","normalized_value","normalized_unit","normalized_period_start","normalized_period_end","derivation_method","duplicate_group_id","duplicate_count","conflicting_values","selected_for_analysis","analysis_eligible","data_quality_status"]
     write_csv(NORMALIZED_FACTS,normalized_fields,normalized)
     write_csv(SIGNALS,SIGNAL_FIELDS,sorted(signals.values(),key=lambda r:r.get("published",""),reverse=True)); write_csv(RUNS,RUN_FIELDS,(read_csv(RUNS)+runs)[-2000:])
-    return {"documents_total":len(docs),"company_facts_total":len(facts_by_id),"normalized_financial_records":len(normalized),"derived_quarters":sum(1 for row in normalized if row["observation_type"]=="derived"),"conflicting_fact_observations":sum(1 for row in normalized if row["observation_type"]=="reported" and row["conflicting_values"]),"signals_total":len(signals),"runs":runs,"accepted_this_run":sum(r["records_accepted"] for r in runs),"rejected_this_run":sum(r["records_rejected"] for r in runs)}
+    write_state(SOURCE_STATE,source_state)
+    return {"documents_total":len(docs),"company_facts_total":len(facts_by_id),"normalized_financial_records":len(normalized),"derived_quarters":sum(1 for row in normalized if row["observation_type"]=="derived"),"conflicting_fact_observations":sum(1 for row in normalized if row["observation_type"]=="reported" and row["conflicting_values"]),"signals_total":len(signals),"runs":runs,"accepted_this_run":sum(r["records_accepted"] for r in runs),"refreshed_this_run":sum(r["records_refreshed"] for r in runs),"rejected_this_run":sum(r["records_rejected"] for r in runs),"sources_skipped_not_due":len(all_sources)-len(sources)}
 def main():
-    p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=30); p.add_argument("--skip-sec",action="store_true")
-    a=p.parse_args(); print(json.dumps(run_pipeline(a.max_articles,a.max_companies,not a.skip_sec),indent=2))
+    p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=30); p.add_argument("--skip-sec",action="store_true"); p.add_argument("--due-only",action="store_true",help="Collect only sources whose refresh interval or failure cooldown permits a run")
+    a=p.parse_args(); print(json.dumps(run_pipeline(a.max_articles,a.max_companies,not a.skip_sec,a.due_only),indent=2))
 if __name__=="__main__": main()

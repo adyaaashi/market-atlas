@@ -264,6 +264,10 @@ def discover_from_records(entities, articles):
                     continue
                 source_entity, target_entity = claim["source"], claim["target"]
                 source_id, target_id = source_entity["entity_id"], target_entity["entity_id"]
+                # Canonicalize symmetric edges so reversed wording does not duplicate them.
+                if claim.get("direction_type") == "undirected" and source_id > target_id:
+                    source_entity, target_entity = target_entity, source_entity
+                    source_id, target_id = target_id, source_id
                 if source_id == target_id:
                     continue
                 source_node, target_node = entity_lookup[source_id], entity_lookup[target_id]

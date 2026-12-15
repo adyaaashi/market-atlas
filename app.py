@@ -106,6 +106,9 @@ SOURCES_FILE = DATA_DIR / "sources.csv"
 EVIDENCE_FILE = DATA_DIR / "relationship_evidence.csv"
 CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
 sys.path.insert(0, str(DATA_DIR))
+from relationship_lifecycle import build_relationship_lifecycle
+from event_intelligence import build_events
+from market_views import build_sector_view, build_company_view
 
 COLORS = {
     "Company": "#27B89A",
@@ -338,13 +341,36 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "About"],
+        ["Market Map", "Sector View", "Company View", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
     )
 
 page = st.session_state.atlas_navigation
+
+# Build the two analytical views from the same source-backed data contracts.
+subsector_rows = load_csv(DATA_DIR / "subsectors.csv")
+collected_documents = load_csv(DATA_DIR / "collected_documents.csv")
+normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
+lifecycle_candidates = build_relationship_lifecycle(discovered_candidates)
+signal_rows = load_csv(DATA_DIR / "intelligence_signals.csv")
+event_documents = list(collected_documents)
+for signal in signal_rows:
+    event_documents.append({
+        "filter_status": "accepted",
+        "entity_ids": signal.get("entity_id", ""),
+        "title": signal.get("title", ""),
+        "published": signal.get("published", ""),
+        "url": signal.get("source_url", ""),
+        "source_name": signal.get("source_name", ""),
+        "summary": signal.get("excerpt", ""),
+        "signal_type": signal.get("signal_type", ""),
+    })
+event_rows = build_events(event_documents, nodes, subsector_rows, valid_relationships,
+                          output_path=DATA_DIR / "events.csv")
+sector_views = build_sector_view(nodes, subsector_rows, valid_relationships,
+                                  event_rows, normalized_financials)
 
 metric_cols = st.columns(3)
 for column, label, value in zip(
@@ -875,6 +901,137 @@ elif page == "Trend Explorer":
     st.divider()
     st.subheader("How to interpret these trends")
     st.write("Topics are assigned using a transparent keyword vocabulary. A company-topic association means that the company and topic appeared in the same collected article; it does not prove a business relationship. Shared topics can help prioritize articles for further investigation, but they do not create confirmed connections.")
+
+elif page == "Sector View":
+    st.markdown('<div class="atlas-kicker">Structure of the technology economy</div>', unsafe_allow_html=True)
+    st.title("Sector View")
+    st.caption("A sector is assembled from the maintained company-to-subsector registry, recorded relationships, normalized financial observations, and source-backed events. Missing coverage is shown as missing, not inferred.")
+    if not sector_views:
+        st.info("No sector memberships are available. Populate data/subsectors.csv to build this view.")
+    else:
+        sector_names = [row["sector"] for row in sector_views]
+        selected_sector_name = st.selectbox("Explore a sector", sector_names, key="sector_view_selector")
+        selected_sector = next(row for row in sector_views if row["sector"] == selected_sector_name)
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Mapped companies", selected_sector["company_count"])
+        c2.metric("Subsectors", len(selected_sector["subsectors"]))
+        c3.metric("Recorded connections", sum(selected_sector["relationship_counts"].values()))
+        c4.metric("Observed events", len(selected_sector["events"]))
+        st.subheader("Sector structure")
+        for sub in selected_sector["subsectors"]:
+            with st.expander(f"{sub['name']} · {len(sub['company_ids'])} mapped companies"):
+                st.write(sub.get("description", ""))
+                st.write(" · ".join(sub["company_names"]) or "No company memberships recorded.")
+        st.subheader("Companies in this sector")
+        for company in selected_sector["companies"]:
+            st.markdown(f"**{company['name']}** · {company.get('subsector', 'Sector membership recorded')}")
+            st.caption(company.get("description", ""))
+        st.subheader("Relationship composition")
+        if selected_sector["relationship_counts"]:
+            st.dataframe([{"Relationship type": k, "Recorded edges": v}
+                          for k, v in sorted(selected_sector["relationship_counts"].items(),
+                                             key=lambda x: x[1], reverse=True)],
+                         use_container_width=True, hide_index=True)
+        else:
+            st.info("No recorded company-to-company relationships currently intersect this sector.")
+        st.subheader("Events affecting mapped companies")
+        if selected_sector["events"]:
+            for event in selected_sector["events"][:20]:
+                with st.expander(f"{event['title']} · {event['last_published']}"):
+                    st.caption(f"{event['event_type']} · {event['impact_direction']} · {event['evidence_count']} evidence record(s)")
+                    st.write(event["impact_summary"])
+                    st.write("Companies: " + event["company_names"])
+        else:
+            st.info("No source-backed events have been mapped to this sector yet.")
+        st.caption("Sector membership is curated taxonomy. Relationship counts are recorded links, not a measure of economic dependence. Event pathways are hypotheses unless supported by explicit relationship evidence.")
+
+elif page == "Company View":
+    st.markdown('<div class="atlas-kicker">A company in its ecosystem</div>', unsafe_allow_html=True)
+    st.title("Company View")
+    company_options = sorted([n for n in nodes if n.get("entity_type") == "Company"],
+                             key=lambda n: n.get("name", ""))
+    if not company_options:
+        st.info("No companies are registered.")
+    else:
+        selected_company_name = st.selectbox("Select a company",
+                                             [n["name"] for n in company_options],
+                                             key="company_view_selector")
+        selected_company_node = next(n for n in company_options if n["name"] == selected_company_name)
+        profile = build_company_view(selected_company_node["entity_id"], nodes, subsector_rows,
+                                     valid_relationships, lifecycle_candidates, event_rows,
+                                     normalized_financials, collected_documents)
+        st.subheader(profile["entity"]["name"])
+        st.write(profile["entity"].get("description", ""))
+        st.caption(" · ".join(f"{m['sector']} / {m['subsector']}" for m in profile["memberships"])
+                   or "No sector membership recorded.")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Recorded relationships", len(profile["relationships"]))
+        m2.metric("Candidates for review", len(profile["candidates"]))
+        m3.metric("Observed events", len(profile["events"]))
+        m4.metric("Financial observations", len(profile["financial_facts"]))
+        st.divider()
+        st.subheader("Financial profile")
+        selected_facts = [f for f in profile["financial_facts"]
+                          if str(f.get("selected_for_analysis", "")).casefold() == "true"
+                          and str(f.get("analysis_eligible", "")).casefold() == "true"]
+        if selected_facts:
+            latest_by_metric = {}
+            for fact in selected_facts:
+                metric = fact.get("metric", "")
+                if metric not in latest_by_metric or fact.get("normalized_period_end", "") > latest_by_metric[metric].get("normalized_period_end", ""):
+                    latest_by_metric[metric] = fact
+            st.dataframe([{"Metric": f["metric"].replace("_", " ").title(),
+                           "Value": f.get("normalized_value", ""),
+                           "Unit": f.get("normalized_unit", ""),
+                           "Period end": f.get("normalized_period_end", ""),
+                           "Observation": f.get("observation_type", ""),
+                           "Quality": f.get("data_quality_status", "")}
+                          for f in latest_by_metric.values()],
+                         use_container_width=True, hide_index=True)
+        else:
+            st.info("No eligible normalized financial observations are available for this company yet.")
+        st.subheader("Recorded relationships")
+        if profile["relationships"]:
+            for rel in profile["relationships"]:
+                other_id = rel["target_id"] if rel["source_id"] == selected_company_node["entity_id"] else rel["source_id"]
+                other = node_lookup.get(other_id, {"name": other_id})
+                with st.expander(f"{rel.get('relationship_type', 'Relationship')} · {other['name']} · {rel.get('evidence_status', 'Unspecified')}"):
+                    st.write(rel.get("description", ""))
+                    evidence = evidence_by_relationship.get(rel.get("relationship_id", ""), [])
+                    if evidence:
+                        for item in evidence:
+                            st.write(item.get("evidence_summary", ""))
+                            if item.get("source_url", "").startswith(("https://", "http://")):
+                                st.markdown(f"[{item.get('source_title', 'Open evidence')}]({item['source_url']})")
+                    else:
+                        st.caption("No linked evidence record is available.")
+        else:
+            st.info("No recorded relationships are linked to this company.")
+        st.subheader("Discovered relationship candidates")
+        if profile["candidates"]:
+            for candidate in profile["candidates"]:
+                with st.expander(f"{candidate.get('relationship_type', 'Candidate')} · {candidate.get('target_name', candidate.get('source_name', 'Company'))} · {candidate.get('lifecycle_status', 'unknown')}"):
+                    st.write(candidate.get("evidence_excerpt", ""))
+                    st.caption(candidate.get("lifecycle_reason", ""))
+                    if candidate.get("article_url", "").startswith(("https://", "http://")):
+                        st.markdown(f"[Read original evidence]({candidate['article_url']})")
+        else:
+            st.info("No relationship candidates currently involve this company.")
+        st.subheader("Company events")
+        if profile["events"]:
+            for event in profile["events"][:20]:
+                with st.expander(f"{event['title']} · {event['last_published']}"):
+                    st.caption(f"{event['event_type']} · {event['impact_direction']}")
+                    st.write(event["impact_summary"])
+        else:
+            st.info("No source-backed events are currently mapped to this company.")
+        st.subheader("Recent source documents")
+        for doc in profile["documents"][:15]:
+            with st.expander(f"{doc.get('title', 'Untitled')} · {doc.get('published', 'Date unavailable')}"):
+                st.caption(f"{doc.get('source_name', 'Source')} · quality {doc.get('quality_score', 'n/a')} · relevance {doc.get('relevance_score', 'n/a')}")
+                st.write(doc.get("summary", ""))
+                if doc.get("url", "").startswith(("https://", "http://")):
+                    st.markdown(f"[Open source]({doc['url']})")
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
