@@ -590,8 +590,28 @@ if page == "Market Map":
         showlegend=False,
     ))
 
+    cluster_annotations = []
+    if mode == "Sector ecosystem":
+        cluster_points = {}
+        for node in visible_nodes:
+            sector = sector_memberships.get(node["entity_id"], "Unclassified")
+            x, y = visible_positions[node["entity_id"]]
+            cluster_points.setdefault(sector, []).append((x, y))
+        for sector, points in cluster_points.items():
+            center_x = sum(point[0] for point in points) / len(points)
+            center_y = sum(point[1] for point in points) / len(points)
+            cluster_annotations.append({
+                "x": center_x, "y": center_y, "text": sector.upper(),
+                "showarrow": False, "yshift": 43,
+                "font": {"size": 11, "color": "#A5C0B4"},
+                "bgcolor": "rgba(7,26,34,0.58)",
+                "bordercolor": "rgba(165,192,180,0.16)",
+                "borderpad": 5,
+            })
+
     fig.update_layout(
         template="plotly_dark", height=690,
+        annotations=cluster_annotations,
         margin={"l": 25, "r": 25, "t": 25, "b": 25},
         xaxis={"visible": False, "fixedrange": False},
         yaxis={"visible": False, "fixedrange": False},
