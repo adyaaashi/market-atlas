@@ -397,8 +397,7 @@ for column, label, value in zip(
 ):
     with column:
         st.metric(label, value)
-if invalid_relationships:    st.warning(f"{len(invalid_relationships)} relationships have invalid entity IDs.")
-st.divider()
+if invalid_relationships:    st.warning(f"{len(invalid_relationships)} relationships have invalid entity IDs.")st.divider()
 if page == "Market Map":
     st.markdown('<div class="atlas-kicker">Explore the technology ecosystem</div>', unsafe_allow_html=True)
     st.title("The Market Atlas")
@@ -548,9 +547,14 @@ if page == "Market Map":
                 hovertemplate="<b>%{text[0]}</b><br>%{text[1]}<br>Evidence: %{customdata[0]}<extra></extra>", showlegend=False))
             edge_key = rel.get("relationship_id", "")
             edge_color = relationship_color(rel.get("relationship_type"), status)
-            fig.add_trace(go.Scatter(x=[(x1+x2)/2], y=[(y1+y2)/2], mode="markers",
-                marker={"size":18,"color":edge_color,"opacity":0.12,"line":{"width":1,"color":edge_color}},
-                customdata=[[edge_key]], text=["Select connection for explanation"],
+            hit_steps = [step / 10 for step in range(1, 10)]
+            fig.add_trace(go.Scatter(
+                x=[x1 + (x2-x1)*step for step in hit_steps],
+                y=[y1 + (y2-y1)*step for step in hit_steps], mode="markers",
+                marker={"size":16,"color":edge_color,"opacity":0.025,
+                        "line":{"width":1,"color":edge_color}},
+                customdata=[[edge_key] for _ in hit_steps],
+                text=["Select connection for explanation"] * len(hit_steps),
                 hovertemplate="<b>%{text}</b><extra></extra>", showlegend=False))
             connection_trace_lookup[len(fig.data)-1] = [edge_key]
         for candidate in visible_candidates:
@@ -563,9 +567,14 @@ if page == "Market Map":
                 text=[candidate.get("relationship_type","Inferred lead"),candidate.get("discovery_reason","Requires review")],
                 hovertemplate="<b>Inferred lead · %{text[0]}</b><br>%{text[1]}<extra></extra>",showlegend=False))
             candidate_key = candidate.get("candidate_id", "")
-            fig.add_trace(go.Scatter(x=[(x1+x2)/2],y=[(y1+y2)/2],mode="markers",
-                marker={"size":18,"color":"#D6A85F","opacity":0.14,"line":{"width":1,"color":"#D6A85F"}},
-                customdata=[[candidate_key]],text=["Select inferred lead for explanation"],
+            hit_steps = [step / 10 for step in range(1, 10)]
+            fig.add_trace(go.Scatter(
+                x=[x1 + (x2-x1)*step for step in hit_steps],
+                y=[y1 + (y2-y1)*step for step in hit_steps], mode="markers",
+                marker={"size":16,"color":"#D6A85F","opacity":0.025,
+                        "line":{"width":1,"color":"#D6A85F"}},
+                customdata=[[candidate_key] for _ in hit_steps],
+                text=["Select inferred lead for explanation"] * len(hit_steps),
                 hovertemplate="<b>%{text}</b><extra></extra>",showlegend=False))
             connection_trace_lookup[len(fig.data)-1] = [candidate_key]
 
@@ -618,10 +627,15 @@ if page == "Market Map":
                 hovertemplate="<b>%{text[0]} ↔ %{text[1]}</b><br>Underlying company relationships: %{customdata[0]}<br>Evidence: %{customdata[1]}<extra></extra>",showlegend=False))
             underlying_ids = list(edge.get("relationship_ids", []))
             sector_relationship_ids_in_view.update(underlying_ids)
-            fig.add_trace(go.Scatter(x=[(x1+x2)/2],y=[(y1+y2)/2],mode="markers",
-                marker={"size":20,"color":"#83CFC1","opacity":0.14,"line":{"width":1,"color":"#83CFC1"}},
-                customdata=[["sector:"+"|".join(sorted((edge["source_sector"],edge["target_sector"]))) ]],
-                text=["Select sector connection for underlying relationships"],
+            hit_steps = [step / 10 for step in range(1, 10)]
+            fig.add_trace(go.Scatter(
+                x=[x1 + (x2-x1)*step for step in hit_steps],
+                y=[y1 + (y2-y1)*step for step in hit_steps], mode="markers",
+                marker={"size":16,"color":"#83CFC1","opacity":0.025,
+                        "line":{"width":1,"color":"#83CFC1"}},
+                customdata=[["sector:"+"|".join(sorted((edge["source_sector"],edge["target_sector"])))]
+                            for _ in hit_steps],
+                text=["Select sector connection for underlying relationships"] * len(hit_steps),
                 hovertemplate="<b>%{text}</b><extra></extra>",showlegend=False))
             connection_trace_lookup[len(fig.data)-1] = underlying_ids
         sx=[]; sy=[]; slabels=[]; scustom=[]; ssizes=[]
@@ -797,8 +811,7 @@ elif page == "Entity Directory":
         )
     filtered = [
         node for node in nodes        if (type_filter == "All types" or node["entity_type"] == type_filter)
-        and (sector_filter == "All sectors" or node.get("subsector", "") == sector_filter)
-        and (
+        and (sector_filter == "All sectors" or node.get("subsector", "") == sector_filter)        and (
             not query
             or query.casefold() in node["name"].casefold()
             or query.casefold() in node.get("description", "").casefold()
