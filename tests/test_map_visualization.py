@@ -1,6 +1,6 @@
 import unittest
 
-from data.map_visualization import company_positions, relationship_color, sector_positions
+from data.map_visualization import (\n    company_positions, company_ecosystem_positions, relationship_color,\n    sector_graph_data, sector_node_positions, sector_positions,\n)
 
 
 class MapVisualizationTests(unittest.TestCase):
