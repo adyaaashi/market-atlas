@@ -427,14 +427,43 @@ def discover_relationships():
         read_csv(SEC_FILINGS_FILE),
         lambda text, _entities: detect_mentions(text, sec_patterns),
     )
+    # Merge article and issuer-filing evidence for the same symmetric competitor
+    # edge rather than emitting duplicate candidate rows.
+    merged = {}
+    for candidate in article_candidates + sec_candidates:
+        key = (candidate["source_id"], candidate["target_id"], candidate["relationship_type"])
+        if key not in merged:
+            merged[key] = candidate
+            continue
+        existing = merged[key]
+        try:
+            evidence = json.loads(existing.get("evidence_items") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            evidence = []
+        try:
+            incoming = json.loads(candidate.get("evidence_items") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            incoming = []
+        known = {(item.get("url"), item.get("title"), item.get("excerpt")) for item in evidence}
+        evidence.extend(
+            item for item in incoming
+            if (item.get("url"), item.get("title"), item.get("excerpt")) not in known
+        )
+        # Keep the SEC candidate as the primary record when available because
+        # issuer-disclosed evidence is more direct than article extraction.
+        primary = candidate if candidate.get("candidate_id", "").startswith("SEC") else existing
+        primary["evidence_items"] = json.dumps(evidence, ensure_ascii=False)
+        primary["evidence_count"] = str(len(evidence))
+        merged[key] = primary
+    evidence_candidates = list(merged.values())
     taxonomy_candidates = discover_market_overlap_candidates(
         entities,
         read_csv(SUBSECTORS_FILE),
         recorded_relationships=read_csv(RELATIONSHIPS_FILE),
-        evidence_candidates=article_candidates + sec_candidates,
+        evidence_candidates=evidence_candidates,
     )
     result = sorted(
-        article_candidates + sec_candidates + taxonomy_candidates,
+        evidence_candidates + taxonomy_candidates,
         key=lambda item: (float(item.get("confidence") or 0), item.get("published", "")),
         reverse=True,
     )
