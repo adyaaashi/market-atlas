@@ -1,0 +1,91 @@
+"""Issuer-disclosed competitor extraction from SEC filing text."""
+import hashlib
+import json
+import re
+
+COMPETITION_CUE = re.compile(
+    r"\b(?:compet(?:e|es|ed|ing) with|competitor(?:s)?|competitive pressure|"
+    r"principal competitors?|major competitors?|key competitors?|direct competitors?|"
+    r"competing products?|competitive landscape)\b", re.I,
+)
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9])")
+
+
+def discover_from_sec_filings(entities, filings, mention_detector):
+    """Create issuer-to-competitor candidates from explicit filing disclosures."""
+    companies = {
+        row.get("entity_id"): row for row in entities
+        if row.get("entity_id") and row.get("entity_type", "").casefold() == "company"
+    }
+    grouped = {}
+    for filing in filings:
+        form = (filing.get("form") or filing.get("form_type") or "").upper().strip()
+        if form and form not in {"10-K", "20-F", "10-K/A", "20-F/A"}:
+            continue
+        issuer_id = (filing.get("entity_id") or filing.get("company_entity_id") or "").strip()
+        issuer = companies.get(issuer_id)
+        body = filing.get("text") or filing.get("content") or filing.get("filing_text") or ""
+        if not issuer or not body:
+            continue
+        body = re.sub(r"\s+", " ", body)
+        for sentence in SENTENCE_SPLIT.split(body):
+            if not COMPETITION_CUE.search(sentence):
+                continue
+            competitors = sorted({
+                m["entity_id"] for m in mention_detector(sentence, entities)
+                if m.get("entity_id") in companies and m["entity_id"] != issuer_id
+            })
+            for target_id in competitors:
+                key = (issuer_id, target_id, "competition")
+                row = grouped.setdefault(key, {
+                    "source_id": issuer_id, "target_id": target_id,
+                    "source_name": issuer.get("name", issuer_id),
+                    "target_name": companies[target_id].get("name", target_id),
+                    "relationship_type": "competition", "confidence": "94.0",
+                    "review_status": "Needs review - issuer-disclosed",
+                    "article_title": f"{form or 'SEC filing'} competitor disclosure",
+                    "article_url": filing.get("filing_url") or filing.get("url") or "",
+                    "published": filing.get("filing_date") or filing.get("published") or "",
+                    "source_name_publication": issuer.get("name", issuer_id),
+                    "matched_entities": issuer.get("name", issuer_id) + "; " + companies[target_id].get("name", target_id),
+                    "discovery_reason": (
+                        f"The issuer identified this company in a competitor disclosure "
+                        f"within its {form or 'SEC filing'}. This is issuer-attributed evidence "
+                        "and remains subject to analyst review."
+                    ),
+                    "claim_status": "asserted",
+                    "relationship_scope": "segment_specific" if filing.get("segment") else "issuer_disclosed",
+                    "direction": "undirected",
+                    "evidence_excerpt": sentence.strip()[:1200],
+                    "evidence_count": "0", "independent_source_count": "0",
+                    "source_domain": "www.sec.gov",
+                    "score_components": json.dumps({
+                        "algorithm": "sec_competitor_disclosure_extraction",
+                        "form": form or "SEC filing",
+                        "segment": filing.get("segment", ""),
+                        "score_is_probability": False,
+                    }, sort_keys=True),
+                    "evidence_items": "[]", "_evidence": [],
+                })
+                evidence = {
+                    "title": row["article_title"],
+                    "url": filing.get("filing_url") or filing.get("url") or "",
+                    "published": filing.get("filing_date") or filing.get("published") or "",
+                    "publisher": "U.S. Securities and Exchange Commission",
+                    "excerpt": sentence.strip()[:1200],
+                    "domain": "www.sec.gov", "form": form or "SEC filing",
+                    "segment": filing.get("segment", ""),
+                }
+                if evidence not in row["_evidence"]:
+                    row["_evidence"].append(evidence)
+    output = []
+    for row in grouped.values():
+        evidence = row.pop("_evidence")
+        row["evidence_count"] = str(len(evidence))
+        row["evidence_items"] = json.dumps(evidence, ensure_ascii=False)
+        digest = hashlib.sha256(
+            "|".join((row["source_id"], row["target_id"], "competition", "sec")).encode()
+        ).hexdigest()[:14].upper()
+        row["candidate_id"] = "SEC" + digest
+        output.append(row)
+    return sorted(output, key=lambda item: (item["source_name"], item["target_name"]))
