@@ -27,15 +27,46 @@ def discover_from_sec_filings(entities, filings, mention_detector):
         body = filing.get("text") or filing.get("content") or filing.get("filing_text") or ""
         if not issuer or not body:
             continue
-        body = re.sub(r"\s+", " ", body)
-        for sentence in SENTENCE_SPLIT.split(body):
-            if not COMPETITION_CUE.search(sentence):
-                continue
-            competitors = sorted({
-                m["entity_id"] for m in mention_detector(sentence, entities)
-                if m.get("entity_id") in companies and m["entity_id"] != issuer_id
-            })
-            for target_id in competitors:
+        # Preserve paragraph boundaries: filings often introduce a competitor
+        # list with "Our competitors include:" and put each name in a separate
+        # HTML list item or table row.
+        paragraphs = [
+            re.sub(r"[ \t]+", " ", part).strip()
+            for part in re.split(r"\n+", body) if part.strip()
+        ]
+        disclosure_units = []
+        for index, paragraph in enumerate(paragraphs):
+            for sentence in SENTENCE_SPLIT.split(paragraph):
+                if not COMPETITION_CUE.search(sentence):
+                    continue
+                sentence_mentions = mention_detector(sentence, entities)
+                sentence_competitors = {
+                    m["entity_id"] for m in sentence_mentions
+                    if m.get("entity_id") in companies and m["entity_id"] != issuer_id
+                }
+                if sentence_competitors:
+                    disclosure_units.append((sentence, sentence_competitors))
+                    continue
+                # A cue-only lead-in may be followed by a bullet/table list.
+                # Collect consecutive rows containing known companies, but
+                # stop at the first non-company row after the list begins.
+                collected = set()
+                excerpts = []
+                for following in paragraphs[index + 1:index + 9]:
+                    following_mentions = mention_detector(following, entities)
+                    following_ids = {
+                        m["entity_id"] for m in following_mentions
+                        if m.get("entity_id") in companies and m["entity_id"] != issuer_id
+                    }
+                    if following_ids:
+                        collected.update(following_ids)
+                        excerpts.append(following)
+                    elif collected:
+                        break
+                if collected:
+                    disclosure_units.append((sentence + " " + " ; ".join(excerpts), collected))
+        for sentence, competitors in disclosure_units:
+            for target_id in sorted(competitors):
                 source_id, canonical_target_id = sorted((issuer_id, target_id))
                 source_company = companies[source_id]
                 target_company = companies[canonical_target_id]
