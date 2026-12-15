@@ -2,9 +2,7 @@ name: Market Atlas tests
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches: [main, "feature/**"]
 
 jobs:
   test:
