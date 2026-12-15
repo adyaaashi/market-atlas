@@ -445,40 +445,90 @@ if page == "Market Map":
     selected_sector = None
 
     if mode == "Company ecosystem":
-        scope = st.radio("Connection scope", ["Expanded ecosystem", "Direct connections"],
-                         horizontal=True, key="company_map_scope", label_visibility="collapsed")
+        scope = st.radio(
+            "Company map",
+            ["Entire ecosystem", "View by company"],
+            horizontal=True,
+            key="company_map_scope",
+            label_visibility="collapsed",
+        )
         names = [n["name"] for n in company_nodes]
         if not names:
             st.info("No companies are registered in the entity directory.")
             st.stop()
-        default_name = st.session_state.get("map_company_selector", names[0])
-        if default_name not in names:
-            default_name = names[0]
-        selected_name = st.selectbox("Center the map on", names, index=names.index(default_name), key="map_company_selector")
-        focal = next(n for n in company_nodes if n["name"] == selected_name)
-        focal_id = focal["entity_id"]
+
         graph_candidates = candidate_rows if include_candidates else []
-        max_depth = 2 if scope == "Expanded ecosystem" else 1
-        visible_positions, hop_distance = company_ecosystem_positions(
-            focal_id, company_nodes, company_relationships, graph_candidates, max_depth=max_depth
-        )
-        visible_nodes = [n for n in company_nodes if n["entity_id"] in visible_positions
-                         and (not search or search.casefold() in n["name"].casefold() or n["entity_id"] == focal_id)]
+        focal_id = None
+        selected_name = None
+        if scope == "View by company":
+            default_name = st.session_state.get("map_company_selector", names[0])
+            if default_name not in names:
+                default_name = names[0]
+            selected_name = st.selectbox(
+                "View ecosystem around",
+                names,
+                index=names.index(default_name),
+                key="map_company_selector",
+            )
+            focal = next(n for n in company_nodes if n["name"] == selected_name)
+            focal_id = focal["entity_id"]
+            visible_positions, hop_distance = company_ecosystem_positions(
+                focal_id, company_nodes, company_relationships,
+                graph_candidates, max_depth=2,
+            )
+            st.caption(
+                f"{selected_name} is the focal company. Ring 1 shows direct connections; "
+                "Ring 2 shows companies reached through one intermediary. A two-hop path "
+                "is not presented as a direct relationship."
+            )
+        else:
+            # The full ecosystem is the default map: every mapped company is shown,
+            # regardless of whether it currently has a recorded relationship.
+            visible_positions = force_layout(company_nodes, company_relationships)
+            hop_distance = {}
+            st.caption(
+                "Every mapped company is shown, including companies without recorded "
+                "connections. Select any node to inspect its profile and evidence."
+            )
+
+        visible_nodes = [
+            n for n in company_nodes
+            if n["entity_id"] in visible_positions
+            and (not search or search.casefold() in n["name"].casefold())
+        ]
         visible_ids = {n["entity_id"] for n in visible_nodes}
-        visible_relationships = [r for r in company_relationships
+        visible_relationships = [
+            r for r in company_relationships
             if r.get("source_id") in visible_ids and r.get("target_id") in visible_ids
             and (selected_status == "All evidence states" or r.get("evidence_status", "Unspecified") == selected_status)
-            and (selected_relationship_type == "All relationship types" or r.get("relationship_type", "Other") == selected_relationship_type)]
-        visible_candidates = [r for r in graph_candidates
+            and (selected_relationship_type == "All relationship types" or r.get("relationship_type", "Other") == selected_relationship_type)
+        ]
+        visible_candidates = [
+            r for r in graph_candidates
             if r.get("source_id") in visible_ids and r.get("target_id") in visible_ids
-            and (selected_relationship_type == "All relationship types" or r.get("relationship_type", "Other") == selected_relationship_type)]
+            and (selected_relationship_type == "All relationship types" or r.get("relationship_type", "Other") == selected_relationship_type)
+        ]
 
         metrics = st.columns(4)
         metrics[0].metric("Companies in view", len(visible_nodes))
         metrics[1].metric("Recorded links", len(visible_relationships))
         metrics[2].metric("Inferred leads", len(visible_candidates))
-        metrics[3].metric("Second-degree companies", sum(1 for n in visible_nodes if hop_distance.get(n["entity_id"]) == 2))
-        st.caption(f"{selected_name} is the focal company. Expanded mode includes up to two company-to-company hops. A two-hop path is not presented as a direct relationship.")
+        if scope == "View by company":
+            metrics[3].metric(
+                "Second-degree companies",
+                sum(1 for n in visible_nodes if hop_distance.get(n["entity_id"]) == 2),
+            )
+        else:
+            metrics[3].metric(
+                "Companies without recorded links",
+                sum(
+                    1 for n in visible_nodes
+                    if not any(
+                        r.get("source_id") == n["entity_id"] or r.get("target_id") == n["entity_id"]
+                        for r in company_relationships
+                    )
+                ),
+            )
 
         for rel in visible_relationships:
             sid, tid = rel["source_id"], rel["target_id"]
@@ -513,16 +563,16 @@ if page == "Market Map":
         for n in visible_nodes:
             eid=n["entity_id"]; x,y=visible_positions[eid]; sector=memberships.get(eid,"Unclassified")
             xs.append(x); ys.append(y); labels.append(n["name"])
-            custom.append([eid,sector,n.get("description",""),event_counts.get(eid,0),hop_distance.get(eid,0)])
+            custom.append([eid,sector,n.get("description",""),event_counts.get(eid,0),hop_distance.get(eid,"Not applicable" if scope == "Entire ecosystem" else 0)])
             colors.append(sector_colors.get(sector,"#36B89B"))
-            sizes.append((32 if eid==focal_id else 20)+min(event_counts.get(eid,0)*2,12))
+            sizes.append((32 if focal_id and eid==focal_id else 20)+min(event_counts.get(eid,0)*2,12))
         node_trace_index=len(fig.data)
         fig.add_trace(go.Scatter(x=xs,y=ys,mode="markers+text",text=labels,textposition="bottom center",
             textfont={"size":10,"color":"#E8EFEB"},customdata=custom,
             marker={"size":sizes,"color":colors,"opacity":.95,"line":{"width":1.5,"color":"#D8E7DF"}},
             hovertemplate="<b>%{text}</b><br>Sector: %{customdata[1]}<br>Graph distance: %{customdata[4]} hop(s)<br>Mapped events: %{customdata[3]}<br>%{customdata[2]}<extra></extra>",showlegend=False))
-        if scope == "Expanded ecosystem":
-            st.caption("Ring 1: direct connections · Ring 2: companies reached through one intermediary.")
+        if scope == "Entire ecosystem":
+            st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are inferred leads.")
     else:
         st.caption("Sector map contains sector nodes only. Each line summarizes recorded company relationships crossing sector boundaries.")
         visible_sector_nodes=[s for s in sector_nodes if not search or search.casefold() in s["name"].casefold()]
@@ -573,13 +623,16 @@ if page == "Market Map":
             break
 
     if mode=="Company ecosystem":
-        if selected_node is None: selected_node=next((n for n in visible_nodes if n["entity_id"]==focal_id),None)
+        if selected_node is None and scope == "View by company": selected_node=next((n for n in visible_nodes if n["entity_id"]==focal_id),None)
         if selected_node:
             eid=selected_node["entity_id"]; left,right=st.columns([1,1.7])
             with left:
                 st.markdown('<div class="atlas-kicker">Selected company</div>',unsafe_allow_html=True)
                 st.subheader(selected_node["name"]); st.write(selected_node.get("description",""))
-                st.caption(f"Graph distance from focal company: {hop_distance.get(eid,0)}")
+                if scope == "View by company":
+                    st.caption(f"Graph distance from {selected_name}: {hop_distance.get(eid,0)} hop(s)")
+                else:
+                    st.caption("Selected from the entire company ecosystem map.")
                 st.caption(f"Sector: {memberships.get(eid,'Unclassified')}")
             with right:
                 st.markdown("**Recorded relationships and evidence**")
@@ -633,7 +686,7 @@ if page == "Market Map":
 
     with st.expander("Map legend and interpretation"):
         if mode=="Company ecosystem":
-            st.markdown("- **Nodes:** companies only. Node color indicates sector membership.\n- **Solid lines:** recorded company-to-company relationships.\n- **Dashed gold lines:** extracted relationship leads requiring validation.\n- **Expanded ecosystem:** ring 1 is direct; ring 2 is reachable through one intermediary. A two-hop path is not a direct relationship.")
+            st.markdown("- **Nodes:** companies only. Node color indicates sector membership.\n- **Solid lines:** recorded company-to-company relationships.\n- **Dashed gold lines:** extracted relationship leads requiring validation.\n- **Entire ecosystem:** every mapped company is shown, including isolated companies.\n- **View by company:** shows the selected company and its first- and second-degree ecosystem. A two-hop path is not a direct relationship.")
         else:
             st.markdown("- **Nodes:** sectors only; companies and subsectors are not drawn.\n- **Lines:** aggregates of recorded company-to-company links crossing sector boundaries.\n- A sector-level line does not imply every company in either sector is connected.")
     
