@@ -239,7 +239,9 @@ def collect_sec(source,entities,session):
                 }
         payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         facts.extend(extract_company_facts(payload,entity,ticker,now())); time.sleep(.15)
-    return docs,facts,list(sec_filings.values())
+    if sec_filings:
+        write_csv(SEC_FILINGS,SEC_FILING_FIELDS,list(sec_filings.values()))
+    return docs,facts
 def run_pipeline(max_articles=100,max_companies=30,include_sec=True,due_only=False):
     try:
         from .source_scheduler import available_sources, due_sources, read_state, update_source_state, write_state
@@ -260,9 +262,8 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True,due_only=Fal
             if source["collector"]=="rss": raw=collect_rss(source,max_articles)
             elif source["collector"]=="gdelt": raw=collect_gdelt(source,entities,session,max_articles,max_companies)
             elif source["collector"]=="sec":
-                raw,facts,sec_filing_rows=collect_sec(source,entities,session)
+                raw,facts=collect_sec(source,entities,session)
                 for f in facts: facts_by_id[f["fact_id"]]=f
-                write_csv(SEC_FILINGS,SEC_FILING_FIELDS,sec_filing_rows)
             else: continue
             found=len(raw)
             for item in raw:
