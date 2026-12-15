@@ -109,6 +109,7 @@ sys.path.insert(0, str(DATA_DIR))
 from relationship_lifecycle import build_relationship_lifecycle
 from event_intelligence import build_events
 from market_views import build_sector_view, build_company_view
+from financial_analysis import build_financial_profile
 
 COLORS = {
     "Company": "#27B89A",
@@ -833,6 +834,21 @@ elif page == "Source Intelligence":
                         st.caption(metadata)
                     st.divider()
 
+    source_state_rows = load_csv(DATA_DIR / "source_state.csv")
+    if source_state_rows:
+        with st.expander("Source refresh health"):
+            state_by_id = {row.get("source_id"): row for row in source_state_rows}
+            st.dataframe([
+                {"Source": source.get("name", source.get("source_id", "")),
+                 "Status": state_by_id.get(source.get("source_id"), {}).get("last_status",
+                          state_by_id.get(source.get("source_id"), {}).get("status", "Not yet run")),
+                 "Last success": state_by_id.get(source.get("source_id"), {}).get("last_success_at",
+                               state_by_id.get(source.get("source_id"), {}).get("last_checked", "—")),
+                 "Next due": state_by_id.get(source.get("source_id"), {}).get("next_due_at", "Calculated from refresh interval"),
+                 "Cooldown until": state_by_id.get(source.get("source_id"), {}).get("cooldown_until", "—")}
+                for source in sources
+            ], use_container_width=True, hide_index=True)
+
     st.divider()
     st.subheader("Refresh source data")
     st.caption("Runs only sources whose configured refresh interval is due, while respecting failure cooldowns. Collection may take several minutes depending on SEC and news-provider availability.")
@@ -991,25 +1007,43 @@ elif page == "Company View":
         m4.metric("Financial observations", len(profile["financial_facts"]))
         st.divider()
         st.subheader("Financial profile")
-        selected_facts = [f for f in profile["financial_facts"]
-                          if str(f.get("selected_for_analysis", "")).casefold() == "true"
-                          and str(f.get("analysis_eligible", "")).casefold() == "true"]
-        if selected_facts:
-            latest_by_metric = {}
-            for fact in selected_facts:
-                metric = fact.get("metric", "")
-                if metric not in latest_by_metric or fact.get("normalized_period_end", "") > latest_by_metric[metric].get("normalized_period_end", ""):
-                    latest_by_metric[metric] = fact
-            st.dataframe([{"Metric": f["metric"].replace("_", " ").title(),
-                           "Value": f.get("normalized_value", ""),
-                           "Unit": f.get("normalized_unit", ""),
-                           "Period end": f.get("normalized_period_end", ""),
-                           "Observation": f.get("observation_type", ""),
-                           "Quality": f.get("data_quality_status", "")}
-                          for f in latest_by_metric.values()],
-                         use_container_width=True, hide_index=True)
+        financial_profile = build_financial_profile(profile["financial_facts"])
+        if financial_profile["metrics"]:
+            st.caption(f"Comparable standalone {financial_profile['period_class']} period ending {financial_profile['period_end']} · USD observations only")
+            metric_labels = [("revenue", "Revenue"), ("operating_income", "Operating income"),
+                             ("net_income", "Net income"), ("research_and_development", "R&D")]
+            financial_cols = st.columns(4)
+            for column, (metric, label) in zip(financial_cols, metric_labels):
+                value = financial_profile["metrics"].get(metric)
+                if value is not None:
+                    growth = financial_profile["growth"].get(metric, {}).get("yoy")
+                    delta = f"{growth:+.1f}% YoY" if growth is not None else None
+                    column.metric(label, f"${value:,.0f}", delta=delta)
+            ratio_rows = [{"Ratio": label, "Value": f"{value:.1f}%"}
+                          for key, label in [
+                              ("operating_margin", "Operating margin"),
+                              ("net_margin", "Net margin"),
+                              ("research_and_development_intensity", "R&D / revenue"),
+                              ("cash_to_assets", "Cash / assets")]
+                          if (value := financial_profile["ratios"].get(key)) is not None]
+            if ratio_rows:
+                st.caption("Margins and balance-sheet ratios use values from the same comparable period.")
+                st.dataframe(ratio_rows, use_container_width=True, hide_index=True)
+            growth_rows = [{"Metric": metric.replace("_", " ").title(),
+                            "Quarter-over-quarter": (f"{values['qoq']:+.1f}%" if values["qoq"] is not None else "—"),
+                            "Year-over-year": (f"{values['yoy']:+.1f}%" if values["yoy"] is not None else "—")}
+                           for metric, values in financial_profile["growth"].items()]
+            if growth_rows:
+                st.dataframe(growth_rows, use_container_width=True, hide_index=True)
+            latest_rows = [{"Metric": metric.replace("_", " ").title(),
+                            "Latest value": f"${item['value']:,.0f}",
+                            "Period end": item["period_end"],
+                            "Period type": item["period_class"]}
+                           for metric, item in financial_profile["latest_by_metric"].items()]
+            st.caption("Latest eligible observation by metric; dates can differ when issuers report on different schedules.")
+            st.dataframe(latest_rows, use_container_width=True, hide_index=True)
         else:
-            st.info("No eligible normalized financial observations are available for this company yet.")
+            st.info("No eligible standalone quarterly or annual USD observations are available for this company yet. YTD and point-in-time facts are intentionally excluded from flow ratios.")
         st.subheader("Recorded relationships")
         if profile["relationships"]:
             for rel in profile["relationships"]:
