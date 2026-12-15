@@ -325,7 +325,10 @@ def discover_from_records(entities, articles):
             item["domain"] for item in evidence_items
             if item["source_kind"] == "independent_publisher" and item["domain"]
         }
-        primary = items[0]
+        # Newest claim determines current lifecycle; do not hide termination behind an older, higher score.
+        primary = max(items, key=lambda x: (
+            x["article"].get("published", ""), x["score"]
+        ))
         corroboration = min(1.0, max(0, len(independent_domains) - 1) / 2)
         score_inputs = primary["score_inputs"]
         score, components = score_candidate(
@@ -338,7 +341,11 @@ def discover_from_records(entities, articles):
             score = round(score * 0.72, 1)
         elif primary["claim_status"] == "planned":
             score = round(score * 0.82, 1)
-        if len(independent_domains) >= 2:
+        if primary["claim_status"] == "ended":
+            review_status = "Needs review - reported ended"
+        elif primary["claim_status"] == "disputed":
+            review_status = "Needs review - disputed claim"
+        elif len(independent_domains) >= 2:
             review_status = "Needs review - corroborated"
         elif primary["claim_status"] == "uncertain":
             review_status = "Needs review - uncertain claim"

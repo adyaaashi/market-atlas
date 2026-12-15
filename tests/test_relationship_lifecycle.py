@@ -40,4 +40,11 @@ class RelationshipLifecycleTests(unittest.TestCase):
         self.assertEqual(rows[0]["record_kind"],"recorded_relationship")
         self.assertEqual(rows[0]["lifecycle_status"],"active_evidence")
 
+
+    def test_negated_termination_language_does_not_mark_relationship_ended(self):
+        candidate={"claim_status":"asserted","evidence_excerpt":"The agreement has not ended.",
+                   "published":"2026-12-01"}
+        now=datetime(2026,12,15,tzinfo=timezone.utc)
+        self.assertEqual(classify_evidence_state(candidate,now)[0],"active_evidence")
+
 if __name__=="__main__": unittest.main()

@@ -31,7 +31,8 @@ def classify_evidence_state(candidate,now=None):
     excerpt=candidate.get("evidence_excerpt","") or ""
     status=(candidate.get("claim_status","") or "").casefold()
     review=(candidate.get("review_status","") or "").casefold()
-    if status=="ended" or END_RE.search(excerpt): return "ended","Source excerpt reports termination or end language."
+    negated_end = re.search(r"\b(?:not|never|denied|did not)\s+(?:\w+\s+){0,2}(?:end(?:ed)?|terminat(?:e|ed)|expir(?:e|ed)|cancel(?:led|ed)|dissolv(?:e|ed))\b", excerpt, re.I)
+    if status=="ended" or (END_RE.search(excerpt) and not negated_end): return "ended","Source excerpt reports termination or end language."
     if DISPUTE_RE.search(excerpt) or "disput" in review: return "disputed","Source excerpt or review metadata indicates a disputed claim."
     if status in {"negated","rejected"}: return "not_established","The available claim is explicitly negated."
     if status=="planned" or PLAN_RE.search(excerpt): return "proposed","Evidence describes a plan or proposal rather than an established relationship."
