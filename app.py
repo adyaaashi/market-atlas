@@ -567,10 +567,16 @@ if page == "Market Map":
             colors.append(sector_colors.get(sector,"#36B89B"))
             sizes.append((32 if focal_id and eid==focal_id else 20)+min(event_counts.get(eid,0)*2,12))
         node_trace_index=len(fig.data)
+        company_hover = (
+            "<b>%{text}</b><br>Sector: %{customdata[1]}<br>"
+            + ("Mapped events: %{customdata[3]}<br>" if scope == "Entire ecosystem" else
+               "Graph distance: %{customdata[4]} hop(s)<br>Mapped events: %{customdata[3]}<br>")
+            + "%{customdata[2]}<extra></extra>"
+        )
         fig.add_trace(go.Scatter(x=xs,y=ys,mode="markers+text",text=labels,textposition="bottom center",
             textfont={"size":10,"color":"#E8EFEB"},customdata=custom,
             marker={"size":sizes,"color":colors,"opacity":.95,"line":{"width":1.5,"color":"#D8E7DF"}},
-            hovertemplate="<b>%{text}</b><br>Sector: %{customdata[1]}<br>Graph distance: %{customdata[4]} hop(s)<br>Mapped events: %{customdata[3]}<br>%{customdata[2]}<extra></extra>",showlegend=False))
+            hovertemplate=company_hover,showlegend=False))
         if scope == "Entire ecosystem":
             st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are inferred leads.")
     else:
