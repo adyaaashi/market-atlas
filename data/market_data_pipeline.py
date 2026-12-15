@@ -225,18 +225,21 @@ def collect_sec(source,entities,session):
         if not entity: continue
         sub=get_json(session,f"https://data.sec.gov/submissions/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         recent=sub.get("filings",{}).get("recent",{})
+        annual_filing_count=0
         for i,form in enumerate(recent.get("form",[])):
             if form not in FORMS: continue
             accession=recent["accessionNumber"][i]; filing=recent["filingDate"][i]; primary=recent["primaryDocument"][i]
             url=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/{primary}"
             docs.append({"source_id":source["source_id"],"source_name":"SEC EDGAR","source_type":"regulatory","trust_tier":"high","entity_id":entity_id,"title":f"{entity['name']} {form} filing ({filing})","url":url,"published":filing,"summary":f"SEC filing type {form}; accession {accession}.","language":"English","collection_method":"sec_submissions"})
-            if form in {"10-K","20-F"} and accession not in sec_filings:
-                filing_text=fetch_sec_filing_text(session,url,headers)
-                sec_filings[accession]={
-                    "entity_id":entity_id,"company_name":entity["name"],"form":form,
-                    "filing_date":filing,"accession":accession,"filing_url":url,
-                    "text":filing_text,"collected_at":now(),
-                }
+            if form in {"10-K","20-F"} and annual_filing_count < 2:
+                annual_filing_count += 1
+                if accession not in sec_filings:
+                    filing_text=fetch_sec_filing_text(session,url,headers)
+                    sec_filings[accession]={
+                        "entity_id":entity_id,"company_name":entity["name"],"form":form,
+                        "filing_date":filing,"accession":accession,"filing_url":url,
+                        "text":filing_text,"collected_at":now(),
+                    }
         payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         facts.extend(extract_company_facts(payload,entity,ticker,now())); time.sleep(.15)
     if sec_filings:
