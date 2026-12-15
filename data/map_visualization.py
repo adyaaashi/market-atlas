@@ -127,9 +127,10 @@ def sector_graph_data(nodes, subsectors, relationships):
                 item = edges.setdefault(key, {
                     "source_sector": key[0], "target_sector": key[1],
                     "relationship_count": 0, "status_counts": defaultdict(int),
-                    "relationship_types": defaultdict(int), "company_pairs": [],
+                    "relationship_types": defaultdict(int), "company_pairs": [], "relationship_ids": [],
                 })
                 item["relationship_count"] += 1
+                item["relationship_ids"].append(rel.get("relationship_id", ""))
                 item["status_counts"][(rel.get("evidence_status") or "unspecified").casefold()] += 1
                 item["relationship_types"][rel.get("relationship_type", "unknown")] += 1
                 item["company_pairs"].append((
@@ -140,6 +141,7 @@ def sector_graph_data(nodes, subsectors, relationships):
     for item in edges.values():
         item["status_counts"] = dict(item["status_counts"])
         item["relationship_types"] = dict(item["relationship_types"])
+        item["relationship_ids"] = [rid for rid in item["relationship_ids"] if rid]
         normalized_edges.append(item)
     return sector_nodes, normalized_edges
 

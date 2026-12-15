@@ -94,6 +94,7 @@ class MapVisualizationTests(unittest.TestCase):
         self.assertEqual({node["name"] for node in sector_nodes}, {"Compute", "Semiconductors"})
         self.assertEqual(len(edges), 1)
         self.assertEqual(edges[0]["relationship_count"], 2)
+        self.assertEqual(set(edges[0]["relationship_ids"]), {"R1", "R3"})
         self.assertEqual(edges[0]["status_counts"], {"reported": 1, "documented": 1})
         self.assertEqual(len(edges[0]["company_pairs"]), 2)
 
