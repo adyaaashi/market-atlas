@@ -12,7 +12,7 @@ class FinancialAnalysisTests(unittest.TestCase):
             fact("revenue",80,"2025-09-30"),fact("revenue",90,"2026-06-30"),fact("revenue",100,"2026-09-30"),
             fact("operating_income",16,"2025-09-30"),fact("operating_income",18,"2026-06-30"),fact("operating_income",20,"2026-09-30"),
             fact("net_income",15,"2026-09-30"),fact("research_and_development",10,"2026-09-30"),
-            fact("cash_and_equivalents",100,"2026-09-30"),fact("total_assets",500,"2026-09-30"),
+            fact("cash_and_equivalents",100,"2026-09-30","point_in_time"),fact("total_assets",500,"2026-09-30","point_in_time"),
         ]
         result=build_financial_profile(rows)
         self.assertEqual(result["period_end"],"2026-09-30")
