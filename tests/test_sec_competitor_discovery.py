@@ -26,6 +26,14 @@ class SECompetitorDiscoveryTests(unittest.TestCase):
         self.assertEqual({row["target_id"] for row in rows}, {"C2", "C3", "C4"})
         self.assertTrue(all(row["source_id"] == "C1" for row in rows))
 
+    def test_extracts_competitors_from_following_bullet_paragraphs(self):
+        rows = discover_from_sec_filings(ENTITIES, [{
+            "entity_id": "C1", "form": "10-K",
+            "text": "Our principal competitors include:\nSamsung Electronics\nEricsson\nHuawei\nOur products are sold globally.",
+        }], detect)
+        self.assertEqual({row["target_id"] for row in rows}, {"C2", "C3", "C4"})
+        self.assertTrue(all("principal competitors include" in row["evidence_excerpt"].lower() for row in rows))
+
     def test_ignores_unrelated_mentions_and_non_annual_filings(self):
         rows = discover_from_sec_filings(ENTITIES, [
             {"entity_id": "C1", "form": "10-K", "text": "Nokia and Apple operate globally."},
