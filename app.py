@@ -453,6 +453,18 @@ if page == "Market Map":
             and (not search or search.casefold() in node.get("name", "").casefold())
         ]
         visible_positions = sector_map_positions
+        if selected_sector_name != "All sectors":
+            sector_points = [
+                sector_map_positions[node["entity_id"]]
+                for node in visible_nodes if node["entity_id"] in sector_map_positions
+            ]
+            if sector_points:
+                center_x = sum(point[0] for point in sector_points) / len(sector_points)
+                center_y = sum(point[1] for point in sector_points) / len(sector_points)
+                visible_positions = {
+                    entity_id: (point[0] - center_x, point[1] - center_y)
+                    for entity_id, point in sector_map_positions.items()
+                }
         mode_caption = (
             "Companies are arranged in sector clusters. Links crossing cluster boundaries reveal "
             "documented relationships between parts of the technology ecosystem."
