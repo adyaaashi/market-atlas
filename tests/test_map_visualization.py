@@ -1,4 +1,4 @@
-from map_visualization import company_positions, relationship_color, sector_positions
+from data.map_visualization import company_positions, relationship_color, sector_positions
 
 
 def test_sector_positions_group_companies_and_are_deterministic():
