@@ -18,9 +18,9 @@ class PipelineTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import patch
         entries = [
-            SimpleNamespace(title="Old", link="https://example.com/old", published="2026-01-01", summary=""),
-            SimpleNamespace(title="Newest", link="https://example.com/new", published="2026-12-15", summary=""),
-            SimpleNamespace(title="Middle", link="https://example.com/mid", published="2026-11-01", summary=""),
+            {"title":"Old","link":"https://example.com/old","published":"2026-01-01","summary":""},
+            {"title":"Newest","link":"https://example.com/new","published":"2026-12-15","summary":""},
+            {"title":"Middle","link":"https://example.com/mid","published":"2026-11-01","summary":""},
         ]
         feed = SimpleNamespace(entries=entries, bozo=False)
         with patch.object(p.feedparser, "parse", return_value=feed):
