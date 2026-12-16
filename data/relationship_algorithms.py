@@ -90,9 +90,9 @@ def _roles(kind, match, left, right, sentence):
             return right, left, "directed", 0.90
         return left, right, "directed", 0.91
     if kind == "customer_or_deployment":
-        if any(token in phrase for token in ("customer of", "deploy", "adopt", "purchased", "orders", "from")):
-            return right, left, "directed", 0.88
-        return left, right, "directed", 0.86
+        # Normalize from the consuming company's perspective:
+        # customer/deployer/buyer -> supplier/provider.
+        return left, right, "directed", 0.88
     if kind == "licensing":
         if "from" in phrase or "receives" in phrase:
             return right, left, "directed", 0.93
