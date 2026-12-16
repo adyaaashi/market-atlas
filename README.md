@@ -6,8 +6,8 @@ It combines a company-and-sector knowledge graph with source acquisition, eviden
 
 ## Core capabilities
 
-- **Company and sector maps:** Explore tracked companies, curated subsectors, and their recorded relationships without mixing company nodes and sector nodes.
-- **Relationship intelligence:** Discover candidates across ten relationship types: acquisitions, strategic partnerships, investments, manufacturing and supply, compute and cloud, customers and deployments, technology integrations, research collaborations, licensing, and competition.
+- **Company, sector, and ecosystem maps:** Explore tracked companies, curated subsectors, and a separate evidence-backed multi-entity graph without mixing company nodes and sector nodes.
+- **Relationship intelligence:** Discover direct company relationships across ten relationship types and separate structural company-to-technology/industry/event candidates: acquisitions, strategic partnerships, investments, manufacturing and supply, compute and cloud, customers and deployments, technology integrations, research collaborations, licensing, and competition.
 - **Evidence provenance:** Keep source excerpts, publishers, publication dates, URLs, review status, and relationship explanations attached to claims. Investigative leads are not silently promoted to confirmed relationships.
 - **Company research:** Combine broad news collection, company-focused searches, and SEC issuer filings to identify explicit company-to-company claims and unresolved organizations.
 - **Market-context intelligence:** Retain selected macroeconomic, monetary-policy, energy, and statistical releases even when they do not name a tracked company. Curated keyword matches can create sector-level review leads without inventing direct company exposure.
