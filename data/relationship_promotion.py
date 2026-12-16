@@ -101,6 +101,7 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
     errors = validate_candidate_for_acceptance(candidate, entities)
     if decision == "accepted" and errors:
         raise ValueError("Cannot accept candidate: " + " ".join(errors))
+    entity_by_id = {row.get("entity_id"): row for row in entities or [] if row.get("entity_id")}
     source, target = candidate.get("source_id", ""), candidate.get("target_id", "")
     kind = candidate.get("relationship_type", "")
     relationship_id = _stable_id(source, target, kind)
@@ -116,10 +117,14 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
     description = candidate.get("discovery_reason") or candidate.get("evidence_excerpt", "")
     symmetric = kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}
     endpoint_key = tuple(sorted((source, target))) if symmetric else (source, target)
-    relation = next((row for row in relationships
-        if row.get("relationship_type") == kind and
-        (tuple(sorted((row.get("source_id", ""), row.get("target_id", ""))) if symmetric
-         else (row.get("source_id", ""), row.get("target_id", ""))) == endpoint_key), None)
+    relation = None
+    for row in relationships:
+        if row.get("relationship_type") != kind:
+            continue
+        row_pair = tuple(sorted((row.get("source_id", ""), row.get("target_id", "")))) if symmetric else (row.get("source_id", ""), row.get("target_id", ""))
+        if row_pair == endpoint_key:
+            relation = row
+            break
     if relation is not None:
         relationship_id = relation.get("relationship_id") or relationship_id
         relation["evidence_status"] = "Documented"
