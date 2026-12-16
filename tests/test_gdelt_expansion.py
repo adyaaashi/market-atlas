@@ -25,7 +25,7 @@ class GdeltCoverageExpansionTests(unittest.TestCase):
         }
         entities = [
             {"entity_id": f"C{i}", "name": f"Company {i}"}
-            for i in range(1, 7)
+            for i in range(1, 17)
         ]
 
         rows = collect_gdelt(source, entities, session, max_articles=100, max_companies=6)
