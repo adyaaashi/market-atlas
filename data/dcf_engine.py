@@ -462,7 +462,7 @@ def build_sensitivity_table(result: dict[str, Any]) -> list[dict[str, Any]]:
                     - bridge.get("other_claims", 0)
                 )
             rows.append({
-                "Discount rate": rate, "Terminal growth": growth,
+                "Discount rate (%)": rate * 100, "Terminal growth (%)": growth * 100,
                 "Equity value (USD)": equity,
                 "Value / diluted share (USD)": equity / shares,
                 "PV explicit cash flows (USD)": pv_explicit,
