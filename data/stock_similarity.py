@@ -200,9 +200,22 @@ def compare_price_series(target_prices, candidate_prices, minimum_observations=1
     correlation = _pearson(target_returns, candidate_returns)
     if correlation is None:
         return None
+    target_mean = sum(target_returns) / len(target_returns)
+    candidate_mean = sum(candidate_returns) / len(candidate_returns)
+    target_volatility = math.sqrt(sum((value - target_mean) ** 2 for value in target_returns) / len(target_returns))
+    candidate_volatility = math.sqrt(sum((value - candidate_mean) ** 2 for value in candidate_returns) / len(candidate_returns))
+    if target_volatility <= 0 or candidate_volatility <= 0:
+        return None
+    volatility_ratio = candidate_volatility / target_volatility
+    # A highly correlated but dramatically more/less volatile stock is not
+    # an equally close performance match. Penalize scale differences smoothly.
+    volatility_match = math.exp(-abs(math.log(volatility_ratio)))
+    similarity_score = max(0.0, correlation) * volatility_match * 100
     return {
         "correlation": correlation,
-        "similarity_score": round(correlation * 100, 1),
+        "volatility_ratio": volatility_ratio,
+        "volatility_match": volatility_match,
+        "similarity_score": round(similarity_score, 1),
         "observations": len(target_returns),
         "overlap_start": common[0],
         "overlap_end": common[-1],
@@ -251,7 +264,7 @@ def rank_similar_companies(target_entity_id, entities, ticker_rows, period,
         except Exception as exc:
             errors.append({"ticker": ticker, "company": entity.get("name", ticker),
                            "error": f"{type(exc).__name__}: {exc}"})
-    ranked.sort(key=lambda row: (row["correlation"], row["observations"]), reverse=True)
+    ranked.sort(key=lambda row: (row["similarity_score"], row["correlation"], row["observations"]), reverse=True)
     return {
         "target": {"entity_id": target_entity_id, "company": target.get("name", target_entity_id),
                    "ticker": target_ticker},
