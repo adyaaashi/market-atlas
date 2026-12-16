@@ -303,7 +303,7 @@ def discover_from_records(entities, articles):
                 issuer_name = article.get("issuer_name", "")
                 distinct = {m["entity_id"] for m in mentions}
                 if issuer_id in entity_lookup and issuer_id not in distinct:
-                    pronoun = re.search(r"\\b(?:we|us|our|ourselves)\\b", sentence, re.I)
+                    pronoun = re.search(r"\b(?:we|us|our|ourselves)\b", sentence, re.I)
                     if pronoun:
                         mentions.append({
                             "entity_id": issuer_id, "name": issuer_name or entity_lookup[issuer_id].get("name", issuer_id),
