@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 
 from data.dcf_database import (
-    dcf_database, initialize_database, load_dcf_facts,
+    dcf_database, derive_quarterly_facts, initialize_database, load_dcf_facts,
     rebuild_fact_selections, table_counts,
 )
 
@@ -111,3 +111,62 @@ def test_fact_selection_retains_provenance_and_loads_dcf_rows(tmp_path):
     assert rows[0]["metric"] == "operating_income"
     assert rows[0]["normalized_value"] == 129039000000
     assert rows[0]["source_url"] == "https://www.sec.gov/example"
+
+
+
+def test_ytd_facts_derive_source_linked_standalone_quarters(tmp_path):
+    database_path = tmp_path / "financial_data.sqlite"
+    initialize_database(database_path)
+    observations = [
+        ("Q1", "2025-01-01", "2025-03-31", 100.0, "quarter"),
+        ("H1", "2025-01-01", "2025-06-30", 230.0, "six_month_ytd"),
+        ("Q3YTD", "2025-01-01", "2025-09-30", 390.0, "nine_month_ytd"),
+        ("FY", "2025-01-01", "2025-12-31", 600.0, "annual"),
+    ]
+    with dcf_database(database_path) as connection:
+        connection.execute(
+            """INSERT INTO dcf_issuers
+               (issuer_id, cik, legal_name, created_at, updated_at)
+               VALUES ('C003', '0001652044', 'Alphabet Inc.', 'now', 'now')"""
+        )
+        for accession_suffix, start, end, value, period_class in observations:
+            accession = f"0001652044-26-{accession_suffix:0>6}"
+            connection.execute(
+                """INSERT INTO dcf_filings
+                   (accession, issuer_id, form, filing_date, report_period_end,
+                    filing_url, created_at)
+                   VALUES (?, 'C003', '10-Q', '2026-02-05', ?, 'https://www.sec.gov/example', 'now')""",
+                (accession, end),
+            )
+            raw_id = f"raw-{accession_suffix}"
+            normalized_id = f"norm-{accession_suffix}"
+            connection.execute(
+                """INSERT INTO dcf_raw_facts
+                   (raw_fact_id, issuer_id, accession, taxonomy, concept, unit,
+                    value_text, numeric_value, period_start, period_end, filed_date,
+                    form, fiscal_year, fiscal_period, dimensions_json, source_kind,
+                    source_url, source_location, raw_payload_json, ingested_at)
+                   VALUES (?, 'C003', ?, 'us-gaap', 'RevenueFromContractWithCustomerExcludingAssessedTax',
+                           'USD', ?, ?, ?, ?, '2026-02-05', '10-Q', '2025', ?, '{}',
+                           'companyfacts', 'https://www.sec.gov/example', 'Revenue', '{}', 'now')""",
+                (raw_id, accession, str(value), value, start, end, period_class),
+            )
+            connection.execute(
+                """INSERT INTO dcf_normalized_facts
+                   (normalized_fact_id, raw_fact_id, issuer_id, canonical_metric,
+                    normalized_value, normalized_unit, period_class, fiscal_year,
+                    fiscal_period, is_consolidated, transformation, mapping_version,
+                    normalizer_version, created_at)
+                   VALUES (?, ?, 'C003', 'revenue', ?, 'USD', ?, '2025', ?, 1,
+                           'identity', 'test-map', 'test-normalizer', 'now')""",
+                (normalized_id, raw_id, value, period_class, period_class),
+            )
+
+    assert derive_quarterly_facts(database_path, "C003") == 3
+    with dcf_database(database_path) as connection:
+        derived = connection.execute(
+            """SELECT normalized_value, period_start, period_end, source_fact_ids_json
+               FROM dcf_derived_facts ORDER BY period_end"""
+        ).fetchall()
+    assert [row["normalized_value"] for row in derived] == [130.0, 160.0, 210.0]
+    assert all(len(row["source_fact_ids_json"]) > 2 for row in derived)
