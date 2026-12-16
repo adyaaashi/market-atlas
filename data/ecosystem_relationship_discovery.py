@@ -77,7 +77,7 @@ def discover_ecosystem_relationships(entities, documents):
                 or "sec" in str(document.get("source_type", "")).casefold()
                 or bool(document.get("form") or document.get("form_type")))
             if is_sec_document and issuer and str(issuer.get("entity_type", "")).casefold() == "company" and issuer_id not in {row["entity"].get("entity_id") for row in mentions}:
-                issuer_reference = re.search(r"\\b(?:we|us|our|ourselves|the company|the group|the issuer)\\b", sentence, re.I)
+                issuer_reference = re.search(r"\b(?:we|us|our|ourselves|the company|the group|the issuer)\b", sentence, re.I)
                 if issuer_reference:
                     mentions.append({"entity": issuer, "start": issuer_reference.start(),
                         "end": issuer_reference.end(), "alias": issuer_reference.group(0),
