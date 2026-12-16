@@ -39,6 +39,24 @@ class RelationshipLinkPredictionTests(unittest.TestCase):
                         if {row["source_id"], row["target_id"]} == {"A", "C"})
         self.assertEqual(ac_score(without_illustrative), ac_score(with_illustrative))
 
+    def test_subsector_overlap_surfaces_company_with_no_confirmed_edges(self):
+        sony_entities = [
+            {"entity_id": "C035", "name": "Sony Group", "entity_type": "Company"},
+            {"entity_id": "C034", "name": "Apple", "entity_type": "Company"},
+        ]
+        rows = rank_investigative_links(
+            sony_entities, [], [],
+            subsectors=[{
+                "subsector_id": "SS018",
+                "subsector": "Consumer devices and electronics",
+                "company_ids": "C034;C035",
+            }],
+        )
+        pair = next(row for row in rows if {row["source_id"], row["target_id"]} == {"C034", "C035"})
+        self.assertEqual(pair["common_neighbors"], 0)
+        self.assertIn("Consumer devices and electronics", pair["shared_subsectors"])
+        self.assertEqual(pair["relationship_scope"], "investigative_lead_only")
+
     def test_repeated_comention_support_surfaces_isolated_company(self):
         leads = [{
             "source_id": "A", "target_id": "D",
