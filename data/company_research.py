@@ -168,7 +168,7 @@ def extract_company_claims(entity,documents,registry):
                 # sentence named that company and no other organization, and
                 # this sentence names one other organization plus an anaphor.
                 distinct_ids={m["entity_id"] for m in mentions}
-                anaphor=re.search(r"\\b(?:it|its|they|their|the company|the group|the issuer)\\b",sentence,re.I)
+                anaphor=re.search(r"\\b(?:it|its|they|their|we|our|us|ourselves|the company|the group|the issuer)\\b",sentence,re.I)
                 if previous_company_ids=={entity["entity_id"]} and len(distinct_ids)==1 and anaphor:
                     mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":anaphor.start(),"end":anaphor.end(),"surface":anaphor.group(0),"registered":True,"contextual_reference":True})
                     mentions.sort(key=lambda row:row["start"])
