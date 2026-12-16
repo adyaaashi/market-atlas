@@ -1478,6 +1478,11 @@ elif page == "Stock Similarity":
             )
             if matches:
                 best = matches[0]
+                if best["similarity_score"] <= 0:
+                    st.warning(
+                        "No positively similar return pattern was found in the available ticker universe "
+                        "for this period. The highest-ranked result is only the least dissimilar available match."
+                    )
                 metric_cols = st.columns(4)
                 metric_cols[0].metric("Closest match", best["company"])
                 metric_cols[1].metric("Ticker", best["ticker"])
