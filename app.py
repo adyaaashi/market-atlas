@@ -247,8 +247,8 @@ try:
     discovered_candidates = discover_relationships()
 except Exception as discovery_error:
     discovered_candidates = load_csv(CANDIDATES_FILE)
-discovered_candidates = [normalize_relationship_record(row) for row in discovered_candidates]
     st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
+discovered_candidates = [normalize_relationship_record(row) for row in discovered_candidates]
 def intelligence_fingerprint():
     watched_files = [
         ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE
