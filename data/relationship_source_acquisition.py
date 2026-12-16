@@ -67,8 +67,19 @@ def build_relationship_coverage(entities, documents, candidates, searched_catego
         for category in RELATIONSHIP_QUERY_TEMPLATES:
             document_count = len(docs_by_company.get((entity_id, category), set()))
             candidate_count = candidates_by_company.get((entity_id, category), 0)
-            searched = category in searched_categories.get(entity_id, [])
-            status = "evidence_found" if candidate_count else ("searched_no_candidate" if searched or document_count else "not_searched")
+            search_record = searched_categories.get(entity_id, {})
+            if isinstance(search_record, dict):
+                search_state = search_record.get(category, "not_searched")
+            else:
+                search_state = "completed" if category in search_record else "not_searched"
+            if candidate_count:
+                status = "evidence_found"
+            elif search_state == "failed":
+                status = "search_failed"
+            elif search_state in {"completed", "completed_empty"} or document_count:
+                status = "searched_no_candidate"
+            else:
+                status = "not_searched"
             output.append({"entity_id": entity_id, "company": entity.get("name", entity_id),
                            "category": category, "documents_found": document_count,
                            "candidates_found": candidate_count, "search_status": status,
