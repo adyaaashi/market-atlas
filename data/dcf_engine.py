@@ -169,6 +169,8 @@ def derive_discount_rate(model: str, snapshot: dict[str, Any], assumptions: dict
     premium = _number(assumptions.get("equity_risk_premium"))
     if risk_free is None or beta is None or premium is None:
         return {"status": "blocked", "errors": ["Risk-free rate, levered beta and equity risk premium are required to derive CAPM cost of equity."]}
+    if not 0 <= risk_free < 1 or not 0 <= premium <= 1 or not -5 <= beta <= 5:
+        return {"status": "blocked", "errors": ["Review CAPM inputs: risk-free rate and equity risk premium must be 0%–100%; beta must be between -5 and 5."]}
     cost_of_equity = risk_free + beta * premium
     if not 0 < cost_of_equity < 1:
         return {"status": "blocked", "errors": ["CAPM cost of equity must be between 0% and 100%; review risk-free rate, beta and equity risk premium."]}
@@ -253,6 +255,10 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
                 errors.append(f"Year {index}: {key.replace('_', ' ')} is required.")
             elif key in {"tax_rate", "maintenance_capex_share"} and not 0 <= value <= 1:
                 errors.append(f"Year {index}: {key.replace('_', ' ')} must be between 0% and 100%.")
+            elif key == "revenue_growth" and not -1 < value <= 2:
+                errors.append(f"Year {index}: revenue growth must be greater than -100% and no more than 200%.")
+            elif key in {"da_pct_revenue", "capex_pct_revenue", "total_capex_pct_revenue"} and value < 0:
+                errors.append(f"Year {index}: {key.replace('_', ' ')} cannot be negative.")
             elif key.endswith("_pct_revenue") and not -2 <= value <= 2:
                 errors.append(f"Year {index}: {key.replace('_', ' ')} is outside the supported -200% to 200% range.")
     discount = derive_discount_rate(model, snapshot, assumptions)
