@@ -216,6 +216,60 @@ def _parse_editor(model: str, edited: pd.DataFrame, years: int):
 def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     data_dir: str | Path) -> None:
     data_dir = Path(data_dir)
+    # DCF workspace contrast: white surfaces with deep-navy text, avoiding
+    # low-contrast gray text on pale warning/metric cards.
+    st.markdown("""
+    <style>
+    [data-testid="stAlert"] {
+      background: #FFFFFF !important;
+      border: 1px solid #CBD5E1 !important;
+      color: #102A56 !important;
+    }
+    [data-testid="stAlert"] * {
+      color: #102A56 !important;
+      opacity: 1 !important;
+    }
+    [data-testid="stMetric"] {
+      background: #FFFFFF !important;
+      border: 1px solid #CBD5E1 !important;
+      color: #102A56 !important;
+    }
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"] {
+      color: #102A56 !important;
+    }
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"] {
+      background: #FFFFFF !important;
+      border: 1px solid #CBD5E1 !important;
+      border-radius: 10px !important;
+    }
+    [data-testid="stDataFrame"] * {
+      color: #102A56 !important;
+    }
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="select"] > div {
+      background: #FFFFFF !important;
+      border: 1px solid #94A3B8 !important;
+      color: #102A56 !important;
+    }
+    div[data-baseweb="input"] input,
+    div[data-baseweb="select"] * {
+      color: #102A56 !important;
+    }
+    .stButton button {
+      background: #102A56 !important;
+      border: 1px solid #102A56 !important;
+      color: #FFFFFF !important;
+    }
+    .stButton button:hover {
+      background: #183B70 !important;
+      border-color: #183B70 !important;
+      color: #FFFFFF !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
     st.markdown('<div class="atlas-kicker">Intrinsic value · source-backed assumptions</div>', unsafe_allow_html=True)
     st.title("DCF Valuation")
     st.caption(
