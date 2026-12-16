@@ -3,7 +3,18 @@
 ## Collection sources
 - GDELT: broad news discovery across tracked companies, queried in small batches with bounded retries and request pacing for HTTP 429/5xx responses.
 - SEC EDGAR: filing metadata and selected standardized XBRL facts (revenue, net income, assets, cash, operating income, and R&D where reported).
-- Official RSS feeds: the configured company and technology feeds.
+- Official company and technology RSS feeds.
+- Official market-context RSS feeds: Federal Reserve press releases and monetary policy, EIA energy reporting and press releases, ECB press releases, and BLS statistical releases. These are marked market-context sources and may be retained as review-only documents without a tracked-company mention.
+
+
+
+## Market-context documents and sector review leads
+
+Sources with coverage_scope=market_context are allowed to retain a document without a tracked-company match. Such a document remains needs_review and receives no company entity ID. Company-scoped sources retain the stricter rule: a document without a tracked-company match is rejected.
+
+Unassigned context documents are compared with the curated keyword lists in subsectors.csv. Matching terms can create context_only_review events attached to sector nodes, including macro/financial conditions and trade/industrial policy. The event stores the matched terms and source URL. These are sector-relevance leads only: they do not establish company exposure, causation, financial impact, or a company-to-company relationship.
+
+The News Monitor labels these records as market context. Sector View separates context-only review leads from company-linked events. Unmatched context documents remain available in the News Monitor but are not forced into a sector.
 
 ## SEC issuer crosswalk and access
 The entity-to-ticker/CIK mapping is in `company_tickers.csv`. The collector uses this local crosswalk and the SEC's `data.sec.gov` submissions and company-facts endpoints.
