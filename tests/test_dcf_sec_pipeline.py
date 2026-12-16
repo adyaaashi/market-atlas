@@ -3,6 +3,7 @@ from data.dcf_database import dcf_database, initialize_database
 from data.dcf_sec_pipeline import (
     CONCEPTS, classify_period, custom_metric_candidate, expand_submission_history,
     ingest_companyfacts, issuer_universe, parse_inline_xbrl,
+    rebuild_normalizations_from_archive,
 )
 
 
@@ -147,6 +148,55 @@ def test_unmapped_company_fact_is_preserved_and_queued(tmp_path):
     assert review_count == 1
 
 
+
+
+def test_backfill_combines_matching_depreciation_and_amortization(tmp_path):
+    database_path = tmp_path / "financial_data.sqlite"
+    initialize_database(database_path)
+    accession = "0001652044-26-000001"
+    with dcf_database(database_path) as connection:
+        connection.execute(
+            """INSERT INTO dcf_issuers
+               (issuer_id, cik, legal_name, created_at, updated_at)
+               VALUES ('C003', '0001652044', 'Alphabet Inc.', 'now', 'now')"""
+        )
+        connection.execute(
+            """INSERT INTO dcf_filings
+               (accession, issuer_id, form, filing_date, report_period_end,
+                filing_url, created_at)
+               VALUES (?, 'C003', '10-K', '2026-02-05', '2025-12-31',
+                       'https://www.sec.gov/example', 'now')""",
+            (accession,),
+        )
+        for fact_id, concept, value in (
+            ("dep", "Depreciation", 100.0),
+            ("amort", "AmortizationOfIntangibleAssets", 20.0),
+        ):
+            connection.execute(
+                """INSERT INTO dcf_raw_facts
+                   (raw_fact_id, issuer_id, accession, taxonomy, concept, unit,
+                    value_text, numeric_value, context_id, period_start, period_end,
+                    filed_date, form, fiscal_year, fiscal_period, dimensions_json,
+                    source_kind, source_url, source_location, raw_payload_json, ingested_at)
+                   VALUES (?, 'C003', ?, 'us-gaap', ?, 'USD', ?, ?, 'FY2025',
+                           '2025-01-01', '2025-12-31', '2026-02-05', '10-K',
+                           '2025', 'FY', '{}', 'companyfacts', 'https://www.sec.gov/example',
+                           '', '{}', 'now')""",
+                (fact_id, accession, concept, str(value), value),
+            )
+
+    result = rebuild_normalizations_from_archive(database_path)
+    with dcf_database(database_path) as connection:
+        normalized = connection.execute(
+            """SELECT normalized_value, transformation, transformation_note
+               FROM dcf_normalized_facts
+               WHERE issuer_id='C003' AND canonical_metric='depreciation_and_amortization'"""
+        ).fetchone()
+
+    assert result["issuers_processed"] == 1
+    assert normalized["normalized_value"] == 120.0
+    assert normalized["transformation"] == "sum_components"
+    assert "same SEC filing" in normalized["transformation_note"]
 
 def test_companyfacts_comparative_observation_uses_period_end_fiscal_year(tmp_path):
     database_path = tmp_path / "financial_data.sqlite"
