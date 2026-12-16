@@ -366,7 +366,10 @@ def discover_from_records(entities, articles):
                     previous_company_ids = explicit_ids
                     continue
                 claims = extract_relationships(sentence, mentions)
-                previous_company_ids = explicit_ids
+                # Preserve all possible antecedents. If two companies occur
+                # in this sentence, the next sentence's "it/they" is ambiguous
+                # and must not be assigned to only the explicitly named one.
+                previous_company_ids = distinct
                 if not claims:
                     continue
                 for claim in claims:
