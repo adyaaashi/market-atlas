@@ -181,8 +181,10 @@ def resolve_organization_mentions(mentions, registry):
 def extract_company_claims(entity,documents,registry):
     try:
         from .discover_relationships import classify_claim,source_domain,source_quality,recency_score
+        from .semantic_relationship_extractor import extract_paragraph_relationships
     except ImportError:
         from discover_relationships import classify_claim,source_domain,source_quality,recency_score
+        from semantic_relationship_extractor import extract_paragraph_relationships
     aliases=_aliases(entity)
     focal_re=re.compile(r"(?<![A-Za-z0-9])(?:"+"|".join(re.escape(x) for x in aliases)+r")(?![A-Za-z0-9])",re.I)
     enriched=enrich_articles_with_full_text(documents,limit=min(100,len(documents)))
@@ -253,6 +255,58 @@ def extract_company_claims(entity,documents,registry):
                 if claim.get("direction_type")=="undirected" and source["entity_id"]>target["entity_id"]:
                     source,target=target,source
                 claims.append({"candidate_id":"CR"+_id(entity["entity_id"],other["entity_id"],claim["type"],doc.get("url"),sentence)[:14].upper(),"source_id":source["entity_id"],"target_id":target["entity_id"],"source_name":source["name"],"target_name":target["name"],"relationship_type":claim["type"],"confidence":str(score),"review_status":"Needs review - unresolved organization" if not other.get("registered") else "Needs review - company-specific evidence","article_title":doc.get("title",""),"article_url":doc.get("url",""),"published":doc.get("published",""),"source_name_publication":doc.get("source_name",""),"matched_entities":entity["name"]+"; "+other["name"],"discovery_reason":"Company-specific search; explicit relationship predicate in a sentence naming the focal company and extracted organization. Human review required.","claim_status":status,"relationship_scope":"direct","direction":claim.get("direction","undetermined"),"direction_semantics":json.dumps(direction_schema(claim["type"]),sort_keys=True),"evidence_excerpt":sentence[:900],"evidence_count":"1","independent_source_count":"0","source_domain":domain,"score_components":json.dumps(score_parts,sort_keys=True),"evidence_items":json.dumps([{"title":doc.get("title",""),"url":doc.get("url",""),"published":doc.get("published",""),"publisher":doc.get("source_name",""),"excerpt":sentence[:900],"domain":domain,"source_kind":source_kind}],ensure_ascii=False)})
+        # Run the shared hybrid extractor over the paragraph/document corpus.
+        # SEC issuer filings may resolve first-person issuer language; ordinary
+        # news articles must name both companies explicitly.
+        issuer_context = entity if doc.get("collection_method") == "sec_issuer_filing" else None
+        for semantic in extract_paragraph_relationships(corpus, registry, issuer=issuer_context):
+            if entity["entity_id"] not in {semantic["source_id"], semantic["target_id"]}:
+                continue
+            other_id = semantic["target_id"] if semantic["source_id"] == entity["entity_id"] else semantic["source_id"]
+            other = next((row for row in registry if row.get("entity_id") == other_id), None)
+            if not other:
+                continue
+            source = next(row for row in registry if row.get("entity_id") == semantic["source_id"])
+            target = next(row for row in registry if row.get("entity_id") == semantic["target_id"])
+            if semantic["relationship_type"] in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"} and source["entity_id"] > target["entity_id"]:
+                source, target = target, source
+            key = (source["entity_id"], target["entity_id"], semantic["relationship_type"], doc.get("url", ""))
+            if any((row.get("source_id"), row.get("target_id"), row.get("relationship_type"), row.get("article_url", "")) == key for row in claims):
+                continue
+            domain = source_domain(doc.get("url", ""))
+            source_score, source_kind = source_quality(domain)
+            excerpt = semantic.get("evidence_excerpt", "")
+            score, score_parts = score_relationship(
+                semantic["relationship_type"], 1.0, semantic.get("extraction_confidence", 0.7),
+                0.9, source_score, 0.0, recency_score(doc.get("published", "")), excerpt,
+            )
+            evidence_item = {"title": doc.get("title", ""), "url": doc.get("url", ""),
+                "published": doc.get("published", ""), "publisher": doc.get("source_name", ""),
+                "excerpt": excerpt, "domain": domain, "source_kind": source_kind}
+            claims.append({
+                "candidate_id": "CRSEM" + _id(entity["entity_id"], other_id, semantic["relationship_type"], doc.get("url"), excerpt)[:14].upper(),
+                "source_id": source["entity_id"], "target_id": target["entity_id"],
+                "source_name": source.get("name", source["entity_id"]), "target_name": target.get("name", target["entity_id"]),
+                "relationship_type": semantic["relationship_type"], "confidence": str(score),
+                "review_status": "Needs review - hybrid company-specific extraction",
+                "article_title": doc.get("title", ""), "article_url": doc.get("url", ""),
+                "published": doc.get("published", ""), "source_name_publication": doc.get("source_name", ""),
+                "matched_entities": source.get("name", source["entity_id"]) + "; " + target.get("name", target["entity_id"]),
+                "discovery_reason": "Company-specific document processed by the shared hybrid relationship extractor. Human review required.",
+                "claim_status": semantic.get("claim_status", "asserted"), "relationship_scope": semantic.get("relationship_scope", "direct"),
+                "direction": semantic.get("direction", "undetermined"),
+                "direction_semantics": json.dumps(direction_schema(semantic["relationship_type"]), sort_keys=True),
+                "evidence_excerpt": excerpt, "evidence_count": "1", "independent_source_count": "0",
+                "source_domain": domain, "score_components": json.dumps(score_parts, sort_keys=True),
+                "evidence_items": json.dumps([evidence_item], ensure_ascii=False),
+                "relationship_context": semantic.get("relationship_context", ""),
+                "extraction_method": semantic.get("extraction_method", "hybrid_rules_v1"),
+                "extraction_confidence": semantic.get("extraction_confidence", ""),
+                "evidence_quality": features if False else "unrated_pending_source_assessment",
+                "corroboration_count": "0", "current_validity": semantic.get("current_validity", "unknown"),
+                "valid_from": "", "valid_to": "", "first_observed": "",
+                "last_confirmed": doc.get("published", ""), "source_ids": doc.get("document_id", ""),
+            })
     return claims,list(unresolved.values())
 
 def research_company(entity,registry_entities,max_records=100,session=None):
