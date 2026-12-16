@@ -65,64 +65,139 @@ def _pair(mentions, trigger):
             best = (key, first, second)
     return (best[1], best[2]) if best else (None, None)
 
-def _roles(kind, match, left, right, sentence):
+def _resolve_acquisition_roles(match, left, right, sentence):
     phrase = match.group(0).casefold()
-    before = sentence[max(0, match.start()-35):match.start()].casefold()
     after = sentence[match.end():match.end()+100].casefold()
-    # Symmetric relationships have canonical endpoints; their direction is not
-    # inferred from sentence order.
-    if kind in {"strategic_partnership", "technology_integration", "research_collaboration", "competition"}:
-        return left, right, "undetermined", 0.80
-    if kind == "acquisition":
-        if re.match(r"\s*(?:by|from)\b", after) or phrase in {"was acquired by", "has been acquired by"}:
-            return right, left, "directed", 0.96
-        return left, right, "directed", 0.94
-    if kind == "investment":
-        if "received" in before or "from" in phrase:
-            return right, left, "directed", 0.88
-        return left, right, "directed", 0.90
-    if kind == "manufacturing_or_supply":
-        if "manufactured by" in phrase or "from" in phrase or re.match(r"\s*(?:by|from)\b", after):
-            return right, left, "directed", 0.90
-        return left, right, "directed", 0.90
-    if kind == "compute_or_cloud":
-        if any(token in phrase for token in ("runs on", "hosted on", "powered by", "training on", "inference on")):
-            return right, left, "directed", 0.90
-        return left, right, "directed", 0.91
-    if kind == "customer_or_deployment":
-        # Normalize from the consuming company's perspective:
-        # customer/deployer/buyer -> supplier/provider.
-        return left, right, "directed", 0.88
-    if kind == "licensing":
-        if "from" in phrase or "receives" in phrase:
-            return right, left, "directed", 0.93
-        return left, right, "directed", 0.93
-    return left, right, "undetermined", 0.55
+    passive = phrase in {"was acquired by", "has been acquired by"} or bool(re.match(r"\s*(?:by|from)\b", after))
+    return (right, left, "directed", 0.96) if passive else (left, right, "directed", 0.94)
 
-def extract_relationship(sentence, mentions):
-    """Select the strongest local predicate and the nearest defensible company pair."""
-    if len({m["entity_id"] for m in mentions}) < 2:
+def _resolve_partnership_roles(match, left, right, sentence):
+    return left, right, "undetermined", 0.80
+
+def _resolve_investment_roles(match, left, right, sentence):
+    phrase = match.group(0).casefold()
+    before = sentence[max(0, match.start()-45):match.start()].casefold()
+    passive = "received" in before or "from" in phrase
+    return (right, left, "directed", 0.88) if passive else (left, right, "directed", 0.90)
+
+def _resolve_supply_roles(match, left, right, sentence):
+    phrase = match.group(0).casefold()
+    passive = "manufactured by" in phrase or "from" in phrase
+    return (right, left, "directed", 0.90) if passive else (left, right, "directed", 0.90)
+
+def _resolve_compute_roles(match, left, right, sentence):
+    phrase = match.group(0).casefold()
+    provider_is_right = any(token in phrase for token in (
+        "runs on", "hosted on", "powered by", "training on", "inference on"
+    ))
+    return (right, left, "directed", 0.90) if provider_is_right else (left, right, "directed", 0.91)
+
+def _resolve_customer_roles(match, left, right, sentence):
+    # Customer/deployer/buyer -> supplier/provider. This is intentionally
+    # different from supply and cloud edges, which point provider -> consumer.
+    return left, right, "directed", 0.88
+
+def _resolve_technology_roles(match, left, right, sentence):
+    return left, right, "undetermined", 0.80
+
+def _resolve_research_roles(match, left, right, sentence):
+    return left, right, "undetermined", 0.80
+
+def _resolve_licensing_roles(match, left, right, sentence):
+    phrase = match.group(0).casefold()
+    passive = "from" in phrase or "receives" in phrase
+    return (right, left, "directed", 0.93) if passive else (left, right, "directed", 0.93)
+
+def _resolve_competition_roles(match, left, right, sentence):
+    return left, right, "undetermined", 0.80
+
+def _detect_profile(kind, sentence, mentions, role_resolver):
+    """Shared low-level mechanics; each relationship owns its predicate and role resolver."""
+    rule = next((row for row in RULES if row[0] == kind), None)
+    if rule is None:
         return None
-    candidates = []
-    for kind, pattern, direction_type, _weights in RULES:
-        for match in pattern.finditer(sentence or ""):
-            left, right = _pair(mentions, {"start": match.start(), "end": match.end()})
-            if not left or not right:
-                continue
-            distance = abs(match.start()-left["end"]) + abs(right["start"]-match.end())
-            # Prefer a predicate with a company on each side; then closest pair.
-            sided = left["end"] <= match.start() and right["start"] >= match.end()
-            candidates.append((0 if sided else 1, distance, match.start(), kind, match, direction_type, left, right))
-    if not candidates:
+    _kind, pattern, direction_type, _weights = rule
+    best = None
+    for match in pattern.finditer(sentence or ""):
+        left, right = _pair(mentions, {"start": match.start(), "end": match.end()})
+        if not left or not right:
+            continue
+        distance = abs(match.start()-left["end"]) + abs(right["start"]-match.end())
+        sided = left["end"] <= match.start() and right["start"] >= match.end()
+        rank = (0 if sided else 1, distance, match.start())
+        if best is None or rank < best[0]:
+            best = (rank, match, left, right)
+    if best is None:
         return None
-    _, _, _, kind, match, direction_type, left, right = min(candidates, key=lambda x: x[:3])
-    source, target, direction, clarity = _roles(kind, match, left, right, sentence)
+    rank, match, left, right = best
+    source, target, direction, clarity = role_resolver(match, left, right, sentence)
     return {
         "type": kind,
         "trigger": {"start": match.start(), "end": match.end(), "text": match.group(0)},
         "source": source, "target": target, "direction": direction,
         "role_clarity": clarity, "direction_type": direction_type,
+        "_selection_rank": rank,
     }
+
+# Each direct relationship type has its own detector and role-resolution policy.
+# Common pair selection is deliberately shared infrastructure, not shared
+# relationship logic.
+def _detect_acquisition(sentence, mentions):
+    return _detect_profile("acquisition", sentence, mentions, _resolve_acquisition_roles)
+
+def _detect_strategic_partnership(sentence, mentions):
+    return _detect_profile("strategic_partnership", sentence, mentions, _resolve_partnership_roles)
+
+def _detect_investment(sentence, mentions):
+    return _detect_profile("investment", sentence, mentions, _resolve_investment_roles)
+
+def _detect_manufacturing_or_supply(sentence, mentions):
+    return _detect_profile("manufacturing_or_supply", sentence, mentions, _resolve_supply_roles)
+
+def _detect_compute_or_cloud(sentence, mentions):
+    return _detect_profile("compute_or_cloud", sentence, mentions, _resolve_compute_roles)
+
+def _detect_customer_or_deployment(sentence, mentions):
+    return _detect_profile("customer_or_deployment", sentence, mentions, _resolve_customer_roles)
+
+def _detect_technology_integration(sentence, mentions):
+    return _detect_profile("technology_integration", sentence, mentions, _resolve_technology_roles)
+
+def _detect_research_collaboration(sentence, mentions):
+    return _detect_profile("research_collaboration", sentence, mentions, _resolve_research_roles)
+
+def _detect_licensing(sentence, mentions):
+    return _detect_profile("licensing", sentence, mentions, _resolve_licensing_roles)
+
+def _detect_competition(sentence, mentions):
+    return _detect_profile("competition", sentence, mentions, _resolve_competition_roles)
+
+RELATIONSHIP_DETECTORS = (
+    _detect_acquisition,
+    _detect_strategic_partnership,
+    _detect_investment,
+    _detect_manufacturing_or_supply,
+    _detect_compute_or_cloud,
+    _detect_customer_or_deployment,
+    _detect_technology_integration,
+    _detect_research_collaboration,
+    _detect_licensing,
+    _detect_competition,
+)
+
+def extract_relationship(sentence, mentions):
+    """Run each relationship algorithm independently and select its best claim."""
+    if len({mention["entity_id"] for mention in mentions}) < 2:
+        return None
+    candidates = [
+        result for detector in RELATIONSHIP_DETECTORS
+        if (result := detector(sentence, mentions)) is not None
+    ]
+    if not candidates:
+        return None
+    selected = min(candidates, key=lambda result: result["_selection_rank"])
+    selected.pop("_selection_rank", None)
+    return selected
 
 def _relationship_adjustment(kind, text):
     text = (text or "").casefold()
