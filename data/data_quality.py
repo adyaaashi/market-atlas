@@ -96,6 +96,8 @@ def build_data_quality_report(
         if e.get("entity_type") == "Company" and e.get("entity_id")
     }
     status_counts = defaultdict(int)
+    coverage_scope_counts = defaultdict(int)
+    unassigned_context_document_count = 0
     freshness = {"0-7 days": 0, "8-30 days": 0, "31-90 days": 0,
                  "90+ days": 0, "date unavailable": 0}
     sources = defaultdict(lambda: {
@@ -116,6 +118,10 @@ def build_data_quality_report(
     for doc in documents or []:
         status = (doc.get("filter_status") or "unknown").casefold()
         status_counts[status] += 1
+        scope = (doc.get("coverage_scope") or "company").casefold()
+        coverage_scope_counts[scope] += 1
+        if scope == "market_context" and not _split(doc.get("entity_ids", "")):
+            unassigned_context_document_count += 1
         source_id = doc.get("source_id", "")
         item = sources[source_id]
         item["source_id"] = source_id
@@ -236,6 +242,9 @@ def build_data_quality_report(
     return {
         "document_count": len(documents or []),
         "status_counts": dict(status_counts),
+        "coverage_scope_counts": dict(coverage_scope_counts),
+        "market_context_document_count": coverage_scope_counts.get("market_context", 0),
+        "unassigned_context_document_count": unassigned_context_document_count,
         "freshness": freshness,
         "source_coverage": source_rows,
         "company_coverage": company_rows,
