@@ -72,6 +72,12 @@ def test_custom_operating_income_extension_is_suggested_conservatively():
     assert custom_metric_candidate("company:Income") is None
 
 
+def test_d_and_a_standard_and_issuer_extension_concepts_are_mapped():
+    assert "Depreciation" in CONCEPTS["depreciation_and_amortization"]
+    assert custom_metric_candidate("msft:DepreciationAmortizationAndOther") == "depreciation_and_amortization"
+    assert custom_metric_candidate("company:DepreciationExpense") is None
+
+
 def test_inline_xbrl_parser_extracts_value_and_period_context():
     document = """
     <html><body>
