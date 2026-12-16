@@ -425,7 +425,7 @@ for research_doc in company_research_documents:
         known_company_document_keys.add(research_key)
 normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
 relationship_lifecycle_candidates = [
-    row for row in discovered_candidates
+    row for row in discovered_candidates + ecosystem_candidates
     if row.get("relationship_type") != "market_overlap"
 ]
 lifecycle_records = build_relationship_lifecycle(
