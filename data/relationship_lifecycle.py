@@ -5,7 +5,7 @@ from pathlib import Path
 BASE_DIR=Path(__file__).resolve().parent.parent
 DATA_DIR=BASE_DIR/"data"
 HISTORY_FILE=DATA_DIR/"relationship_history.csv"
-HISTORY_FIELDS=["transition_id","relationship_key","source_id","target_id","relationship_type","previous_status","new_status","observed_at","evidence_date","evidence_url","reason"]
+HISTORY_FIELDS=["transition_id","relationship_key","source_id","target_id","relationship_type","previous_status","new_status","observed_at","evidence_date","evidence_url","reason","first_observed"]
 END_RE=re.compile(r"\b(terminated|ended|expired|cancelled|canceled|dissolved|wound down|discontinued|no longer|ended its|terminated its)\b",re.I)
 DISPUTE_RE=re.compile(r"\b(disput(?:e|es|ed)|den(?:y|ies|ied)|challenge(?:s|d)? the claim|inaccurate|false)\b",re.I)
 PLAN_RE=re.compile(r"\b(plan(?:s|ned)? to|propos(?:e|es|ed)|intend(?:s|ed)? to|subject to approval|will launch|set to)\b",re.I)
@@ -63,16 +63,37 @@ def build_relationship_lifecycle(candidates,history_path=None,now=None,recorded_
             "source_name_publication":latest_item.get("source_name",""),"record_kind":"recorded_relationship",
             "recorded_description":rel.get("description","")})
     output=[]
+    first_seen_by_key={}
+    for item in history:
+        key=item.get("relationship_key","")
+        observed=item.get("first_observed") or item.get("observed_at","")
+        if key and observed:
+            current=first_seen_by_key.get(key,"")
+            first_seen_by_key[key]=min(current,observed) if current else observed
     for candidate in inputs:
         key="|".join((candidate.get("source_id",""),candidate.get("target_id",""),candidate.get("relationship_type","")))
         state,reason=classify_evidence_state(candidate,now); previous=latest.get(key,{}).get("new_status","")
         evidence_date=candidate.get("published",""); evidence_url=candidate.get("article_url","")
-        output.append({**candidate,"lifecycle_status":state,"lifecycle_reason":reason,"last_evidence_date":evidence_date})
+        first_observed=candidate.get("first_observed") or first_seen_by_key.get(key) or candidate.get("collected_at") or now.isoformat()
+        last_confirmed=candidate.get("last_confirmed") or (evidence_date if state not in {"ended","disputed","not_established"} else "")
+        try:
+            import json
+            evidence_items=json.loads(candidate.get("evidence_items") or "[]")
+        except (TypeError,ValueError):
+            evidence_items=[]
+        source_ids=sorted({str(item.get("document_id") or item.get("source_id") or item.get("url") or "") for item in evidence_items if item.get("document_id") or item.get("source_id") or item.get("url")})
+        output.append({**candidate,"lifecycle_status":state,"lifecycle_reason":reason,
+            "last_evidence_date":evidence_date,"valid_from":candidate.get("valid_from",""),
+            "valid_to":candidate.get("valid_to",""),"first_observed":first_observed,
+            "last_confirmed":last_confirmed,"claim_status":candidate.get("claim_status") or state,
+            "relationship_scope":candidate.get("relationship_scope",""),
+            "source_ids":json.dumps(source_ids,ensure_ascii=False)})
         if state!=previous:
             history.append({"transition_id":_stable_id(key,previous,state,evidence_date,evidence_url),
                 "relationship_key":key,"source_id":candidate.get("source_id",""),"target_id":candidate.get("target_id",""),
                 "relationship_type":candidate.get("relationship_type",""),"previous_status":previous,"new_status":state,
-                "observed_at":now.isoformat(),"evidence_date":evidence_date,"evidence_url":evidence_url,"reason":reason})
+                "observed_at":now.isoformat(),"evidence_date":evidence_date,"evidence_url":evidence_url,"reason":reason,
+                "first_observed":first_observed})
     unique={row["transition_id"]:row for row in history}
     _write_csv(history_path,HISTORY_FIELDS,list(unique.values()))
     return output
