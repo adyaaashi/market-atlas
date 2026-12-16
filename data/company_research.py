@@ -190,7 +190,7 @@ def extract_company_claims(entity,documents,registry):
     enriched=enrich_articles_with_full_text(documents,limit=min(100,len(documents)))
     claims=[]; unresolved={}
     for doc in enriched:
-        corpus="\n".join(x for x in (doc.get("title",""),doc.get("summary",""),doc.get("full_text","")) if x)
+        corpus="\n\n".join(x for x in (doc.get("title",""),doc.get("summary",""),doc.get("full_text","")) if x)
         previous_company_ids=set()
         for sentence in re.split(r"(?<=[.!?])\s+",corpus):
             if not sentence.strip(): continue
