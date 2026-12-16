@@ -702,6 +702,73 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
     return ingested, review_count
 
 
+
+def rebuild_normalizations_from_archive(database_path: Path = DATABASE_PATH,
+                                        analysis_years: int = ANALYSIS_YEARS) -> dict[str, int]:
+    """Apply current concept mappings to already archived raw facts without SEC requests."""
+    cutoff_year = datetime.now(timezone.utc).year - analysis_years
+    inserted = 0
+    issuers = 0
+    with dcf_database(database_path) as connection:
+        issuer_ids = [row["issuer_id"] for row in connection.execute(
+            "SELECT issuer_id FROM dcf_issuers ORDER BY issuer_id"
+        ).fetchall()]
+        for issuer_id in issuer_ids:
+            issuers += 1
+            rows = connection.execute(
+                """SELECT r.* FROM dcf_raw_facts r
+                   WHERE r.issuer_id=? AND r.taxonomy <> 'dei'
+                     AND NOT EXISTS (
+                       SELECT 1 FROM dcf_normalized_facts n
+                       WHERE n.raw_fact_id=r.raw_fact_id
+                     )""",
+                (issuer_id,),
+            ).fetchall()
+            for row in rows:
+                metric = (TAG_TO_METRIC.get(row["concept"])
+                          if row["taxonomy"] == "us-gaap" else None)
+                metric = metric or custom_metric_candidate(
+                    f'{row["taxonomy"]}:{row["concept"]}'
+                )
+                if metric is None or not row["period_end"]:
+                    continue
+                if int(str(row["period_end"])[:4]) < cutoff_year:
+                    continue
+                period_class = classify_period(
+                    metric, row["period_start"], row["period_end"]
+                )
+                if period_class == "unknown_duration":
+                    continue
+                normalized_unit = canonical_unit(metric, row["unit"])
+                if metric not in SHARE_METRICS | PER_SHARE_METRICS and normalized_unit != "USD":
+                    continue
+                try:
+                    value = float(row["numeric_value"])
+                except (TypeError, ValueError):
+                    continue
+                dimensions = json.loads(row["dimensions_json"] or "{}")
+                norm_id = stable_id(
+                    row["raw_fact_id"], metric, "sec-concept-map-v1", PIPELINE_VERSION
+                )
+                connection.execute(
+                    """INSERT OR IGNORE INTO dcf_normalized_facts
+                       (normalized_fact_id, raw_fact_id, issuer_id, canonical_metric,
+                        normalized_value, normalized_unit, period_class, fiscal_year,
+                        fiscal_period, is_consolidated, transformation,
+                        transformation_note, mapping_version, normalizer_version, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'identity',
+                               'Backfilled from preserved SEC raw fact using updated concept mapping.',
+                               'sec-concept-map-v1', ?, ?)""",
+                    (norm_id, row["raw_fact_id"], issuer_id, metric, value,
+                     normalized_unit, period_class, str(row["period_end"])[:4],
+                     row["fiscal_period"] or "", int(not dimensions),
+                     PIPELINE_VERSION, utcnow()),
+                )
+                inserted += connection.execute("SELECT changes()").fetchone()[0]
+    return {"issuers_processed": issuers, "normalized_facts_added": inserted}
+
+
+
 def upsert_issuer(connection, issuer: dict[str, str]) -> None:
     now = utcnow()
     connection.execute(
@@ -1021,7 +1088,13 @@ def main() -> None:
                         help="Years normalized for DCF; raw facts and filing metadata remain archived.")
     parser.add_argument("--rebuild-selections-only", action="store_true",
                         help="Rebuild current fiscal-year selections from the local archive without SEC network requests.")
+    parser.add_argument("--rebuild-normalizations-only", action="store_true",
+                        help="Apply updated concept mappings to archived raw facts without SEC network requests.")
     args = parser.parse_args()
+    if args.rebuild_normalizations_only:
+        initialize_database(args.database)
+        print(json.dumps(rebuild_normalizations_from_archive(args.database, args.analysis_years), indent=2))
+        return
     if args.rebuild_selections_only:
         initialize_database(args.database)
         with dcf_database(args.database) as connection:
