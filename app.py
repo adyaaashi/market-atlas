@@ -1039,12 +1039,13 @@ elif page == "Source Intelligence":
     st.title("Source Intelligence")
     st.caption("Company-organized findings extracted from collected source titles and summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
 
-    quality_cols = st.columns(4)
+    quality_cols = st.columns(5)
     quality_cols[0].metric("Collected documents", data_quality["document_count"])
     quality_cols[1].metric("Accepted", data_quality["status_counts"].get("accepted", 0))
     quality_cols[2].metric("Needs review", data_quality["status_counts"].get("needs_review", 0))
     quality_cols[3].metric("Companies with financials",
                            f"{data_quality['companies_with_financials']} / {len(data_quality['company_coverage'])}")
+    quality_cols[4].metric("Market-context documents", data_quality["market_context_document_count"])
     with st.expander("Document freshness"):
         st.dataframe([{"Publication age": label, "Documents": count}
                       for label, count in data_quality["freshness"].items()],
