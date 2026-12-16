@@ -25,7 +25,7 @@ DOCUMENT_FIELDS = ["document_id","focal_entity_id","focal_company","source_name"
 CANDIDATE_FIELDS = ["candidate_id","source_id","target_id","source_name","target_name","relationship_type","confidence","review_status","article_title","article_url","published","source_name_publication","matched_entities","discovery_reason","claim_status","relationship_scope","direction","evidence_excerpt","evidence_count","independent_source_count","source_domain","score_components","evidence_items"]
 UNRESOLVED_FIELDS = ["organization_id","focal_entity_id","focal_company","organization_name","first_seen_in","source_url","published","context","resolution_status","matched_entity_id"]
 ORG_SUFFIX = re.compile(r"\b(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|PLC|GmbH|Holdings|Technologies|Technology|Systems|Semiconductor|Networks|Telecom|University|Institute|Bank|Group|Labs|Laboratories|Foundation)\b", re.I)
-CAPITALIZED = re.compile(r"(?<![\w])(?:[A-Z][A-Za-z0-9&'.-]*(?:\s+(?:of|the|and|&|[A-Z][A-Za-z0-9&'.-]*)){0,4})")
+CAPITALIZED = re.compile(r"(?<![\w])(?:[A-Z][A-Za-z0-9&'.-]*(?:\s+(?:of|the|&|[A-Z][A-Za-z0-9&'.-]*)){0,4})")
 RELATION_CONTEXT = re.compile(r"\b(acquir\w*|merg\w*|partner\w*|alliance|invest\w*|fund\w*|supplier|suppl\w*|manufactur\w*|fabricat\w*|customer|deploy\w*|adopt\w*|host\w*|cloud|compute|integrat\w*|licen[cs]\w*|research collaboration|joint research|co-develop\w*|compet\w*|rival\w*)\b", re.I)
 STOP = {"The","This","That","These","Those","According","However","Meanwhile","Today","Yesterday","Reuters","Bloomberg","The Verge","TechCrunch","United States","Europe","Asia"}
 
