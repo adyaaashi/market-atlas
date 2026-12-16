@@ -112,32 +112,124 @@ def _resolve_competition_roles(match, left, right, sentence):
     return left, right, "undetermined", 0.80
 
 def _detect_profile(kind, sentence, mentions, role_resolver):
-    """Shared low-level mechanics; each relationship owns its predicate and role resolver."""
+    """Return every distinct company-pair claim supported by this profile."""
     rule = next((row for row in RULES if row[0] == kind), None)
     if rule is None:
-        return None
+        return []
     _kind, pattern, direction_type, _weights = rule
-    best = None
+    results = []
+    seen = set()
     for match in pattern.finditer(sentence or ""):
         left, right = _pair(mentions, {"start": match.start(), "end": match.end()})
         if not left or not right:
             continue
-        distance = abs(match.start()-left["end"]) + abs(right["start"]-match.end())
-        sided = left["end"] <= match.start() and right["start"] >= match.end()
-        rank = (0 if sided else 1, distance, match.start())
-        if best is None or rank < best[0]:
-            best = (rank, match, left, right)
-    if best is None:
-        return None
-    rank, match, left, right = best
-    source, target, direction, clarity = role_resolver(match, left, right, sentence)
-    return {
-        "type": kind,
-        "trigger": {"start": match.start(), "end": match.end(), "text": match.group(0)},
-        "source": source, "target": target, "direction": direction,
-        "role_clarity": clarity, "direction_type": direction_type,
-        "_selection_rank": rank,
+        rank = (
+            0 if left["end"] <= match.start() and right["start"] >= match.end() else 1,
+            abs(match.start()-left["end"]) + abs(right["start"]-match.end()),
+            match.start(),
+        )
+        source, target, direction, clarity = role_resolver(match, left, right, sentence)
+        identity = (source["entity_id"], target["entity_id"], match.group(0).casefold())
+        if identity in seen:
+            continue
+        seen.add(identity)
+        results.append({
+            "type": kind,
+            "trigger": {"start": match.start(), "end": match.end(), "text": match.group(0)},
+            "source": source, "target": target, "direction": direction,
+            "role_clarity": clarity, "direction_type": direction_type,
+            "_selection_rank": rank,
+        })
+    return results
+
+# Each direct relationship type has its own detector and role-resolution policy.
+# Common pair selection is deliberately shared infrastructure, not shared
+# relationship logic. Each detector may return multiple claims from one sentence.
+def _detect_acquisition(sentence, mentions):
+    return _detect_profile("acquisition", sentence, mentions, _resolve_acquisition_roles)
+
+def _detect_strategic_partnership(sentence, mentions):
+    return _detect_profile("strategic_partnership", sentence, mentions, _resolve_partnership_roles)
+
+def _detect_investment(sentence, mentions):
+    return _detect_profile("investment", sentence, mentions, _resolve_investment_roles)
+
+def _detect_manufacturing_or_supply(sentence, mentions):
+    return _detect_profile("manufacturing_or_supply", sentence, mentions, _resolve_supply_roles)
+
+def _detect_compute_or_cloud(sentence, mentions):
+    return _detect_profile("compute_or_cloud", sentence, mentions, _resolve_compute_roles)
+
+def _detect_customer_or_deployment(sentence, mentions):
+    return _detect_profile("customer_or_deployment", sentence, mentions, _resolve_customer_roles)
+
+def _detect_technology_integration(sentence, mentions):
+    return _detect_profile("technology_integration", sentence, mentions, _resolve_technology_roles)
+
+def _detect_research_collaboration(sentence, mentions):
+    return _detect_profile("research_collaboration", sentence, mentions, _resolve_research_roles)
+
+def _detect_licensing(sentence, mentions):
+    return _detect_profile("licensing", sentence, mentions, _resolve_licensing_roles)
+
+def _detect_competition(sentence, mentions):
+    return _detect_profile("competition", sentence, mentions, _resolve_competition_roles)
+
+RELATIONSHIP_DETECTORS = (
+    _detect_acquisition,
+    _detect_strategic_partnership,
+    _detect_investment,
+    _detect_manufacturing_or_supply,
+    _detect_compute_or_cloud,
+    _detect_customer_or_deployment,
+    _detect_technology_integration,
+    _detect_research_collaboration,
+    _detect_licensing,
+    _detect_competition,
+)
+
+def extract_relationships(sentence, mentions):
+    """Return all distinct, independently supported claims in a sentence.
+
+    Overlapping triggers are resolved to the more specific profile, preventing
+    generic phrases such as 'powered by' from creating both cloud and generic
+    integration edges. Distinct triggers and company pairs are retained.
+    """
+    if len({mention["entity_id"] for mention in mentions}) < 2:
+        return []
+    priority = {
+        "acquisition": 100, "investment": 95, "licensing": 90,
+        "manufacturing_or_supply": 88, "compute_or_cloud": 87,
+        "customer_or_deployment": 86, "research_collaboration": 85,
+        "strategic_partnership": 80, "competition": 78,
+        "technology_integration": 60,
     }
+    candidates = []
+    for detector in RELATIONSHIP_DETECTORS:
+        candidates.extend(detector(sentence, mentions))
+    candidates.sort(key=lambda result: (
+        -priority.get(result["type"], 0),
+        result["_selection_rank"],
+        result["trigger"]["start"],
+    ))
+    selected = []
+    for candidate in candidates:
+        span = (candidate["trigger"]["start"], candidate["trigger"]["end"])
+        overlaps = any(
+            span[0] < existing["trigger"]["end"] and span[1] > existing["trigger"]["start"]
+            for existing in selected
+        )
+        if overlaps:
+            continue
+        candidate.pop("_selection_rank", None)
+        selected.append(candidate)
+    return sorted(selected, key=lambda result: result["trigger"]["start"])
+
+
+def extract_relationship(sentence, mentions):
+    """Backward-compatible single-result wrapper for older callers."""
+    candidates = extract_relationships(sentence, mentions)
+    return candidates[0] if candidates else None
 
 # Each direct relationship type has its own detector and role-resolution policy.
 # Common pair selection is deliberately shared infrastructure, not shared
