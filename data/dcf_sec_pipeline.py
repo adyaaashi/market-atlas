@@ -607,6 +607,23 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
                     # including unmapped concepts and facts outside the DCF window.
                     if taxonomy == "dei":
                         continue
+                    # Company Facts can reference accessions outside TRACKED_FORMS.
+                    # Create a minimal catalog row so raw-fact and review-queue foreign
+                    # keys remain valid without discarding the original accession.
+                    if accession:
+                        accession_url = (
+                            f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/"
+                            f"{accession.replace('-', '')}/"
+                        )
+                        connection.execute(
+                            """INSERT OR IGNORE INTO dcf_filings
+                               (accession, issuer_id, form, filing_date, report_period_end,
+                                filing_url, is_amendment, retrieval_status, created_at)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, 'metadata_only', ?)""",
+                            (accession, issuer_id, form or "OTHER",
+                             filed or end, end, accession_url,
+                             int(str(form).endswith("/A")), utcnow()),
+                        )
                     raw_id = stable_id(cik, accession, taxonomy, concept, unit,
                                        start, end, value, context)
                     try:
