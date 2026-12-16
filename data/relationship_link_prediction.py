@@ -57,7 +57,7 @@ def _topology_features(left, right, neighbors):
     }
 
 
-def rank_investigative_links(entities, relationships, co_mention_leads,
+def rank_investigative_links(entities, relationships, co_mention_leads, subsectors=None,
                              minimum_score=0.0, limit=500):
     """Rank unconnected pairs using topology and repeated co-mention support.
 
@@ -81,13 +81,27 @@ def rank_investigative_links(entities, relationships, co_mention_leads,
             continue
         co_mentions[pair] = lead
 
+    subsector_membership = defaultdict(set)
+    subsector_names = {}
+    for row in subsectors or []:
+        subsector_id = (row.get("subsector_id") or "").strip()
+        subsector_name = (row.get("subsector") or subsector_id).strip()
+        if not subsector_id:
+            continue
+        subsector_names[subsector_id] = subsector_name
+        for company_id in (row.get("company_ids") or "").replace(",", ";").split(";"):
+            if company_id.strip():
+                subsector_membership[company_id.strip()].add(subsector_id)
+
     candidate_pairs = set(co_mentions)
     ids = sorted(company_ids)
     for left, right in combinations(ids, 2):
-        if tuple(sorted((left, right))) in confirmed_pairs:
+        pair = tuple(sorted((left, right)))
+        if pair in confirmed_pairs:
             continue
-        if neighbors.get(left, set()) & neighbors.get(right, set()):
-            candidate_pairs.add((left, right))
+        if (neighbors.get(left, set()) & neighbors.get(right, set())
+                or subsector_membership.get(left, set()) & subsector_membership.get(right, set())):
+            candidate_pairs.add(pair)
 
     rows = []
     for left, right in candidate_pairs:
@@ -95,6 +109,10 @@ def rank_investigative_links(entities, relationships, co_mention_leads,
         if pair in confirmed_pairs or left not in company_ids or right not in company_ids:
             continue
         features = _topology_features(left, right, neighbors)
+        shared_subsectors = sorted(
+            subsector_membership.get(left, set()) & subsector_membership.get(right, set())
+        )
+        shared_subsector_names = [subsector_names.get(value, value) for value in shared_subsectors]
         lead = co_mentions.get(pair, {})
         article_count = int(lead.get("distinct_article_count") or 0)
         domain_count = int(lead.get("distinct_domain_count") or 0)
@@ -105,12 +123,14 @@ def rank_investigative_links(entities, relationships, co_mention_leads,
         aa_score = _saturate(features["adamic_adar"], 1.0)
         ra_score = _saturate(features["resource_allocation"], 1.0)
         pa_score = _saturate(features["preferential_attachment"], 10.0)
+        taxonomy_support = min(1.0, len(shared_subsectors) / 2.0)
         score = (
-            0.25 * features["jaccard"]
-            + 0.25 * aa_score
-            + 0.15 * ra_score
+            0.20 * features["jaccard"]
+            + 0.20 * aa_score
+            + 0.10 * ra_score
             + 0.10 * pa_score
-            + 0.25 * co_mention_support
+            + 0.20 * co_mention_support
+            + 0.20 * taxonomy_support
         )
         if score < minimum_score:
             continue
@@ -121,6 +141,8 @@ def rank_investigative_links(entities, relationships, co_mention_leads,
             reasons.append(f"{article_count} co-mentioned article(s)")
         if domain_count:
             reasons.append(f"{domain_count} distinct publisher domain(s)")
+        if shared_subsector_names:
+            reasons.append("shared subsector(s): " + ", ".join(shared_subsector_names))
         rows.append({
             "source_id": pair[0],
             "target_id": pair[1],
@@ -130,6 +152,8 @@ def rank_investigative_links(entities, relationships, co_mention_leads,
             "relationship_type": "",
             "relationship_scope": "investigative_lead_only",
             "common_neighbors": features["common_neighbors"],
+            "shared_subsectors": ";".join(shared_subsector_names),
+            "taxonomy_support": round(taxonomy_support, 6),
             "jaccard": features["jaccard"],
             "adamic_adar": features["adamic_adar"],
             "resource_allocation": features["resource_allocation"],
@@ -137,7 +161,7 @@ def rank_investigative_links(entities, relationships, co_mention_leads,
             "co_mention_articles": article_count,
             "co_mention_domains": domain_count,
             "reason": "; ".join(reasons) or "shared graph-neighborhood structure",
-            "method": "Jaccard + Adamic-Adar + Resource Allocation + Preferential Attachment + co-mention support",
+            "method": "Jaccard + Adamic-Adar + Resource Allocation + Preferential Attachment + co-mention + subsector overlap",
         })
     return sorted(
         rows,
