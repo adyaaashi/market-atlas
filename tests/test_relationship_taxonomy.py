@@ -1,4 +1,6 @@
+import csv
 import unittest
+from pathlib import Path
 
 from data.relationship_taxonomy import (
     CANONICAL_RELATIONSHIP_TYPES,
@@ -54,6 +56,18 @@ class RelationshipTaxonomyTests(unittest.TestCase):
         self.assertEqual(report["legacy_alias_counts"], {"compute_partnership": 1})
         self.assertEqual(report["unknown_type_counts"], {"market_overlap": 1})
         self.assertEqual(report["total"], 4)
+
+    def test_committed_relationship_registry_uses_canonical_direct_types(self):
+        path = Path(__file__).resolve().parents[1] / "data" / "relationships.csv"
+        with path.open("r", encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        report = audit_relationship_types(rows)
+        self.assertEqual(report["legacy_alias_counts"], {})
+        self.assertEqual(report["unknown_type_counts"], {})
+        self.assertEqual(report["canonical_counts"]["strategic_partnership"], 2)
+        self.assertEqual(report["canonical_counts"]["manufacturing_or_supply"], 1)
+        self.assertEqual(report["canonical_counts"]["compute_or_cloud"], 1)
+        self.assertEqual(report["canonical_counts"]["competition"], 3)
 
 
 if __name__ == "__main__":
