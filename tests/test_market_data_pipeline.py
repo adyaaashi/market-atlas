@@ -24,8 +24,9 @@ class PipelineTests(unittest.TestCase):
         ]
         feed = SimpleNamespace(entries=entries, bozo=False)
         with patch.object(p.feedparser, "parse", return_value=feed):
-            rows = p.collect_rss({"source_id":"T","name":"Test","source_type":"news","trust_tier":"high","endpoint":"https://example.com/feed"}, 2)
+            rows = p.collect_rss({"source_id":"T","name":"Test","source_type":"regulatory","coverage_scope":"market_context","trust_tier":"high","endpoint":"https://example.com/feed"}, 2)
         self.assertEqual([row["title"] for row in rows], ["Newest", "Middle"])
+        self.assertEqual({row["coverage_scope"] for row in rows}, {"market_context"})
 
     def test_alias_detection(self):
         self.assertEqual(
