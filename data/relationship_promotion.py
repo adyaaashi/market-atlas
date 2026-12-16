@@ -117,7 +117,7 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
         return {"decision": review, "relationships": relationships, "evidence": evidence,
                 "relationship_id": "", "validation_errors": errors}
     items = _evidence_items(candidate)
-    description = candidate.get("discovery_reason") or candidate.get("evidence_excerpt", "")
+    description = candidate.get("evidence_excerpt") or candidate.get("discovery_reason", "")
     symmetric = kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}
     endpoint_key = tuple(sorted((source, target))) if symmetric else (source, target)
     relation = None
