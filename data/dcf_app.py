@@ -244,6 +244,19 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
       border-radius: 12px;
       padding: 0.85rem 1rem;
     }
+    .atlas-dcf-blocker {
+      background: rgba(18, 48, 52, 0.92);
+      border: 1px solid rgba(111, 157, 151, 0.48);
+      border-left: 3px solid #79AAA1;
+      border-radius: 10px;
+      color: #DCEBE8;
+      padding: 0.8rem 0.9rem;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+    }
     </style>
     """, unsafe_allow_html=True)
     st.markdown('<div class="atlas-kicker">Intrinsic value · source-backed assumptions</div>', unsafe_allow_html=True)
@@ -467,7 +480,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 st.caption(result_label)
             else:
                 st.metric("Implied value / share", "—")
-                st.warning("Needs inputs before a valuation can be calculated")
+                st.markdown(
+                    '<div class="atlas-dcf-blocker">Needs inputs before a valuation can be calculated</div>',
+                    unsafe_allow_html=True,
+                )
                 errors = result.get("errors") or ["Required public financial data is unavailable."]
                 st.caption(" · ".join(errors[:3]))
                 if len(errors) > 3:
