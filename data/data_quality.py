@@ -45,7 +45,7 @@ def _coverage_assessment(company, now):
     reviewed = company["review_documents"]
     weighted_documents = accepted + 0.35 * reviewed
     document_score = min(100.0, weighted_documents / 8 * 100)
-    domain_score = min(100.0, company["accepted_source_domains"] / 3 * 100)
+    domain_score = min(100.0, company["accepted_independent_source_domains"] / 3 * 100)
     latest = _date(company["latest_accepted_publication"])
     age_days = max(0, (now - latest).days) if latest else None
     freshness_score = (
@@ -72,8 +72,8 @@ def _coverage_assessment(company, now):
     gaps = []
     if weighted_documents < 8:
         gaps.append(f"Source depth: {accepted} accepted and {reviewed} review-only documents; target is 8 accepted-equivalent documents.")
-    if company["accepted_source_domains"] < 3:
-        gaps.append(f"Source diversity: {company['accepted_source_domains']} accepted publisher domains; target is 3.")
+    if company["accepted_independent_source_domains"] < 3:
+        gaps.append(f"Independent source diversity: {company['accepted_independent_source_domains']} accepted independent publisher domains; target is 3.")
     if age_days is None or age_days > 90:
         gaps.append("Freshness: no accepted source document within the last 90 days.")
     missing_metrics = sorted(CORE_FINANCIAL_METRICS - set(company["financial_metrics"]))
@@ -107,7 +107,7 @@ def build_data_quality_report(
         entity_id: {
             "entity_id": entity_id, "company": entity.get("name", ""),
             "documents": 0, "accepted_documents": 0, "review_documents": 0,
-            "source_domains": set(), "accepted_domain_set": set(),
+            "source_domains": set(), "accepted_domain_set": set(), "accepted_independent_domain_set": set(),
             "latest_publication": "", "latest_accepted_publication": "",
             "financial_metrics": set(), "evidence_backed_relationships": 0,
         }
@@ -153,6 +153,9 @@ def build_data_quality_report(
                 company["accepted_documents"] += 1
                 if domain:
                     company["accepted_domain_set"].add(domain)
+                    source_type = str(doc.get("source_type", "")).casefold()
+                    if source_type not in {"official_company", "regulatory"}:
+                        company["accepted_independent_domain_set"].add(domain)
                 if published:
                     pub = published.date().isoformat()
                     if pub > company["latest_accepted_publication"]:
@@ -203,6 +206,7 @@ def build_data_quality_report(
     for item in company_stats.values():
         item["independent_source_domains"] = len(item["source_domains"])
         item["accepted_source_domains"] = len(item["accepted_domain_set"])
+        item["accepted_independent_source_domains"] = len(item["accepted_independent_domain_set"])
         item["source_domains"] = sorted(item["source_domains"])
         item["financial_metrics"] = sorted(item["financial_metrics"])
         score, tier, components, gaps, age_days = _coverage_assessment(item, now)
@@ -212,6 +216,7 @@ def build_data_quality_report(
         item["coverage_gaps"] = gaps
         item["accepted_evidence_age_days"] = age_days
         del item["accepted_domain_set"]
+        del item["accepted_independent_domain_set"]
         company_rows.append(item)
     # Put the weakest profiles first: this is a research-priority queue.
     company_rows.sort(key=lambda row: (row["coverage_score"], row["company"].casefold()))
