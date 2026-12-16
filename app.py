@@ -1073,7 +1073,7 @@ elif page == "Source Intelligence":
             "Status": row["coverage_tier"],
             "Accepted docs": row["accepted_documents"],
             "Review-only docs": row["review_documents"],
-            "Accepted domains": row["accepted_source_domains"],
+            "Accepted independent domains": row["accepted_independent_source_domains"],
             "Core financial metrics": f'{len(row["financial_metrics"])}/6',
             "Evidence-backed relationships": row["evidence_backed_relationships"],
             "Depth score": row["coverage_components"]["document_depth"],
@@ -1098,7 +1098,7 @@ elif page == "Source Intelligence":
             with st.expander("How the coverage score is calculated"):
                 st.markdown(
                     "- **25% source depth:** accepted documents count fully; review-only documents count at 35%. Target: 8 accepted-equivalent documents.\n"
-                    "- **20% source diversity:** distinct domains among accepted documents. Target: 3.\n"
+                    "- **20% source diversity:** distinct independent publisher domains among accepted documents (excluding company-controlled and regulatory sources). Target: 3.\n"
                     "- **15% freshness:** age of the latest accepted document; full credit through 30 days, declining to zero after one year.\n"
                     "- **20% financial breadth:** coverage of six core financial metrics.\n"
                     "- **20% relationship evidence:** documented company-to-company relationships with linked evidence. Target: 3.\n\n"
