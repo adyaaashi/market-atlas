@@ -56,7 +56,8 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         ])
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["evidence_count"], "2")
-        self.assertEqual(rows[0]["independent_source_count"], "2")
+        # Near-identical syndicated copy is not treated as independent corroboration.
+        self.assertEqual(rows[0]["independent_source_count"], "1")
 
 
     def test_unrelated_negation_in_another_clause_does_not_negate_relationship(self):
