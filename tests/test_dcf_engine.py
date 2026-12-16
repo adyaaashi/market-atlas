@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from data.dcf_engine import (
-    build_financial_snapshot, calculate_dcf, save_model_inputs,
+    build_financial_snapshot, build_sensitivity_table, calculate_dcf, save_model_inputs,
     save_valuation_run, validate_assumptions,
 )
 
@@ -67,6 +67,21 @@ class DCFEngineTests(unittest.TestCase):
         self.assertEqual(self.snapshot["metrics"]["cash_and_equivalents"]["value"], 100)
         self.assertEqual(self.snapshot["metrics"]["diluted_shares"]["unit"], "shares")
         self.assertEqual(self.snapshot["metrics"]["revenue"]["fact_id"], "F-revenue")
+
+    def test_capex_outflow_sign_is_normalized_and_original_is_retained(self):
+        rows = sample_facts()
+        next(row for row in rows if row["metric"] == "capital_expenditures")["normalized_value"] = "-50"
+        snapshot = build_financial_snapshot(rows)
+        self.assertEqual(snapshot["metrics"]["capital_expenditures"]["value"], 50)
+        self.assertEqual(snapshot["metrics"]["capital_expenditures"]["reported_value"], -50)
+
+    def test_sensitivity_center_matches_base_case(self):
+        result = calculate_dcf("fcff_wacc", self.snapshot, assumptions("fcff_wacc"))
+        rows = build_sensitivity_table(result)
+        center = next(row for row in rows
+                      if abs(row["Discount rate"] - result["discount_rate"]) < 1e-12
+                      and abs(row["Terminal growth"] - result["terminal_growth"]) < 1e-12)
+        self.assertAlmostEqual(center["Equity value (USD)"], result["equity_value"], places=6)
 
     def test_fcff_uses_wacc_and_bridges_enterprise_to_equity(self):
         result = calculate_dcf("fcff_wacc", self.snapshot, assumptions("fcff_wacc"))
