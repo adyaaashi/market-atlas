@@ -88,7 +88,7 @@ def discover_from_sec_sections(entities, filings):
                     "source_name_publication": "SEC EDGAR",
                     "matched_entities": claim["source_name"] + "; " + claim["target_name"],
                     "discovery_reason": "Section-aware extraction from issuer filing; analyst review required.",
-                    "source_domain": "www.sec.gov",
+                    "source_domain": "sec.gov",
                     "evidence_count": "1", "independent_source_count": "0",
                     "sec_section": section["section"], "sec_form": form,
                     "evidence_items": "[]",
