@@ -616,13 +616,6 @@ if page == "Market Map":
     selected_sector = None
 
     if mode == "Company ecosystem":
-        scope = st.radio(
-            "Company map",
-            ["Entire ecosystem", "View by company"],
-            horizontal=True,
-            key="company_map_scope",
-            label_visibility="collapsed",
-        )
         names = [n["name"] for n in company_nodes]
         if not names:
             st.info("No companies are registered in the entity directory.")
@@ -630,11 +623,21 @@ if page == "Market Map":
 
         ticker_search_rows = load_csv(DATA_DIR / "company_tickers.csv")
         search_matches = match_company_search(search, company_nodes, ticker_search_rows) if search else []
-        if search and len(search_matches) == 1:
-            # Keep the radio's widget state untouched during this run; the local
-            # scope switches the rendered map to the matched company's network.
-            scope = "View by company"
-            st.session_state["map_company_selector"] = search_matches[0]["name"]
+        if search:
+            if len(search_matches) == 1:
+                st.session_state["company_map_scope"] = "View by company"
+                st.session_state["map_company_selector"] = search_matches[0]["name"]
+            else:
+                st.session_state["company_map_scope"] = "Entire ecosystem"
+        scope = st.radio(
+            "Company map",
+            ["Entire ecosystem", "View by company"],
+            horizontal=True,
+            key="company_map_scope",
+            label_visibility="collapsed",
+        )
+        if search and not search_matches:
+            st.info("No registered company matches that name or ticker.")
 
         graph_candidates = candidate_rows if include_candidates else []
         # Historical documented links remain visible when investigating a
