@@ -18,6 +18,7 @@ class CompanyCoverageTests(unittest.TestCase):
             docs.append({
                 "document_id": f"D{i}", "entity_ids": "C1",
                 "filter_status": "accepted", "domain": domain,
+                "source_type": "independent_publisher",
                 "published": "2026-12-01", "source_name": domain,
             })
         facts = [
@@ -41,6 +42,7 @@ class CompanyCoverageTests(unittest.TestCase):
         company = next(row for row in report["company_coverage"] if row["entity_id"] == "C1")
         self.assertGreater(company["coverage_score"], 60)
         self.assertEqual(company["accepted_source_domains"], 3)
+        self.assertEqual(company["accepted_independent_source_domains"], 3)
         self.assertEqual(company["financial_metrics"], sorted({
             "revenue", "net_income", "total_assets", "cash_and_equivalents",
             "operating_income", "research_and_development",
@@ -83,6 +85,22 @@ class CompanyCoverageTests(unittest.TestCase):
         }]
         report = build_data_quality_report(docs, self.entities, now=self.now)
         self.assertEqual(report["company_coverage"][0]["entity_id"], "C1")
+
+    def test_official_and_regulatory_domains_do_not_substitute_for_independent_sources(self):
+        docs = [
+            {"document_id": "D1", "entity_ids": "C1", "filter_status": "accepted",
+             "domain": "issuer.example", "source_type": "official_company",
+             "published": "2026-12-10"},
+            {"document_id": "D2", "entity_ids": "C1", "filter_status": "accepted",
+             "domain": "regulator.example", "source_type": "regulatory",
+             "published": "2026-12-10"},
+        ]
+        report = build_data_quality_report(docs, self.entities, now=self.now)
+        company = next(row for row in report["company_coverage"] if row["entity_id"] == "C1")
+        self.assertEqual(company["accepted_source_domains"], 2)
+        self.assertEqual(company["accepted_independent_source_domains"], 0)
+        self.assertEqual(company["coverage_components"]["source_diversity"], 0.0)
+        self.assertTrue(any("Independent source diversity" in gap for gap in company["coverage_gaps"]))
 
 
 if __name__ == "__main__":
