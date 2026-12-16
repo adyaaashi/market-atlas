@@ -55,13 +55,27 @@ def _evidence_items(candidate):
 def validate_candidate_for_acceptance(candidate, entities):
     """Return validation errors; do not change or accept the candidate."""
     errors = []
-    known = {row.get("entity_id") for row in entities or []
-             if str(row.get("entity_type", "")).casefold() == "company"}
+    entity_by_id = {row.get("entity_id"): row for row in entities or [] if row.get("entity_id")}
+    known = set(entity_by_id)
+    structural_types = {
+        "develops", "produces", "uses", "operates_in", "belongs_to", "affects",
+        "supports", "integrates_with", "provides_infrastructure", "drives_demand",
+        "drives_investment", "contributes_to", "increases", "supplies_equipment",
+    }
     source, target = candidate.get("source_id", ""), candidate.get("target_id", "")
     if not source or source not in known:
-        errors.append("Source company is not resolved to a canonical entity.")
+        errors.append("Source entity is not resolved to the canonical registry.")
     if not target or target not in known:
-        errors.append("Target company is not resolved to a canonical entity.")
+        errors.append("Target entity is not resolved to the canonical registry.")
+    if source in known and target in known:
+        source_type = str(entity_by_id[source].get("entity_type", "")).casefold()
+        target_type = str(entity_by_id[target].get("entity_type", "")).casefold()
+        if source_type == "company" and target_type == "company":
+            pass
+        elif candidate.get("relationship_scope") == "ecosystem_structural" and candidate.get("relationship_type") in structural_types:
+            pass
+        else:
+            errors.append("Non-company endpoints require an explicitly typed ecosystem_structural relationship.")
     if source and source == target:
         errors.append("A company cannot have a relationship with itself.")
     if not candidate.get("relationship_type"):
@@ -114,6 +128,8 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
         relation = {
             "relationship_id": relationship_id, "source_id": source, "target_id": target,
             "relationship_type": kind, "description": description,
+            "source_entity_type": entity_by_id.get(source, {}).get("entity_type", ""),
+            "target_entity_type": entity_by_id.get(target, {}).get("entity_type", ""),
             "evidence_status": "Documented",
             "relationship_scope": candidate.get("relationship_scope", "direct"),
             "direction": candidate.get("direction", ""),
