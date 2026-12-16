@@ -82,7 +82,13 @@ The 0-100 score is a type-specific review-priority score, not a probability or v
 ```bash
 python data/market_data_pipeline.py --max-companies 30 --max-articles 100
 ```
-Use `--skip-sec` to test news collectors alone. SEC and GDELT failures are logged per source and do not stop remaining collectors.
+
+To test only the new macro/market-context feeds without collecting SEC filings or querying GDELT:
+
+```bash
+python data/market_data_pipeline.py --source-ids S014,S015,S016,S017,S018,S019 --max-articles 100
+```
+Use `--skip-sec` to test news collectors alone. Use `--source-ids` to restrict a run to selected enabled feeds. SEC and GDELT failures are logged per source and do not stop remaining collectors.
 
 ## Known limitations
 SEC facts cover mapped public issuers only; private companies and some foreign issuers lack equivalent coverage. GDELT is a discovery index and may omit publishers or snippets. The normalizer does not yet perform currency conversion, scale conversion, comprehensive fiscal-calendar reconciliation, or formal restatement adjudication. Scheduling remains deferred until live collection is reliable.
