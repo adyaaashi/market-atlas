@@ -14,6 +14,12 @@ class RelationshipOntologyTests(unittest.TestCase):
         self.assertTrue(validate_endpoint_roles("investment", "investor", "investee"))
         self.assertFalse(validate_endpoint_roles("investment", "investee", "investor"))
 
+    def test_customer_deployment_direction_is_provider_to_customer(self):
+        schema = direction_schema("customer_or_deployment")
+        self.assertEqual(schema["source_role"], "provider_or_product_owner")
+        self.assertEqual(schema["target_role"], "customer_or_deployer")
+        self.assertTrue(validate_endpoint_roles("customer_or_deployment", "provider_or_product_owner", "customer_or_deployer"))
+
     def test_competition_is_undirected(self):
         self.assertEqual(direction_schema("competition")["direction"], "undirected")
 
