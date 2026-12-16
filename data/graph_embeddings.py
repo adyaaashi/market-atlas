@@ -74,6 +74,7 @@ def build_random_walk_embeddings(entities, relationships, dimensions=8,
         "method": "random_walk_ppmi_svd",
         "seed": seed,
         "verified_edge_count": len(confirmed),
+        "confirmed_pairs": [list(pair) for pair in sorted(confirmed)],
         "excluded_unverified_edge_count": sum(1 for row in relationships or [] if not _verified(row)),
     }
 
@@ -85,9 +86,12 @@ def rank_embedding_similarity(embeddings, top_n=100):
     if len(ids) != len(vectors) or not len(ids):
         return []
     norms = np.linalg.norm(vectors, axis=1)
+    confirmed = {tuple(sorted(pair)) for pair in embeddings.get("confirmed_pairs", [])}
     rows = []
     for left in range(len(ids)):
         for right in range(left + 1, len(ids)):
+            if tuple(sorted((ids[left], ids[right]))) in confirmed:
+                continue
             if norms[left] == 0 or norms[right] == 0:
                 similarity = 0.0
             else:
