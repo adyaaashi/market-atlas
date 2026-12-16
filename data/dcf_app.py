@@ -223,8 +223,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         "This is an analytical research tool, not an investment recommendation."
     )
     st.info(
-        "A DCF is only as reliable as its inputs. Market Atlas will not fill missing SEC facts with zero, "
-        "silently annualize year-to-date values, or invent a discount rate. Unsupported valuations are blocked."
+        "A DCF does not require insider information. Market Atlas pre-fills a transparent analyst starting case "
+        "from public SEC history where possible, labels illustrative placeholders, and explains each assumption. "
+        "Review and edit the inputs; current market inputs such as share price still need a public source. "
+        "Missing historical SEC facts are never silently treated as zero."
     )
 
     companies = sorted(
@@ -394,8 +396,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             rows = _parameter_rows(model, years, snapshot)
             st.markdown("**Forecast and valuation assumptions**")
             st.caption(
-                "Enter rates as percentages (for example, 12.5 means 12.5%). For every populated value, "
-                "record a source or mark it 'Analyst assumption' and explain the reasoning."
+                "The editor starts with model-specific suggestions: historical SEC ratios where available, "
+                "plus clearly labeled analyst placeholders where public filings cannot supply a forecast. "
+                "Rates are percentages (12.5 means 12.5%). Review every suggestion; replace placeholders with "
+                "your own sourced inputs or documented analyst judgment before calculating."
             )
             editor_frame = pd.DataFrame(rows)
             editor_frame["Value"] = pd.array([None] * len(editor_frame), dtype="Float64")
