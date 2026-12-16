@@ -114,6 +114,7 @@ from financial_analysis import build_financial_profile
 from data_quality import build_data_quality_report
 from relationship_taxonomy import normalize_relationship_record
 from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
+from network_analysis import analyze_company_network
 from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
 
@@ -164,7 +165,15 @@ def force_layout(nodes, relationships):
         source = relationship.get("source_id", "")
         target = relationship.get("target_id", "")
         if source in index and target in index and source != target:
-            edges.append((index[source], index[target]))
+            if relationship.get("candidate_id"):
+                try:
+                    weight = 0.25 * max(0.0, min(1.0, float(relationship.get("confidence", 0) or 0) / 100.0))
+                except (TypeError, ValueError):
+                    weight = 0.05
+            else:
+                status = (relationship.get("evidence_status") or "").casefold()
+                weight = 1.0 if status in {"documented", "verified"} else 0.20
+            edges.append((index[source], index[target], weight))
 
     # Repulsion separates every pair; recorded edges pull their endpoints together.
     for step in range(180):
@@ -182,11 +191,13 @@ def force_layout(nodes, relationships):
                 forces[j][0] -= fx
                 forces[j][1] -= fy
 
-        for source, target in edges:
+        for source, target, weight in edges:
             dx = positions[target][0] - positions[source][0]
             dy = positions[target][1] - positions[source][1]
             distance = max(math.sqrt(dx * dx + dy * dy), 0.01)
-            force = 0.035 * (distance - 2.0)
+            # Confirmed relationships shape the layout most strongly; inferred
+            # leads and illustrative links provide only a restrained visual pull.
+            force = 0.035 * weight * (distance - 2.0)
             fx, fy = (dx / distance) * force, (dy / distance) * force
             forces[source][0] += fx
             forces[source][1] += fy
@@ -468,6 +479,8 @@ if page == "Market Map":
     company_nodes = sorted([n for n in nodes if n.get("entity_type") == "Company"], key=lambda n: n.get("name", "").casefold())
     company_ids = {n["entity_id"] for n in company_nodes}
     company_relationships = [r for r in valid_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
+    network_summary = analyze_company_network(company_nodes, company_relationships)
+    network_metrics = network_summary["metrics"]
     candidate_rows = []
     for candidate in discovered_candidates:
         try:
@@ -642,22 +655,63 @@ if page == "Market Map":
         for n in visible_nodes:
             eid=n["entity_id"]; x,y=visible_positions[eid]; sector=memberships.get(eid,"Unclassified")
             xs.append(x); ys.append(y); labels.append(n["name"])
-            custom.append([eid,sector,n.get("description",""),event_counts.get(eid,0),hop_distance.get(eid,"Not applicable" if scope == "Entire ecosystem" else 0)])
+            metric = network_metrics.get(eid, {})
+            custom.append([
+                eid, sector, n.get("description",""), event_counts.get(eid,0),
+                hop_distance.get(eid,"Not applicable" if scope == "Entire ecosystem" else 0),
+                metric.get("verified_degree", 0), metric.get("eigenvector_centrality", 0),
+                metric.get("betweenness_centrality", 0), metric.get("community", "Unconnected"),
+            ])
             colors.append(sector_colors.get(sector,"#36B89B"))
-            sizes.append((32 if focal_id and eid==focal_id else 20)+min(event_counts.get(eid,0)*2,12))
+            sizes.append(
+                (32 if focal_id and eid == focal_id else 18)
+                + min(event_counts.get(eid, 0) * 2, 12)
+                + min(10, metric.get("eigenvector_centrality", 0) * 10)
+            )
         node_trace_index=len(fig.data)
         company_hover = (
             "<b>%{text}</b><br>Sector: %{customdata[1]}<br>"
             + ("Mapped events: %{customdata[3]}<br>" if scope == "Entire ecosystem" else
                "Graph distance: %{customdata[4]} hop(s)<br>Mapped events: %{customdata[3]}<br>")
+            + "Verified connections: %{customdata[5]}<br>"
+            + "Eigenvector centrality: %{customdata[6]:.2f}<br>"
+            + "Betweenness centrality: %{customdata[7]:.3f}<br>"
+            + "Network cluster: %{customdata[8]}<br>"
             + "%{customdata[2]}<extra></extra>"
         )
         fig.add_trace(go.Scatter(x=xs,y=ys,mode="markers+text",text=labels,textposition="bottom center",
             textfont={"size":10,"color":"#E8EFEB"},customdata=custom,
             marker={"size":sizes,"color":colors,"opacity":.95,"line":{"width":1.5,"color":"#D8E7DF"}},
             hovertemplate=company_hover,showlegend=False))
+        with st.expander("Network analytics · evidence-backed relationships", expanded=False):
+            st.caption(
+                "Centrality and clustering use documented/verified company relationships only. "
+                "Illustrative links, market-overlap leads, and inferred candidates are excluded."
+            )
+            network_cols = st.columns(4)
+            network_cols[0].metric("Companies", network_summary["company_count"])
+            network_cols[1].metric("Verified edges", network_summary["verified_edge_count"])
+            network_cols[2].metric("Isolated companies", network_summary["isolated_company_count"])
+            network_cols[3].metric("Structural clusters", network_summary["community_count"])
+            network_rows = []
+            for company in company_nodes:
+                metric = network_metrics.get(company["entity_id"], {})
+                network_rows.append({
+                    "Company": company.get("name", company["entity_id"]),
+                    "Verified connections": metric.get("verified_degree", 0),
+                    "Degree centrality": metric.get("degree_centrality", 0),
+                    "Betweenness": metric.get("betweenness_centrality", 0),
+                    "Eigenvector": metric.get("eigenvector_centrality", 0),
+                    "Clustering": metric.get("clustering_coefficient", 0),
+                    "Cluster": metric.get("community", "Unconnected"),
+                })
+            network_rows.sort(
+                key=lambda row: (row["Eigenvector"], row["Betweenness"], row["Verified connections"]),
+                reverse=True,
+            )
+            st.dataframe(network_rows, use_container_width=True, hide_index=True)
         if scope == "Entire ecosystem":
-            st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are review leads from article evidence or shared market-segment inference.")
+            st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are review leads from article evidence or shared market-segment inference. Node size reflects evidence-backed network centrality and observed events.")
     else:
         st.caption("Sector map contains sector nodes only. Each line summarizes recorded company relationships crossing sector boundaries.")
         visible_sector_nodes=[s for s in sector_nodes if not search or search.casefold() in s["name"].casefold()]
