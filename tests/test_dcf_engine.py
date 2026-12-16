@@ -49,12 +49,11 @@ def forecast_row(model):
 
 def assumptions(model):
     result = {"forecast_years": 5, "forecast": [forecast_row(model) for _ in range(5)],
-              "terminal_growth": .03}
+              "terminal_growth": .03, "risk_free_rate": .04,
+              "levered_beta": 1.2, "equity_risk_premium": .05}
     if model == "fcff_wacc":
-        result.update({"wacc": .09, "minority_interest": 0,
-                       "preferred_equity": 0, "other_claims": 0})
-    else:
-        result["cost_of_equity"] = .10
+        result.update({"market_price_per_share": 10, "pre_tax_cost_of_debt": .06,
+                       "minority_interest": 0, "preferred_equity": 0, "other_claims": 0})
     return result
 
 
@@ -98,14 +97,15 @@ class DCFEngineTests(unittest.TestCase):
 
     def test_terminal_growth_must_be_below_discount_rate(self):
         invalid = assumptions("fcff_wacc")
-        invalid["terminal_growth"] = invalid["wacc"]
+        from data.dcf_engine import derive_discount_rate
+        invalid["terminal_growth"] = derive_discount_rate("fcff_wacc", self.snapshot, invalid)["discount_rate"]
         errors = validate_assumptions("fcff_wacc", self.snapshot, invalid)
         self.assertTrue(any("lower than the discount rate" in error for error in errors))
 
     def test_saved_run_and_individual_assumptions_are_persistent_and_linked(self):
         result = calculate_dcf("fcff_wacc", self.snapshot, assumptions("fcff_wacc"))
         source_map = {
-            "wacc": {"source_name": "Analyst assumption", "rationale": "Illustrative test input."},
+            "risk_free_rate": {"source_name": "Analyst assumption", "rationale": "Illustrative test input."},
             "terminal_growth": {"source_name": "Analyst assumption", "rationale": "Illustrative test input."},
         }
         with tempfile.TemporaryDirectory() as folder:
@@ -121,7 +121,7 @@ class DCFEngineTests(unittest.TestCase):
             with input_path.open(newline="", encoding="utf-8") as handle:
                 input_rows = list(csv.DictReader(handle))
             self.assertEqual(run_rows[0]["run_id"], saved["run_id"])
-            self.assertTrue(any(row["parameter"] == "wacc" for row in input_rows))
+            self.assertTrue(any(row["parameter"] == "risk_free_rate" for row in input_rows))
             self.assertTrue(all(row["run_id"] == saved["run_id"] for row in input_rows))
 
 
