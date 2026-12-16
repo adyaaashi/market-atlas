@@ -27,7 +27,7 @@ UNRESOLVED_FIELDS = ["organization_id","focal_entity_id","focal_company","organi
 ORG_SUFFIX = re.compile(r"\b(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|PLC|GmbH|Holdings|Technologies|Technology|Systems|Semiconductor|Networks|Telecom|University|Institute|Bank|Group|Labs|Laboratories|Foundation)\b", re.I)
 CAPITALIZED = re.compile(r"(?<![\w])(?:[A-Z][A-Za-z0-9&'.-]*(?:\s+(?:of|the|&|[A-Z][A-Za-z0-9&'.-]*)){0,4})")
 RELATION_CONTEXT = re.compile(r"\b(acquir\w*|merg\w*|partner\w*|alliance|invest\w*|fund\w*|supplier|suppl\w*|manufactur\w*|fabricat\w*|customer|deploy\w*|adopt\w*|host\w*|cloud|compute|integrat\w*|licen[cs]\w*|research collaboration|joint research|co-develop\w*|compet\w*|rival\w*)\b", re.I)
-STOP = {"The","This","That","These","Those","According","However","Meanwhile","Today","Yesterday","Reuters","Bloomberg","The Verge","TechCrunch","United States","Europe","Asia"}
+STOP = {"The","This","That","These","Those","According","However","Meanwhile","Today","Yesterday","Reuters","Bloomberg","The Verge","TechCrunch","United States","Europe","Asia","GPU","CPU","AI","ML","API","LLM","LLMs","SaaS","PaaS","IaaS","IPO","CEO","CFO","CTO","SEC","NYSE","NASDAQ","USD","Cloud Computing","Artificial Intelligence","Data Center","Data Centers"}
 
 def _read(path):
     if not path.exists(): return []
@@ -147,10 +147,22 @@ def extract_company_claims(entity,documents,registry):
                 m=focal_re.search(sentence); mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":m.start(),"end":m.end(),"surface":m.group(0),"registered":True})
                 mentions.sort(key=lambda x:x["start"])
             if len({m["entity_id"] for m in mentions})<2: continue
-            for claim in extract_relationships(sentence,mentions):
+            focal_mention=next((m for m in mentions if m["entity_id"]==entity["entity_id"]),None)
+            if focal_mention is None: continue
+            # Evaluate each focal-company/counterparty pair independently. A
+            # sentence naming several customers or suppliers must not collapse
+            # to only the nearest pair around the predicate.
+            pair_claims=[]
+            for counterparty in mentions:
+                if counterparty["entity_id"]==entity["entity_id"]: continue
+                pair_claims.extend(extract_relationships(sentence,[focal_mention,counterparty]))
+            seen_claims=set()
+            for claim in pair_claims:
                 left,right=claim["source"],claim["target"]
-                if entity["entity_id"] not in {left["entity_id"],right["entity_id"]}: continue
                 other=right if left["entity_id"]==entity["entity_id"] else left
+                claim_key=(claim["type"],other["entity_id"],claim["trigger"]["start"])
+                if claim_key in seen_claims: continue
+                seen_claims.add(claim_key)
                 status=classify_claim(sentence,{"start":claim["trigger"]["start"],"end":claim["trigger"]["end"],"trigger":claim["trigger"]["text"]})
                 if status=="negated": continue
                 domain=source_domain(doc.get("url",""))
