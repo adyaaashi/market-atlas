@@ -131,6 +131,12 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
         relationship_id = relation.get("relationship_id") or relationship_id
         relation["evidence_status"] = "Documented"
         relation["description"] = relation.get("description") or description
+        relation["relationship_scope"] = candidate.get("relationship_scope", relation.get("relationship_scope", "direct"))
+        relation["direction"] = candidate.get("direction", relation.get("direction", ""))
+        relation["direction_semantics"] = json.dumps(candidate.get("direction_semantics", {}), ensure_ascii=False) if isinstance(candidate.get("direction_semantics"), dict) else candidate.get("direction_semantics", relation.get("direction_semantics", ""))
+        relation["source_url"] = next((item.get("url", "") for item in items if item.get("url")), relation.get("source_url", ""))
+        relation["source_entity_type"] = entity_by_id.get(source, {}).get("entity_type", "")
+        relation["target_entity_type"] = entity_by_id.get(target, {}).get("entity_type", "")
     if relation is None:
         relation = {
             "relationship_id": relationship_id, "source_id": source, "target_id": target,
@@ -179,7 +185,7 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
 
 
 def persist_review_decision(result, data_dir=None):
-    """Persist the review decision, canonical relationship, and evidence atomically."""
+    """Persist the human decision, canonical relationship record, and linked evidence."""
     root = Path(data_dir) if data_dir else DATA_DIR
     decisions_path = root / "relationship_review_decisions.csv"
     relationships_path = root / "relationships.csv"
