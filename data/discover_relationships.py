@@ -15,11 +15,19 @@ try:
     from .relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
     from .relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
     from .relationship_link_prediction import rank_investigative_links
+    from .entity_registry import compile_alias_patterns
+    from .semantic_relationship_extractor import extract_paragraph_relationships
+    from .sec_relationship_discovery import discover_from_sec_sections
+    from .relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
 except ImportError:  # Support direct execution as a script.
     from relationship_algorithms import extract_relationships, score_relationship
     from relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
     from relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
     from relationship_link_prediction import rank_investigative_links
+    from entity_registry import compile_alias_patterns
+    from semantic_relationship_extractor import extract_paragraph_relationships
+    from sec_relationship_discovery import discover_from_sec_sections
+    from relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
 
 try:
     from .relationship_inference import discover_market_overlap_candidates
@@ -51,6 +59,8 @@ SEC_FILINGS_FILE = DATA_DIR / "sec_filings.csv"
 CO_MENTION_LEADS_FILE = DATA_DIR / "co_mention_leads.csv"
 COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
 LINK_PREDICTION_LEADS_FILE = DATA_DIR / "relationship_link_prediction_leads.csv"
+ANONYMOUS_SEC_DISCLOSURES_FILE = DATA_DIR / "anonymous_sec_relationship_disclosures.csv"
+RELATIONSHIP_COVERAGE_FILE = DATA_DIR / "relationship_coverage.csv"
 
 FIELDS = [
     "candidate_id", "source_id", "target_id", "source_name", "target_name",
@@ -59,6 +69,9 @@ FIELDS = [
     "discovery_reason", "claim_status", "relationship_scope", "direction",
     "evidence_excerpt", "evidence_count", "independent_source_count",
     "source_domain", "score_components", "evidence_items",
+    "relationship_context", "extraction_method", "extraction_confidence",
+    "evidence_quality", "corroboration_count", "current_validity",
+    "valid_from", "valid_to", "first_observed", "last_confirmed", "source_ids",
 ]
 
 # Additional aliases are intentionally conservative. Add aliases only when
@@ -130,34 +143,8 @@ def write_csv(path, rows):
 
 
 def compile_entity_patterns(entities):
-    patterns = []
-    # Normalized legal-name variants are added only when the normalized key
-    # maps to exactly one tracked company; ambiguous aliases are excluded.
-    normalized_aliases = unique_normalized_aliases(entities)
-    for entity in entities:
-        entity_id = entity.get("entity_id", "")
-        name = entity.get("name", "")
-        if not entity_id or not name or entity.get("entity_type", "").casefold() != "company":
-            continue
-        # Registry-provided aliases let parent-company records resolve
-        # subsidiaries, brands and business units without hardcoding each one
-        # in the discovery code. Ambiguous ticker symbols are intentionally
-        # excluded from automatic alias matching.
-        registry_aliases = []
-        for field in ("aliases", "subsidiaries", "brands", "business_units"):
-            value = entity.get(field, "") or ""
-            registry_aliases.extend(part.strip() for part in re.split(r"[;|,]", value) if part.strip())
-        aliases = sorted(set(
-            [name] + ALIASES.get(entity_id, []) + registry_aliases
-            + normalized_aliases.get(entity_id, [])
-        ), key=len, reverse=True)
-        for alias in aliases:
-            patterns.append((
-                entity_id, name,
-                re.compile(r"(?<![A-Za-z0-9])" + re.escape(alias) + r"(?![A-Za-z0-9])", re.I),
-                len(alias),
-            ))
-    return sorted(patterns, key=lambda item: item[3], reverse=True)
+    """Compile the shared collision-safe canonical alias registry."""
+    return compile_alias_patterns(entities)
 
 
 def detect_mentions(text, patterns):
@@ -530,6 +517,69 @@ def discover_from_records(entities, articles):
             "score_components": json.dumps(components, sort_keys=True),
             "evidence_items": json.dumps(evidence_payload, ensure_ascii=False),
         })
+    # Supplement sentence detectors with the hybrid paragraph extractor.
+    existing_by_key = {
+        (row.get("source_id"), row.get("target_id"), row.get("relationship_type")): row
+        for row in results
+    }
+    for article in articles:
+        for region_name, region_text in (
+            ("headline", article.get("title", "")),
+            ("summary", article.get("summary", "")),
+            ("full_text", article.get("full_text") or article.get("article_text") or article.get("content") or ""),
+        ):
+            if not region_text:
+                continue
+            for claim in extract_paragraph_relationships(region_text, entities):
+                key = (claim["source_id"], claim["target_id"], claim["relationship_type"])
+                excerpt = claim.get("evidence_excerpt", "")
+                existing = existing_by_key.get(key)
+                if existing:
+                    context = existing.get("relationship_context", "")
+                    if claim.get("relationship_context") and claim["relationship_context"] not in context:
+                        existing["relationship_context"] = (context + " " + claim["relationship_context"]).strip()[:2400]
+                    continue
+                domain = source_domain(article.get("url", ""))
+                source_score, source_kind = source_quality(domain)
+                recency = recency_score(article.get("published", ""))
+                score, components = score_candidate(
+                    1.0, claim.get("extraction_confidence", 0.7), 0.85,
+                    source_score, 0.0, recency, claim["relationship_type"], excerpt,
+                )
+                payload = [{
+                    "title": article.get("title", ""), "url": article.get("url", ""),
+                    "published": article.get("published", ""),
+                    "publisher": article.get("source_name", ""),
+                    "excerpt": excerpt, "domain": domain,
+                }]
+                candidate = {
+                    "candidate_id": "SEM" + hashlib.sha256("|".join(key).encode("utf-8")).hexdigest()[:14].upper(),
+                    "source_id": claim["source_id"], "target_id": claim["target_id"],
+                    "source_name": claim["source_name"], "target_name": claim["target_name"],
+                    "relationship_type": claim["relationship_type"],
+                    "confidence": f"{score:.1f}", "review_status": "Needs review - hybrid semantic extraction",
+                    "article_title": article.get("title", ""), "article_url": article.get("url", ""),
+                    "published": article.get("published", ""),
+                    "source_name_publication": article.get("source_name", ""),
+                    "matched_entities": claim["source_name"] + "; " + claim["target_name"],
+                    "discovery_reason": "Hybrid role-aware predicate extraction; not automatically accepted.",
+                    "claim_status": claim.get("claim_status", "asserted"),
+                    "relationship_scope": claim.get("relationship_scope", "direct"),
+                    "direction": claim.get("direction", "undetermined"),
+                    "evidence_excerpt": excerpt, "evidence_count": "1",
+                    "independent_source_count": "0", "source_domain": domain,
+                    "score_components": json.dumps(components, sort_keys=True),
+                    "evidence_items": json.dumps(payload, ensure_ascii=False),
+                    "relationship_context": claim.get("relationship_context", ""),
+                    "extraction_method": claim.get("extraction_method", "hybrid_rules_v1"),
+                    "extraction_confidence": claim.get("extraction_confidence", ""),
+                    "evidence_quality": "unrated_pending_source_assessment",
+                    "corroboration_count": "0", "current_validity": claim.get("current_validity", "unknown"),
+                    "valid_from": "", "valid_to": "", "first_observed": "",
+                    "last_confirmed": article.get("published", ""), "source_ids": "",
+                }
+                results.append(candidate)
+                existing_by_key[key] = candidate
     return sorted(results, key=lambda item: (float(item["confidence"]), item["published"]), reverse=True)
 
 
@@ -564,10 +614,16 @@ def discover_relationships():
         filings,
         lambda text, _entities: detect_mentions(text, sec_patterns),
     )
+    sec_section_candidates, anonymous_sec_disclosures = discover_from_sec_sections(entities, filings)
+    with ANONYMOUS_SEC_DISCLOSURES_FILE.open("w", encoding="utf-8", newline="") as handle:
+        fields = ["issuer_entity_id", "issuer", "filing_form", "filing_date", "section", "excerpt", "source_url", "review_status"]
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(anonymous_sec_disclosures)
     # Merge article and issuer-filing evidence for the same symmetric competitor
     # edge rather than emitting duplicate candidate rows.
     merged = {}
-    for candidate in article_candidates + sec_narrative_candidates + sec_competitor_candidates:
+    for candidate in article_candidates + sec_narrative_candidates + sec_competitor_candidates + sec_section_candidates:
         key = (candidate["source_id"], candidate["target_id"], candidate["relationship_type"])
         if key not in merged:
             merged[key] = candidate
@@ -657,6 +713,17 @@ def discover_relationships():
         key=lambda item: (float(item.get("confidence") or 0), item.get("published", "")),
         reverse=True,
     )
+    # Record company-by-relationship-category research coverage. Search logs
+    # distinguish a completed search with no candidate from a category never searched.
+    search_log = read_csv(DATA_DIR / "company_research_searches.csv")
+    searched_categories = defaultdict(set)
+    for row in search_log:
+        if row.get("search_status") in {"completed", "completed_empty"}:
+            searched_categories[row.get("entity_id", "")].add(row.get("category", ""))
+    company_documents = read_csv(DATA_DIR / "company_research_documents.csv")
+    coverage = build_relationship_coverage(entities, company_documents, result,
+        searched_categories={key: sorted(value) for key, value in searched_categories.items()})
+    write_relationship_coverage(coverage, RELATIONSHIP_COVERAGE_FILE)
     write_csv(CANDIDATES_FILE, result)
     # Repeated co-mentions form a separate research queue. They never enter
     # the relationship graph and never receive a fabricated relationship type.
