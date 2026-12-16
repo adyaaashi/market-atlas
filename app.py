@@ -360,8 +360,14 @@ page = st.session_state.atlas_navigation
 subsector_rows = load_csv(DATA_DIR / "subsectors.csv")
 collected_documents = load_csv(DATA_DIR / "collected_documents.csv")
 normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
+relationship_lifecycle_candidates = [
+    row for row in discovered_candidates
+    if row.get("relationship_type") != "market_overlap"
+]
 lifecycle_records = build_relationship_lifecycle(
-    discovered_candidates, recorded_relationships=valid_relationships, evidence=relationship_evidence
+    relationship_lifecycle_candidates,
+    recorded_relationships=valid_relationships,
+    evidence=relationship_evidence,
 )
 lifecycle_candidates = [row for row in lifecycle_records if row.get("record_kind") == "candidate"]
 lifecycle_recorded = [row for row in lifecycle_records if row.get("record_kind") == "recorded_relationship"]
