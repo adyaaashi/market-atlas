@@ -501,7 +501,7 @@ if page == "Market Map":
 
     company_nodes = sorted([n for n in nodes if n.get("entity_type") == "Company"], key=lambda n: n.get("name", "").casefold())
     company_ids = {n["entity_id"] for n in company_nodes}
-    company_relationships = [r for r in valid_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
+    company_relationships = [r for r in current_verified_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
     network_summary = analyze_company_network(company_nodes, company_relationships)
     network_metrics = network_summary["metrics"]
     candidate_rows = []
