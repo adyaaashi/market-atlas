@@ -9,6 +9,7 @@ class RelationshipSourceAcquisitionTests(unittest.TestCase):
         self.assertGreaterEqual(len(plan), 6)
         self.assertEqual(len({row["category"] for row in plan}), len(plan))
         self.assertTrue(all('"Intel"' in row["query"] for row in plan))
+        self.assertTrue(all(row["recommended_source_channels"] for row in plan))
 
     def test_unsearched_is_not_reported_as_no_relationship(self):
         rows = build_relationship_coverage(
