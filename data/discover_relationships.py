@@ -20,6 +20,7 @@ try:
     from .sec_relationship_discovery import discover_from_sec_sections
     from .relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
     from .relationship_ontology import direction_schema
+    from .ecosystem_relationship_discovery import discover_ecosystem_relationships
 except ImportError:  # Support direct execution as a script.
     from relationship_algorithms import extract_relationships, score_relationship
     from relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
@@ -30,6 +31,7 @@ except ImportError:  # Support direct execution as a script.
     from sec_relationship_discovery import discover_from_sec_sections
     from relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
     from relationship_ontology import direction_schema
+    from ecosystem_relationship_discovery import discover_ecosystem_relationships
 
 try:
     from .relationship_inference import discover_market_overlap_candidates
@@ -63,6 +65,7 @@ COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
 LINK_PREDICTION_LEADS_FILE = DATA_DIR / "relationship_link_prediction_leads.csv"
 ANONYMOUS_SEC_DISCLOSURES_FILE = DATA_DIR / "anonymous_sec_relationship_disclosures.csv"
 RELATIONSHIP_COVERAGE_FILE = DATA_DIR / "relationship_coverage.csv"
+ECOSYSTEM_CANDIDATES_FILE = DATA_DIR / "ecosystem_relationship_candidates.csv"
 
 FIELDS = [
     "candidate_id", "source_id", "target_id", "source_name", "target_name",
@@ -74,6 +77,7 @@ FIELDS = [
     "relationship_context", "extraction_method", "extraction_confidence",
     "evidence_quality", "corroboration_count", "current_validity",
     "valid_from", "valid_to", "first_observed", "last_confirmed", "source_ids", "direction_semantics",
+    "source_entity_type", "target_entity_type",
 ]
 
 # Additional aliases are intentionally conservative. Add aliases only when
@@ -606,6 +610,29 @@ def discover_relationships():
     subsectors = read_csv(SUBSECTORS_FILE)
     article_candidates = discover_from_records(entities, articles)
     filings = read_csv(SEC_FILINGS_FILE)
+    # The separate ecosystem extractor can connect registered companies to
+    # registered technologies/industries/events, but only through explicit
+    # predicates and only as review candidates.
+    ecosystem_documents = list(articles)
+    ecosystem_documents.extend(read_csv(DATA_DIR / "company_research_documents.csv"))
+    ecosystem_documents.extend(sec_filing_records(filings))
+    ecosystem_candidates = discover_ecosystem_relationships(entities, ecosystem_documents)
+    ecosystem_fields = [
+        "candidate_id", "source_id", "target_id", "source_name", "target_name",
+        "source_entity_type", "target_entity_type", "relationship_type", "confidence",
+        "review_status", "article_title", "article_url", "published",
+        "source_name_publication", "matched_entities", "discovery_reason",
+        "claim_status", "relationship_scope", "direction", "direction_semantics",
+        "evidence_excerpt", "evidence_count", "independent_source_count",
+        "source_domain", "score_components", "evidence_items", "relationship_context",
+        "extraction_method", "extraction_confidence", "evidence_quality",
+        "corroboration_count", "current_validity", "valid_from", "valid_to",
+        "first_observed", "last_confirmed", "source_ids",
+    ]
+    with ECOSYSTEM_CANDIDATES_FILE.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=ecosystem_fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(ecosystem_candidates)
     # SEC annual-report text is a primary-source corpus for every relationship
     # profile, not only competitor extraction. Reuse the independent
     # relationship-specific predicates and retain filing-level provenance.
@@ -715,7 +742,12 @@ def discover_relationships():
         key=lambda item: (float(item.get("confidence") or 0), item.get("published", "")),
         reverse=True,
     )
+    entity_type_by_id = {row.get("entity_id"): row.get("entity_type", "") for row in entities}
     for candidate in result:
+        candidate.setdefault("source_entity_type", entity_type_by_id.get(candidate.get("source_id", ""), ""))
+        candidate.setdefault("target_entity_type", entity_type_by_id.get(candidate.get("target_id", ""), ""))
+        if not candidate.get("direction_semantics"):
+            candidate["direction_semantics"] = json.dumps(direction_schema(candidate.get("relationship_type", "")), sort_keys=True)
         try:
             components = json.loads(candidate.get("score_components") or "{}")
             features = components.get("feature_values", {})
