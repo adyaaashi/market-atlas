@@ -726,7 +726,7 @@ if page == "Market Map":
                 or (
                     n["entity_id"] in search_context_ids
                     if scope == "Entire ecosystem"
-                    else search.casefold() in n.get("name", "").casefold()
+                    else True
                 )
             )
         ]
