@@ -246,7 +246,7 @@ def extract_company_facts(payload,entity,ticker,collected_at):
             cik=payload.get("cik","")
             archive=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/" if cik and accession else ""
             out.append({
-                "fact_id":sid(entity["entity_id"],metric,selected_tag,unit,item.get("start"),item["end"],accession),
+                "fact_id":sid(entity["entity_id"],metric,item.get("start"),item["end"],accession),
                 "entity_id":entity["entity_id"],"company":entity["name"],"ticker":ticker,
                 "metric":metric,"taxonomy_tag":selected_tag,"value":item.get("val",""),"unit":unit,
                 "period_start":item.get("start",""),"period_end":item["end"],
