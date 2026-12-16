@@ -65,11 +65,24 @@ def _mentions(sentence, patterns):
 def discover_ecosystem_relationships(entities, documents):
     """Return candidates linking companies to registered non-company entities."""
     patterns = _entity_patterns(entities)
+    entity_by_id = {row.get("entity_id"): row for row in entities or []}
     output, seen = [], set()
     for document in documents or []:
         text = "\n".join(str(document.get(field) or "") for field in ("title", "summary", "full_text", "text", "content"))
         for sentence in (part.strip() for part in SENTENCE_SPLIT.split(text) if part.strip()):
             mentions = _mentions(sentence, patterns)
+            issuer_id = document.get("entity_id") or document.get("focal_entity_id") or ""
+            issuer = entity_by_id.get(issuer_id)
+            is_sec_document = ("sec" in str(document.get("collection_method", "")).casefold()
+                or "sec" in str(document.get("source_type", "")).casefold()
+                or bool(document.get("form") or document.get("form_type")))
+            if is_sec_document and issuer and str(issuer.get("entity_type", "")).casefold() == "company" and issuer_id not in {row["entity"].get("entity_id") for row in mentions}:
+                issuer_reference = re.search(r"\\b(?:we|us|our|ourselves|the company|the group|the issuer)\\b", sentence, re.I)
+                if issuer_reference:
+                    mentions.append({"entity": issuer, "start": issuer_reference.start(),
+                        "end": issuer_reference.end(), "alias": issuer_reference.group(0),
+                        "surface": issuer_reference.group(0), "implicit_issuer": True})
+                    mentions.sort(key=lambda row: (row["start"], -(row["end"]-row["start"])))
             companies = [row for row in mentions if str(row["entity"].get("entity_type", "")).casefold() == "company"]
             ecosystem = [row for row in mentions if str(row["entity"].get("entity_type", "")).casefold() != "company"]
             if not companies or not ecosystem:
