@@ -77,7 +77,7 @@ def validate_candidate_for_acceptance(candidate, entities):
         else:
             errors.append("Non-company endpoints require an explicitly typed ecosystem_structural relationship.")
     if source and source == target:
-        errors.append("A company cannot have a relationship with itself.")
+        errors.append("An entity cannot have a relationship with itself.")
     if not candidate.get("relationship_type"):
         errors.append("Relationship type is missing.")
     if (candidate.get("claim_status") or "").casefold() in {"negated", "rejected", "not_established"}:
@@ -144,7 +144,7 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
             "valid_from": candidate.get("valid_from", ""),
             "valid_to": candidate.get("valid_to", ""),
             "first_observed": candidate.get("first_observed") or now,
-            "last_confirmed": candidate.get("published", ""),
+            "last_confirmed": candidate.get("published", "") if (candidate.get("claim_status") or "").casefold() in {"asserted", "active", "confirmed"} else "",
             "source_ids": "",
         }
         relationships.append(relation)
