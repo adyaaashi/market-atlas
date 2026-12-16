@@ -160,7 +160,7 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
                 "value": value, "period_end": end.isoformat(),
                 "unit": row.get("normalized_unit") or row.get("unit", ""),
                 "reported_value": reported_value,
-                "normalization_note": ("Absolute value used as positive capital expenditure; original signed SEC fact is retained below." if metric == "capital_expenditures" else ""),
+                "normalization_note": (row.get("normalization_note") or ("Absolute value used as positive capital expenditure; original signed SEC fact is retained below." if metric == "capital_expenditures" else "")),
                 **_source_record(row),
             }
 
@@ -279,6 +279,10 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
     if model not in MODEL_LABELS:
         return ["Unknown valuation model."]
     metrics = snapshot.get("metrics", {})
+    da_item = metrics.get("depreciation_and_amortization", {})
+    da_note = str(da_item.get("normalization_note", "")).casefold()
+    if "depreciation-only proxy" in da_note:
+        errors.append("D&A is incomplete: the available SEC fact reports depreciation only, not combined depreciation and amortization. Resolve the amortization component before relying on a DCF valuation.")
     for metric in REQUIRED_BY_MODEL[model]:
         if metric not in metrics:
             errors.append(f"Missing eligible SEC historical input: {metric.replace('_', ' ')}.")
