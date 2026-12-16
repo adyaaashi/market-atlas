@@ -118,6 +118,7 @@ class RelationshipVerificationTests(unittest.TestCase):
         result = evaluate_candidate(row, entities, now=self.now)
         self.assertEqual(result["suggested_type"], "unclassified")
         self.assertEqual(result["detected_predicates"], [])
+        self.assertNotEqual(result["recommendation"], "strong_candidate_for_human_review")
 
     def test_score_is_explicitly_not_probability(self):
         result = evaluate_candidate(self.candidate(), self.entities, now=self.now)
