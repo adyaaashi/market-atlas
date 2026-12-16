@@ -637,6 +637,24 @@ if page == "Market Map":
             st.session_state["map_company_selector"] = search_matches[0]["name"]
 
         graph_candidates = candidate_rows if include_candidates else []
+        # Historical documented links remain visible when investigating a
+        # company, but are styled separately and never enter network analytics.
+        active_relationship_ids = {row.get("relationship_id") for row in company_relationships}
+        historical_company_relationships = [
+            {**row, "map_lifecycle_status": lifecycle_status_by_id.get(row.get("relationship_id"), "unknown")}
+            for row in documented_relationships
+            if row.get("source_id") in company_ids and row.get("target_id") in company_ids
+            and row.get("relationship_id") not in active_relationship_ids
+            and lifecycle_status_by_id.get(row.get("relationship_id")) in {"stale", "review_due"}
+            and evidence_by_relationship.get(row.get("relationship_id"))
+        ]
+        search_map_relationships = list(company_relationships)
+        if search_matches:
+            matched_company_ids = {row["entity_id"] for row in search_matches}
+            search_map_relationships += [
+                row for row in historical_company_relationships
+                if row.get("source_id") in matched_company_ids or row.get("target_id") in matched_company_ids
+            ]
         focal_id = None
         selected_name = None
         if scope == "View by company":
@@ -651,8 +669,12 @@ if page == "Market Map":
             )
             focal = next(n for n in company_nodes if n["name"] == selected_name)
             focal_id = focal["entity_id"]
+            focal_relationships = list(company_relationships) + [
+                row for row in historical_company_relationships
+                if focal_id in {row.get("source_id"), row.get("target_id")}
+            ]
             visible_positions, hop_distance = company_ecosystem_positions(
-                focal_id, company_nodes, company_relationships,
+                focal_id, company_nodes, focal_relationships,
                 graph_candidates, max_depth=2,
             )
             st.caption(
@@ -678,7 +700,7 @@ if page == "Market Map":
         if search and scope == "Entire ecosystem":
             matched_ids = {n["entity_id"] for n in search_matches}
             search_context_ids.update(matched_ids)
-            for relationship in company_relationships:
+            for relationship in search_map_relationships:
                 if (
                     relationship.get("source_id") in matched_ids
                     or relationship.get("target_id") in matched_ids
@@ -709,8 +731,13 @@ if page == "Market Map":
             )
         ]
         visible_ids = {n["entity_id"] for n in visible_nodes}
+        map_relationships = (
+            focal_relationships if scope == "View by company"
+            else search_map_relationships if search and search_matches
+            else company_relationships
+        )
         visible_relationships = [
-            r for r in company_relationships
+            r for r in map_relationships
             if r.get("source_id") in visible_ids and r.get("target_id") in visible_ids
             and (selected_status == "All evidence states" or r.get("evidence_status", "Unspecified") == selected_status)
             and (selected_relationship_type == "All relationship types" or r.get("relationship_type", "Other") == selected_relationship_type)
@@ -723,7 +750,7 @@ if page == "Market Map":
 
         metrics = st.columns(4)
         metrics[0].metric("Companies in view", len(visible_nodes))
-        metrics[1].metric("Recorded links", len(visible_relationships))
+        metrics[1].metric("Connections shown", len(visible_relationships))
         metrics[2].metric("Inferred leads", len(visible_candidates))
         if scope == "View by company":
             metrics[3].metric(
@@ -748,11 +775,17 @@ if page == "Market Map":
                 continue
             x1, y1 = visible_positions[sid]; x2, y2 = visible_positions[tid]
             status = rel.get("evidence_status", "Unspecified")
+            is_historical = bool(rel.get("map_lifecycle_status"))
+            display_status = (
+                f"Historical evidence · {rel.get('map_lifecycle_status')}"
+                if is_historical else status
+            )
             fig.add_trace(go.Scatter(x=[x1,x2], y=[y1,y2], mode="lines",
-                line={"color": relationship_color(rel.get("relationship_type"), status),
-                      "width": 2.2 if status.casefold() in {"documented","verified"} else 1.2},
+                line={"color": "#87949A" if is_historical else relationship_color(rel.get("relationship_type"), status),
+                      "width": 1.4 if is_historical else (2.2 if status.casefold() in {"documented","verified"} else 1.2),
+                      "dash": "dot" if is_historical else "solid"},
                 text=[rel.get("relationship_type","Relationship"), rel.get("description","")],
-                customdata=[[status],[status]],
+                customdata=[[display_status],[display_status]],
                 hovertemplate="<b>%{text[0]}</b><br>%{text[1]}<br>Evidence: %{customdata[0]}<extra></extra>", showlegend=False))
             edge_key = rel.get("relationship_id", "")
             edge_color = relationship_color(rel.get("relationship_type"), status)
