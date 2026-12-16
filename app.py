@@ -687,7 +687,8 @@ if page == "Market Map":
         with st.expander("Network analytics · evidence-backed relationships", expanded=False):
             st.caption(
                 "Centrality and clustering use documented/verified company relationships only. "
-                "Illustrative links, market-overlap leads, and inferred candidates are excluded."
+                "Illustrative links, market-overlap leads, and inferred candidates are excluded. "
+                "Inbound/outbound counts preserve source-to-target roles; competition is treated as symmetric."
             )
             network_cols = st.columns(4)
             network_cols[0].metric("Companies", network_summary["company_count"])
@@ -700,6 +701,10 @@ if page == "Market Map":
                 network_rows.append({
                     "Company": company.get("name", company["entity_id"]),
                     "Verified connections": metric.get("verified_degree", 0),
+                    "Inbound": metric.get("inbound_degree", 0),
+                    "Outbound": metric.get("outbound_degree", 0),
+                    "Relationship types": metric.get("relationship_type_count", 0),
+                    "Type diversity": metric.get("relationship_type_diversity", 0),
                     "Degree centrality": metric.get("degree_centrality", 0),
                     "Betweenness": metric.get("betweenness_centrality", 0),
                     "Eigenvector": metric.get("eigenvector_centrality", 0),
