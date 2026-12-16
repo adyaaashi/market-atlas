@@ -25,7 +25,7 @@ PRODUCT_CONTEXT = re.compile(r"\b(?:processor|chip|semiconductor|component|capac
 # by the original trigger vocabulary. The captured pair is still checked against
 # canonical entities and the complete passage is retained for human review.
 ROLE_PATTERNS = (
-    ("manufacturing_or_supply", re.compile(r"\b(?:supply|supplies|supplied|deliver(?:s|ed)?|manufactur(?:e|es|ed)|fabricat(?:e|es|ed)|produce(?:s|d)?|source(?:s|d)?|procure(?:s|d)?)\b.{0,140}\b(?:to|for|from|by)\b", re.I)),
+    ("manufacturing_or_supply", re.compile(r"\b(?:supply|supplies|supplied|sell|sells|selling|sold|deliver(?:s|ed)?|manufactur(?:e|es|ed)|fabricat(?:e|es|ed)|produce(?:s|d)?|source(?:s|d)?|procure(?:s|d)?|buy|buys|bought|purchase|purchases|purchased)\b.{0,140}\b(?:to|for|from|by)\b", re.I)),
     ("compute_or_cloud", re.compile(r"\b(?:host(?:s|ed|ing)?|run(?:s|ning)?|powered|provid(?:e|es|ed|ing)|operate(?:s|d)?)\b.{0,120}\b(?:on|by|for|to)\b", re.I)),
     ("customer_or_deployment", re.compile(r"\b(?:customer of|selected as|deploy(?:s|ed|ing)|adopt(?:s|ed|ing)|purchas(?:e|es|ed)|orders?|uses?)\b.{0,120}\b(?:from|by|at|with)\b", re.I)),
     ("strategic_partnership", re.compile(r"\b(?:partner(?:s|ed|ship)? with|collaborat(?:e|es|ed|ing) with|alliance with|agreement with|joint venture with)\b", re.I)),
@@ -77,7 +77,7 @@ def _orient(kind, sentence, left, right, trigger):
     after = sentence[trigger.end():min(len(sentence), trigger.end()+90)].casefold()
     # Supplier/provider is always the source; buyer/customer is the target.
     if kind == "manufacturing_or_supply":
-        if re.search(r"\b(?:source|sources|sourced|procure|procures|purchased|orders?)\b", phrase):
+        if re.search(r"\b(?:source|sources|sourced|procure|procures|buy|buys|bought|purchase|purchases|purchased|orders?)\b", phrase):
             return right, left, "supplier_to_customer", "buyer_verb_from_supplier"
         if re.search(r"\b(?:from|by)\b", phrase) and re.search(r"\b(?:supplied|provided|manufactured|produced)\b", phrase):
             return right, left, "supplier_to_customer", "passive_supplier"
