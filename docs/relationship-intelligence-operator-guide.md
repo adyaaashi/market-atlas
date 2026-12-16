@@ -43,18 +43,33 @@ Each company is assessed separately across the six relationship categories. The 
 
 None of these states proves that a company has no real-world relationships.
 
-### Review and accept a candidate
+### Verify, classify and accept a candidate
 
-Open **Relationship Review**, select a candidate and inspect its source excerpt and original link. The queue includes both direct company-to-company candidates and separate ecosystem candidates such as company-to-technology or company-to-industry claims.
+Open **Relationship Research Queue**. The queue runs deterministic pre-review checks over each candidate and sorts candidates by an evidence-completeness triage index.
+
+The checks cover:
+- whether both endpoint IDs resolve to the canonical entity registry and are distinct;
+- whether a supporting excerpt and traceable HTTP(S) source are present;
+- whether both company names appear in the excerpt;
+- whether an explicit relationship predicate is present and agrees with the proposed type;
+- whether the endpoint classes are compatible with a direct or structural relationship;
+- whether the claim is affirmative, planned, uncertain, ended or negated;
+- the source's broad quality tier, distinct corroborating domains and evidence recency.
+
+The system then suggests a relationship classification based on the explicit predicate. A reviewer can choose the canonical type and confirm or reverse the endpoint direction. The reviewer must inspect the source and explicitly attest that the evidence supports the relationship, classification and direction before acceptance.
+
+**Important:** the triage index is not a probability, a source's truthfulness score, or an automated fact check. It helps prioritize review. Market-overlap candidates remain investigative leads unless an actual relationship predicate is present in source evidence; shared subsector membership alone can never be promoted as a direct company relationship.
 
 - For direct relationships, both endpoints must resolve to tracked companies and the type must be one of the ten canonical company-to-company types.
 - For ecosystem relationships, exactly one endpoint must be a tracked company and the other a registered non-company entity (such as a technology, product, industry or event), with an allowed structural predicate.
-- **Accept as documented relationship** is enabled only when the endpoint rules pass and at least one valid HTTP(S) source URL plus supporting excerpt is present.
+- **Verify and add to graph** is enabled only after the endpoint rules, evidence checks and human confirmation pass.
 - **Reject candidate** records a human decision but creates no graph edge.
-- Accepting a candidate writes a canonical relationship record and one or more evidence records.
+- Accepting a candidate writes a canonical relationship record and linked evidence records.
 - Repeated acceptance of the same pair/type adds evidence to the existing relationship rather than creating a duplicate.
 
-Acceptance is a deliberate human action. Candidate scores are review-priority indices, not probabilities.
+Open **Verified Relationships** to see only currently verified, human-accepted relationships, with classifications, direction, lifecycle dates, explanations and source excerpts/links. The existing **Ecosystem Graph** also uses current verified relationships only.
+
+The current verifier is deterministic and local. It checks recorded excerpts and metadata; it does not independently crawl every source URL or prove the contents of a linked page. Acceptance remains a human decision.
 
 ### Explore the separate ecosystem graph
 
@@ -98,6 +113,7 @@ A missing valid_from or valid_to remains unknown. A recent article date is not a
 | data/anonymous_sec_relationship_disclosures.csv | Anonymous customer/supplier concentration disclosures kept as review leads |
 | data/ecosystem_relationship_candidates.csv | Company-to-technology/industry/event structural candidates kept separate from direct company claims |
 | data/relationship_review_decisions.csv | Human accept/reject/supersede decisions |
+| data/relationship_verification.py | Deterministic source, entity, predicate, classification and lifecycle pre-review checks |
 | data/relationships.csv | Canonical relationship graph |
 | data/relationship_evidence.csv | Evidence records linked to canonical relationship IDs |
 | data/relationship_history.csv | Relationship lifecycle transitions |
