@@ -4,6 +4,11 @@ from datetime import datetime,timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
+try:
+    from .relationship_taxonomy import audit_relationship_types
+except ImportError:
+    from relationship_taxonomy import audit_relationship_types
+
 def _date(value):
     if not value: return None
     try: dt=datetime.fromisoformat(str(value).replace("Z","+00:00"))
@@ -14,7 +19,7 @@ def _date(value):
     return dt.astimezone(timezone.utc)
 def _split(value,separator="|"):
     return [x.strip() for x in (value or "").split(separator) if x.strip()]
-def build_data_quality_report(documents,entities,source_states=None,collection_runs=None,financial_facts=None,now=None):
+def build_data_quality_report(documents,entities,source_states=None,collection_runs=None,financial_facts=None,now=None,relationships=None,relationship_candidates=None):
     now=now or datetime.now(timezone.utc)
     companies={e["entity_id"]:e for e in entities if e.get("entity_type")=="Company"}
     status_counts=defaultdict(int)
@@ -56,6 +61,8 @@ def build_data_quality_report(documents,entities,source_states=None,collection_r
     runs=collection_runs or []
     run_success=sum(1 for r in runs if (r.get("status","").casefold()=="success"))
     run_failed=sum(1 for r in runs if (r.get("status","").casefold()=="failed"))
+    relationship_type_audit=audit_relationship_types(relationships or [])
+    candidate_type_audit=audit_relationship_types(relationship_candidates or [])
     facts=financial_facts or []
     eligible_facts=[f for f in facts
         if str(f.get("selected_for_analysis","")).casefold() in {"true","1","yes"}
@@ -83,4 +90,6 @@ def build_data_quality_report(documents,entities,source_states=None,collection_r
         "financial_metric_counts":dict(metric_counts),
         "collection_runs":{"total":len(runs),"success":run_success,"failed":run_failed,
             "failure_rate":run_failed/max(1,run_success+run_failed)*100},
-        "source_states":source_states or []}
+        "source_states":source_states or [],
+        "relationship_type_audit":relationship_type_audit,
+        "candidate_type_audit":candidate_type_audit}
