@@ -170,6 +170,10 @@ def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None
                 if not source.get("entity_id") or not target.get("entity_id") or source["entity_id"] == target["entity_id"]:
                     continue
                 kind = claim.get("type", "")
+                # "Provides compute capacity to" is a cloud relationship, but
+                # "provides Xeon processors to" is a physical supply relationship.
+                if kind == "compute_or_cloud" and re.search(r"\\bprovid(?:e|es|ed|ing)\\b", claim.get("trigger", {}).get("text", ""), re.I) and re.search(r"\\b(?:processor|chip|semiconductor|component|memory|xeon|gaudi|epyc|hbm|dram|nand)\\b", sentence, re.I):
+                    continue
                 if claim.get("direction_type") == "undirected" or kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}:
                     if source["entity_id"] > target["entity_id"]:
                         source, target = target, source
