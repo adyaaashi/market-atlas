@@ -460,6 +460,14 @@ def ingest_inline_filing(connection, issuer_id: str, accession: str, filing_url:
         period_class = classify_period(metric, start, end)
         if period_class == "unknown_duration":
             continue
+        normalized_unit = canonical_unit(metric, unit)
+        if metric not in SHARE_METRICS | PER_SHARE_METRICS and normalized_unit != "USD":
+            queue_fact_review(
+                connection, issuer_id, accession, "unsupported_currency_unit",
+                taxonomy, concept, end, fact["value"],
+                "Fact is preserved in its reported currency; current DCF engine requires USD and does not silently convert FX.",
+                {"reported_unit": unit, "context": context},
+            )
         normalized_id = stable_id(raw_id, metric, "sec-concept-map-v1", PIPELINE_VERSION)
         connection.execute(
             """INSERT OR IGNORE INTO dcf_normalized_facts
@@ -471,7 +479,7 @@ def ingest_inline_filing(connection, issuer_id: str, accession: str, filing_url:
                        'Filing-level Inline XBRL; consolidated context; source fact retained.',
                        'sec-concept-map-v1', ?, ?)""",
             (normalized_id, raw_id, issuer_id, metric, float(fact["value"]),
-             canonical_unit(metric, unit), period_class, end[:4], "", PIPELINE_VERSION, utcnow()),
+             normalized_unit, period_class, end[:4], "", PIPELINE_VERSION, utcnow()),
         )
     return ingested, review_count
 
