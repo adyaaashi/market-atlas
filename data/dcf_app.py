@@ -23,8 +23,8 @@ except ImportError:
 MODEL_DESCRIPTIONS = {
     "fcff_wacc": (
         "Values the operating business using unlevered free cash flow. "
-        "Forecast FCFF is discounted at WACC to enterprise value; cash, debt, "
-        "minority interest, preferred equity and other claims are then reconciled to equity value."
+        "CAPM derives cost of equity; market-value capital weights and the tax shield derive WACC. "
+        "Discounted FCFF produces enterprise value, then the equity bridge is applied."
     ),
     "fcfe_cost_equity": (
         "Values common equity directly using cash flow available to equity holders: "
@@ -70,9 +70,12 @@ def _parameter_rows(model: str, years: int = 5) -> list[dict]:
             add("maintenance_capex_share", "Maintenance share of total capex", year)
             add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
 
-    discount = "wacc" if model == "fcff_wacc" else "cost_of_equity"
-    discount_label = "WACC" if model == "fcff_wacc" else "Cost of equity"
-    add(discount, discount_label, unit="%")
+    add("risk_free_rate", "Risk-free rate", unit="%")
+    add("levered_beta", "Levered beta", unit="x")
+    add("equity_risk_premium", "Equity risk premium", unit="%")
+    if model == "fcff_wacc":
+        add("market_price_per_share", "Current share price", unit="USD / share")
+        add("pre_tax_cost_of_debt", "Pre-tax cost of debt", unit="%")
     add("terminal_growth", "Perpetual terminal growth", unit="%")
     if model == "fcff_wacc":
         add("minority_interest", "Non-controlling interest", unit="USD")
@@ -119,9 +122,11 @@ def _parse_editor(model: str, edited: pd.DataFrame, years: int):
             "source_name": source_name, "source_url": source_url,
             "source_date": source_date, "rationale": rationale,
         }
-        if key in {"minority_interest", "preferred_equity", "other_claims"}:
+        if key in {"minority_interest", "preferred_equity", "other_claims", "market_price_per_share"}:
             assumptions[key] = value
-        elif key in {"wacc", "cost_of_equity", "terminal_growth"}:
+        elif key == "levered_beta":
+            assumptions[key] = value
+        elif key in {"risk_free_rate", "equity_risk_premium", "pre_tax_cost_of_debt", "terminal_growth"}:
             assumptions[key] = value / 100.0
         elif str(year_value).strip():
             if not 1 <= int(year_value) <= years:
