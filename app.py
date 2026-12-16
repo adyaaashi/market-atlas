@@ -106,6 +106,9 @@ NEWS_FILE = DATA_DIR / "collected_documents.csv"
 SOURCES_FILE = DATA_DIR / "source_registry.csv"
 EVIDENCE_FILE = DATA_DIR / "relationship_evidence.csv"
 CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
+CO_MENTION_LEADS_FILE = DATA_DIR / "co_mention_leads.csv"
+LINK_PREDICTION_LEADS_FILE = DATA_DIR / "relationship_link_prediction_leads.csv"
+COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
 sys.path.insert(0, str(DATA_DIR))
 from relationship_lifecycle import build_relationship_lifecycle
 from event_intelligence import build_events
@@ -262,6 +265,9 @@ except Exception as discovery_error:
     discovered_candidates = load_csv(CANDIDATES_FILE)
     st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
 discovered_candidates = [normalize_relationship_record(row) for row in discovered_candidates]
+co_mention_leads = load_csv(CO_MENTION_LEADS_FILE)
+link_prediction_leads = load_csv(LINK_PREDICTION_LEADS_FILE)
+competition_rejections = load_csv(COMPETITION_REJECTIONS_FILE)
 def intelligence_fingerprint():
     watched_files = [
         ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE
@@ -716,6 +722,63 @@ if page == "Market Map":
                 reverse=True,
             )
             st.dataframe(network_rows, use_container_width=True, hide_index=True)
+        with st.expander("Relationship research queue · not confirmed connections", expanded=False):
+            st.caption(
+                "These are ranked research leads, not graph edges. Link prediction uses "
+                "documented/verified company-company topology, subsector overlap, and "
+                "independent co-mentions. No relationship type is inferred from similarity."
+            )
+            def belongs_to_focal(row):
+                return not focal_id or focal_id in {row.get("source_id"), row.get("target_id")}
+            visible_link_leads = [row for row in link_prediction_leads if belongs_to_focal(row)]
+            visible_mention_leads = [row for row in co_mention_leads if belongs_to_focal(row)]
+            visible_rejections = [row for row in competition_rejections if belongs_to_focal(row)]
+            queue_cols = st.columns(3)
+            queue_cols[0].metric("Ranked leads", len(visible_link_leads))
+            queue_cols[1].metric("Repeated co-mentions", len(visible_mention_leads))
+            queue_cols[2].metric("Competition claims rejected", len(visible_rejections))
+            st.markdown("**Graph link prediction**")
+            if visible_link_leads:
+                st.dataframe(
+                    [{
+                        "Company A": row.get("source_name", ""),
+                        "Company B": row.get("target_name", ""),
+                        "Priority score": row.get("investigative_score", ""),
+                        "Shared subsectors": row.get("shared_subsectors", ""),
+                        "Common neighbors": row.get("common_neighbors", ""),
+                        "Jaccard": row.get("jaccard", ""),
+                        "Adamic–Adar": row.get("adamic_adar", ""),
+                        "Reason": row.get("reason", ""),
+                    } for row in visible_link_leads[:30]],
+                    use_container_width=True, hide_index=True,
+                )
+            else:
+                st.info("No graph or taxonomy research leads meet the current criteria.")
+            st.markdown("**Repeated company co-mentions**")
+            if visible_mention_leads:
+                st.dataframe(
+                    [{
+                        "Company A": row.get("source_name", ""),
+                        "Company B": row.get("target_name", ""),
+                        "Articles": row.get("distinct_article_count", ""),
+                        "Independent domains": row.get("distinct_domain_count", ""),
+                        "Domains": row.get("domains", ""),
+                    } for row in visible_mention_leads[:30]],
+                    use_container_width=True, hide_index=True,
+                )
+            else:
+                st.info("No repeated multi-source co-mention leads meet the current criteria.")
+            if visible_rejections:
+                with st.expander("Suppressed competition claims · audit"):
+                    st.dataframe(
+                        [{
+                            "Company A": row.get("source_name", ""),
+                            "Company B": row.get("target_name", ""),
+                            "Reason": row.get("rejection_reason", ""),
+                            "Source": row.get("article_url", ""),
+                        } for row in visible_rejections[:30]],
+                        use_container_width=True, hide_index=True,
+                    )
         if scope == "Entire ecosystem":
             st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are review leads from article evidence or shared market-segment inference. Node size reflects evidence-backed network centrality and observed events.")
     else:
