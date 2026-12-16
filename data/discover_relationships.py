@@ -396,13 +396,6 @@ def discover_from_records(entities, articles, subsectors=None):
                     if claim_status == "negated":
                         continue
                     source_entity, target_entity = claim["source"], claim["target"]
-                    if claim["type"] == "competition":
-                        supported, scope_reason = competition_scope_decision(
-                            source_entity["entity_id"], target_entity["entity_id"],
-                            sentence, subsector_index,
-                        )
-                        if not supported:
-                            continue
                     source_id, target_id = source_entity["entity_id"], target_entity["entity_id"]
                     if claim.get("direction_type") == "undirected" and source_id > target_id:
                         source_entity, target_entity = target_entity, source_entity
@@ -623,12 +616,13 @@ def discover_relationships():
     # Apply the same market-scope constraint to every source, including SEC
     # competitor disclosures and company-centred research candidates.
     competition_rejections = []
+    subsector_index = build_subsector_index(subsectors)
     for key, candidate in list(merged.items()):
         if candidate.get("relationship_type") != "competition":
             continue
         allowed, reason = competition_scope_decision(
             candidate.get("source_id", ""), candidate.get("target_id", ""),
-            candidate.get("evidence_excerpt", ""), build_subsector_index(subsectors),
+            candidate.get("evidence_excerpt", ""), subsector_index,
         )
         if not allowed:
             competition_rejections.append({
