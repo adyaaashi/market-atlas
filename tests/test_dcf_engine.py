@@ -1,0 +1,129 @@
+import csv
+import tempfile
+import unittest
+from pathlib import Path
+
+from data.dcf_engine import (
+    build_financial_snapshot, calculate_dcf, save_model_inputs,
+    save_valuation_run, validate_assumptions,
+)
+
+
+def fact(metric, value, unit="USD", period="annual", end="2025-12-31", fact_id=None):
+    return {
+        "fact_id": fact_id or f"F-{metric}", "entity_id": "C001", "company": "Example Co",
+        "metric": metric, "normalized_value": str(value), "normalized_unit": unit,
+        "normalized_period_end": end, "period_class": period,
+        "selected_for_analysis": "true", "analysis_eligible": "true",
+        "filed": "2026-02-15", "form": "10-K", "source_url": "https://www.sec.gov/Archives/example",
+        "taxonomy_tag": f"Tag{metric}", "derivation_method": "reported_as_filed",
+        "observation_type": "reported",
+    }
+
+
+def sample_facts():
+    return [
+        fact("revenue", 1000), fact("operating_income", 250),
+        fact("net_income", 180), fact("depreciation_and_amortization", 40),
+        fact("capital_expenditures", 50), fact("operating_cash_flow", 220),
+        fact("cash_and_equivalents", 100, period="point_in_time"),
+        fact("short_term_debt", 10, period="point_in_time"),
+        fact("long_term_debt_current", 20, period="point_in_time"),
+        fact("long_term_debt_noncurrent", 70, period="point_in_time"),
+        fact("diluted_shares", 100, unit="shares"),
+    ]
+
+
+def forecast_row(model):
+    if model == "fcff_wacc":
+        return {"revenue_growth": .10, "ebit_margin": .30, "tax_rate": .20,
+                "da_pct_revenue": .05, "capex_pct_revenue": .06, "nwc_pct_revenue": .02}
+    if model == "fcfe_cost_equity":
+        return {"revenue_growth": .10, "net_income_margin": .20,
+                "da_pct_revenue": .05, "capex_pct_revenue": .06,
+                "nwc_pct_revenue": .02, "net_borrowing_pct_revenue": .01}
+    return {"revenue_growth": .10, "net_income_margin": .20,
+            "da_pct_revenue": .05, "total_capex_pct_revenue": .06,
+            "maintenance_capex_share": .60, "nwc_pct_revenue": .02}
+
+
+def assumptions(model):
+    result = {"forecast_years": 5, "forecast": [forecast_row(model) for _ in range(5)],
+              "terminal_growth": .03}
+    if model == "fcff_wacc":
+        result.update({"wacc": .09, "minority_interest": 0,
+                       "preferred_equity": 0, "other_claims": 0})
+    else:
+        result["cost_of_equity"] = .10
+    return result
+
+
+class DCFEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.snapshot = build_financial_snapshot(sample_facts())
+
+    def test_snapshot_keeps_filing_provenance_and_separates_instants(self):
+        self.assertEqual(self.snapshot["base_period"], "2025-12-31")
+        self.assertEqual(self.snapshot["metrics"]["revenue"]["value"], 1000)
+        self.assertEqual(self.snapshot["metrics"]["cash_and_equivalents"]["value"], 100)
+        self.assertEqual(self.snapshot["metrics"]["diluted_shares"]["unit"], "shares")
+        self.assertEqual(self.snapshot["metrics"]["revenue"]["fact_id"], "F-revenue")
+
+    def test_fcff_uses_wacc_and_bridges_enterprise_to_equity(self):
+        result = calculate_dcf("fcff_wacc", self.snapshot, assumptions("fcff_wacc"))
+        self.assertEqual(result["status"], "calculated")
+        self.assertAlmostEqual(result["forecast"][0]["fcf"], 251.0, places=6)
+        self.assertAlmostEqual(result["equity_value"], result["enterprise_value"] + 100 - 100)
+        self.assertAlmostEqual(result["value_per_share"], result["equity_value"] / 100)
+        self.assertEqual(result["calculation_trace"][-1]["formula"],
+                         "Enterprise value + cash − debt − minority interest − preferred equity − other claims")
+
+    def test_fcfe_is_direct_equity_cash_flow_and_does_not_double_subtract_debt(self):
+        result = calculate_dcf("fcfe_cost_equity", self.snapshot, assumptions("fcfe_cost_equity"))
+        self.assertEqual(result["status"], "calculated")
+        self.assertIsNone(result["enterprise_value"])
+        self.assertAlmostEqual(result["forecast"][0]["fcf"], 222.0, places=6)
+
+    def test_owner_earnings_uses_explicit_maintenance_capex_share(self):
+        result = calculate_dcf("owner_earnings", self.snapshot, assumptions("owner_earnings"))
+        self.assertEqual(result["status"], "calculated")
+        self.assertAlmostEqual(result["forecast"][0]["maintenance_capex"], 39.6, places=6)
+        self.assertAlmostEqual(result["forecast"][0]["fcf"], 180.4, places=6)
+
+    def test_missing_inputs_block_valuation_instead_of_becoming_zero(self):
+        incomplete = build_financial_snapshot([fact("revenue", 1000)])
+        result = calculate_dcf("fcff_wacc", incomplete, assumptions("fcff_wacc"))
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("operating income" in error for error in result["errors"]))
+
+    def test_terminal_growth_must_be_below_discount_rate(self):
+        invalid = assumptions("fcff_wacc")
+        invalid["terminal_growth"] = invalid["wacc"]
+        errors = validate_assumptions("fcff_wacc", self.snapshot, invalid)
+        self.assertTrue(any("lower than the discount rate" in error for error in errors))
+
+    def test_saved_run_and_individual_assumptions_are_persistent_and_linked(self):
+        result = calculate_dcf("fcff_wacc", self.snapshot, assumptions("fcff_wacc"))
+        source_map = {
+            "wacc": {"source_name": "Analyst assumption", "rationale": "Illustrative test input."},
+            "terminal_growth": {"source_name": "Analyst assumption", "rationale": "Illustrative test input."},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            run_path = Path(folder) / "dcf_valuation_runs.csv"
+            input_path = Path(folder) / "dcf_model_inputs.csv"
+            saved = save_valuation_run(run_path, "Example Co", "C001", "EXM",
+                                       result, assumptions("fcff_wacc"), source_map)
+            count = save_model_inputs(input_path, "Example Co", "C001", "fcff_wacc",
+                                      saved["run_id"], assumptions("fcff_wacc"), source_map)
+            self.assertGreater(count, 0)
+            with run_path.open(newline="", encoding="utf-8") as handle:
+                run_rows = list(csv.DictReader(handle))
+            with input_path.open(newline="", encoding="utf-8") as handle:
+                input_rows = list(csv.DictReader(handle))
+            self.assertEqual(run_rows[0]["run_id"], saved["run_id"])
+            self.assertTrue(any(row["parameter"] == "wacc" for row in input_rows))
+            self.assertTrue(all(row["run_id"] == saved["run_id"] for row in input_rows))
+
+
+if __name__ == "__main__":
+    unittest.main()
