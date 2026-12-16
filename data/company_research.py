@@ -73,35 +73,61 @@ def search_company_documents(entity,max_records=100,session=None,timeout=45):
         rows.append({"document_id":_id(entity.get("entity_id"),url),"focal_entity_id":entity.get("entity_id",""),"focal_company":entity.get("name",""),"source_name":item.get("domain") or "GDELT indexed publication","source_type":"independent_discovery","trust_tier":"medium","title":title,"published":item.get("seendate",""),"url":url,"domain":item.get("domain",""),"language":item.get("language") or "English","summary":item.get("excerpt") or "","full_text":"","collected_at":datetime.now(timezone.utc).isoformat(),"collection_method":"gdelt_company_specific"})
     return rows
 
-def _mentions(sentence, focal, registry):
-    mentions=[]; occupied=[]; aliases_seen=set()
-    for company in registry:
-        for alias in _aliases(company):
-            pattern=re.compile(r"(?<![A-Za-z0-9])"+re.escape(alias)+r"(?![A-Za-z0-9])",re.I)
-            for match in pattern.finditer(sentence):
-                mentions.append({"entity_id":company["entity_id"],"name":company.get("name",alias),"start":match.start(),"end":match.end(),"surface":match.group(0),"registered":True})
-                occupied.append((match.start(),match.end())); aliases_seen.add(alias.casefold())
-    # Unregistered names are accepted conservatively: a legal/institutional
-    # suffix, or a distinctive CamelCase/acronym name, is required.
+def extract_organization_mentions(sentence):
+    """Identify organization-name spans without consulting the company registry."""
     possible=[]
     for suffix in ORG_SUFFIX.finditer(sentence):
         boundary=max(sentence.rfind(".",0,suffix.start()),sentence.rfind(";",0,suffix.start()),sentence.rfind(",",0,suffix.start()))+1
         prefix=sentence[boundary:suffix.end()]
         spans=list(CAPITALIZED.finditer(prefix))
         if spans:
-            m=spans[-1]; possible.append((boundary+m.start(),boundary+m.end(),m.group(0)))
+            m=spans[-1]
+            possible.append((boundary+m.start(),boundary+m.end(),m.group(0)))
+    relation_positions=[m.start() for m in RELATION_CONTEXT.finditer(sentence)]
     for match in CAPITALIZED.finditer(sentence):
         name=match.group(0).strip()
-        if len(name)<3 or name in STOP or len(name.split())>4: continue
-        if re.search(r"[a-z][A-Z]",name) or re.search(r"\b[A-Z]{2,}\b",name):
+        if len(name)<2 or name in STOP or len(name.split())>5:
+            continue
+        tokens=name.split()
+        distinctive=bool(re.search(r"[a-z][A-Z]",name) or re.search(r"\\b[A-Z]{2,}\\b",name))
+        proper_phrase=len(tokens)>=2 and all(token[0].isupper() for token in tokens if token not in {"of","the"})
+        near_predicate=any(abs(match.start()-position)<=65 for position in relation_positions)
+        if distinctive or proper_phrase or near_predicate:
             possible.append((match.start(),match.end(),name))
-    for start,end,name in sorted(possible,key=lambda x:(x[0],-(x[1]-x[0]))):
-        if name.casefold() in aliases_seen or any(start<right and end>left for left,right in occupied): continue
-        if name.casefold()==focal.get("name","").casefold(): continue
-        uid="UNRESOLVED:"+_id(name.casefold())
-        mentions.append({"entity_id":uid,"name":name,"start":start,"end":end,"surface":name,"registered":False})
-        occupied.append((start,end)); aliases_seen.add(name.casefold())
-    return sorted(mentions,key=lambda m:(m["start"],m["end"]))
+    mentions=[]; occupied=[]
+    for start,end,name in sorted(possible,key=lambda item:(item[0],-(item[1]-item[0]))):
+        if any(start<right and end>left for left,right in occupied):
+            continue
+        mentions.append({
+            "entity_id":"MENTION:"+_id(name.casefold()), "name":name,
+            "start":start,"end":end,"surface":name,"registered":False,
+        })
+        occupied.append((start,end))
+    return mentions
+
+
+def resolve_organization_mentions(mentions, registry):
+    """Resolve extracted organization spans only after extraction is complete."""
+    alias_index={}
+    for company in registry:
+        for alias in _aliases(company):
+            alias_index.setdefault(alias.casefold(),set()).add(company["entity_id"])
+    by_id={company["entity_id"]:company for company in registry}
+    resolved=[]
+    for mention in mentions:
+        possible_ids=alias_index.get(mention["surface"].casefold(),set())
+        if not possible_ids:
+            possible_ids=alias_index.get(mention["name"].casefold(),set())
+        row=dict(mention)
+        if len(possible_ids)==1:
+            entity_id=next(iter(possible_ids))
+            row.update({"entity_id":entity_id,"name":by_id[entity_id].get("name",row["name"]),"registered":True})
+        elif len(possible_ids)>1:
+            row.update({"entity_id":"AMBIGUOUS:"+_id(row["name"].casefold()),"registered":False,"resolution_ambiguous":True})
+        else:
+            row["entity_id"]="UNRESOLVED:"+_id(row["name"].casefold())
+        resolved.append(row)
+    return resolved
 
 def extract_company_claims(entity,documents,registry):
     try:
@@ -116,7 +142,7 @@ def extract_company_claims(entity,documents,registry):
         corpus="\n".join(x for x in (doc.get("title",""),doc.get("summary",""),doc.get("full_text","")) if x)
         for sentence in re.split(r"(?<=[.!?])\s+",corpus):
             if not focal_re.search(sentence) or not RELATION_CONTEXT.search(sentence): continue
-            mentions=_mentions(sentence,entity,registry)
+            # Stage 1 extracts organization spans without registry constraints.\n            # Stage 2 resolves those spans against canonical entities.\n            mentions=resolve_organization_mentions(extract_organization_mentions(sentence),registry)
             if not any(m["entity_id"]==entity["entity_id"] for m in mentions):
                 m=focal_re.search(sentence); mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":m.start(),"end":m.end(),"surface":m.group(0),"registered":True})
                 mentions.sort(key=lambda x:x["start"])
