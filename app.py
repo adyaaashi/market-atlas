@@ -2085,6 +2085,7 @@ elif page == "Verified Relationships":
             "To": entity_names.get(row.get("target_id"), row.get("target_id")),
             "Direction": relationship_direction_label(row),
             "Evidence status": row.get("evidence_status", ""),
+            "Lifecycle status": lifecycle_status_by_id.get(row.get("relationship_id"), "unknown"),
             "Last confirmed": row.get("last_confirmed", ""),
             "Sources": len([item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")]),
         } for row in filtered_verified], use_container_width=True, hide_index=True)
