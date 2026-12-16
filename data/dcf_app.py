@@ -455,7 +455,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 st.metric("Implied value / share", "—")
                 st.warning("Needs inputs before a valuation can be calculated")
                 errors = result.get("errors") or ["Required public financial data is unavailable."]
-                st.caption(errors[0])
+                st.caption(" · ".join(errors[:3]))
+                if len(errors) > 3:
+                    st.caption(f"+ {len(errors) - 3} additional requirements; see the model tab below.")
 
     st.caption(
         "Starting-case values are estimates, not recommendations. Review the assumptions below; "
