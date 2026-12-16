@@ -431,7 +431,14 @@ if page == "Market Map":
             score = float(candidate.get("confidence", 0) or 0)
         except (TypeError, ValueError):
             score = 0
-        if candidate.get("source_id") in company_ids and candidate.get("target_id") in company_ids and score >= 55:
+        # Taxonomy adjacency is a research lead, not a direct relationship.
+        # Keep it out of the company relationship graph and its explanation list.
+        if (
+            candidate.get("relationship_type") != "market_overlap"
+            and candidate.get("source_id") in company_ids
+            and candidate.get("target_id") in company_ids
+            and score >= 55
+        ):
             candidate_rows.append(candidate)
     event_counts = {}
     for event in event_rows:
