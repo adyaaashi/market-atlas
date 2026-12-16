@@ -110,6 +110,18 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(rows[0]["relationship_type"], "compute_or_cloud")
         self.assertEqual((rows[0]["source_id"], rows[0]["target_id"]), ("C002", "C003"))
 
+
+    def test_ambiguous_following_pronoun_is_not_assigned_to_one_company(self):
+        rows = discover_from_records(self.entities, [{
+            "article_id": "A11",
+            "title": "OpenAI is expanding its infrastructure. It runs on Microsoft Azure. It supplies GPUs to NVIDIA.",
+            "summary": "",
+            "url": "https://example.com/ambiguous-anaphora",
+        }])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["relationship_type"], "compute_or_cloud")
+        self.assertEqual((rows[0]["source_id"], rows[0]["target_id"]), ("C002", "C003"))
+
     def test_candidate_has_article_provenance(self):
         articles = [{
             "article_id": "A3",
