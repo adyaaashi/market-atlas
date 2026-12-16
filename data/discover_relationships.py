@@ -762,7 +762,8 @@ def discover_relationships():
             status = (candidate.get("claim_status") or "").casefold()
             candidate["current_validity"] = status if status in {"planned", "uncertain", "ended", "disputed"} else "unverified"
         if not candidate.get("last_confirmed"):
-            candidate["last_confirmed"] = candidate.get("published", "")
+            claim_state = (candidate.get("claim_status") or "").casefold()
+            candidate["last_confirmed"] = candidate.get("published", "") if claim_state in {"asserted", "active", "confirmed"} else ""
         if not candidate.get("source_ids"):
             try:
                 items = json.loads(candidate.get("evidence_items") or "[]")
