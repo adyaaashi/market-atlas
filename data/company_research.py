@@ -307,7 +307,7 @@ def extract_company_claims(entity,documents,registry):
                 "evidence_quality": str(source_score),
                 "corroboration_count": "0", "current_validity": semantic.get("current_validity", "unknown"),
                 "valid_from": "", "valid_to": "", "first_observed": "",
-                "last_confirmed": doc.get("published", ""), "source_ids": json.dumps([doc.get("document_id") or doc.get("url", "")]),
+                "last_confirmed": doc.get("published", "") if semantic.get("claim_status") == "asserted" else "", "source_ids": json.dumps([doc.get("document_id") or doc.get("url", "")]),
             })
     return claims,list(unresolved.values())
 
