@@ -55,7 +55,8 @@ def _evidence_items(candidate):
 def validate_candidate_for_acceptance(candidate, entities):
     """Return validation errors; do not change or accept the candidate."""
     errors = []
-    known = {row.get("entity_id") for row in entities or []}
+    known = {row.get("entity_id") for row in entities or []
+             if str(row.get("entity_type", "")).casefold() == "company"}
     source, target = candidate.get("source_id", ""), candidate.get("target_id", "")
     if not source or source not in known:
         errors.append("Source company is not resolved to a canonical entity.")
@@ -116,6 +117,8 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
             "evidence_status": "Documented",
             "relationship_scope": candidate.get("relationship_scope", "direct"),
             "direction": candidate.get("direction", ""),
+            "direction_semantics": json.dumps(candidate.get("direction_semantics", {}), ensure_ascii=False)
+                if isinstance(candidate.get("direction_semantics"), dict) else candidate.get("direction_semantics", ""),
             "claim_status": candidate.get("claim_status", "asserted"),
             "valid_from": candidate.get("valid_from", ""),
             "valid_to": candidate.get("valid_to", ""),
