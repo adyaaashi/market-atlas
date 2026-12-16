@@ -33,7 +33,7 @@ def test_initialize_database_is_idempotent(tmp_path):
             )
         }
 
-    assert version == "1"
+    assert version == "2"
     assert "dcf_filings" in tables
     assert "dcf_raw_facts" in tables
 
@@ -50,3 +50,12 @@ def test_filing_requires_a_registered_issuer(tmp_path):
                    VALUES ('0000000000-00-000001', 'missing', '10-K',
                            '2026-02-01', 'https://www.sec.gov/Archives/example', 'now')"""
             )
+
+
+
+def test_review_queues_are_created(tmp_path):
+    database_path = tmp_path / "financial_data.sqlite"
+    initialize_database(database_path)
+    counts = table_counts(database_path)
+    assert "dcf_review_queue" in counts
+    assert "dcf_issuer_resolution_queue" in counts
