@@ -13,9 +13,11 @@ from collections import Counter, defaultdict
 try:
     from .relationship_algorithms import extract_relationships, score_relationship
     from .relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
+    from .relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
 except ImportError:  # Support direct execution as a script.
     from relationship_algorithms import extract_relationships, score_relationship
     from relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
+    from relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
 
 try:
     from .relationship_inference import discover_market_overlap_candidates
@@ -44,6 +46,7 @@ CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
 SUBSECTORS_FILE = DATA_DIR / "subsectors.csv"
 RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
 SEC_FILINGS_FILE = DATA_DIR / "sec_filings.csv"
+CO_MENTION_LEADS_FILE = DATA_DIR / "co_mention_leads.csv"
 
 FIELDS = [
     "candidate_id", "source_id", "target_id", "source_name", "target_name",
@@ -314,8 +317,9 @@ def score_candidate(language_strength, role_clarity, context_quality, source_sco
     )
 
 
-def discover_from_records(entities, articles):
+def discover_from_records(entities, articles, subsectors=None):
     patterns = compile_entity_patterns(entities)
+    subsector_index = build_subsector_index(subsectors) if subsectors is not None else None
     entity_lookup = {entity["entity_id"]: entity for entity in entities}
     raw = []
 
@@ -391,6 +395,13 @@ def discover_from_records(entities, articles):
                     if claim_status == "negated":
                         continue
                     source_entity, target_entity = claim["source"], claim["target"]
+                    if claim["type"] == "competition":
+                        supported, scope_reason = competition_scope_decision(
+                            source_entity["entity_id"], target_entity["entity_id"],
+                            sentence, subsector_index,
+                        )
+                        if not supported:
+                            continue
                     source_id, target_id = source_entity["entity_id"], target_entity["entity_id"]
                     if claim.get("direction_type") == "undirected" and source_id > target_id:
                         source_entity, target_entity = target_entity, source_entity
@@ -544,12 +555,13 @@ def discover_relationships():
     # RSS/GDELT summaries are discovery leads, not complete evidence. Enrich
     # recent documents from canonical URLs and cache extracted article bodies.
     articles = enrich_articles_with_full_text(articles, limit=80)
-    article_candidates = discover_from_records(entities, articles)
+    subsectors = read_csv(SUBSECTORS_FILE)
+    article_candidates = discover_from_records(entities, articles, subsectors=subsectors)
     filings = read_csv(SEC_FILINGS_FILE)
     # SEC annual-report text is a primary-source corpus for every relationship
     # profile, not only competitor extraction. Reuse the independent
     # relationship-specific predicates and retain filing-level provenance.
-    sec_narrative_candidates = discover_from_records(entities, sec_filing_records(filings))
+    sec_narrative_candidates = discover_from_records(entities, sec_filing_records(filings), subsectors=subsectors)
     sec_patterns = compile_entity_patterns(entities)
     sec_competitor_candidates = discover_from_sec_filings(
         entities,
@@ -610,7 +622,7 @@ def discover_relationships():
     evidence_candidates = list(merged.values())
     taxonomy_candidates = discover_market_overlap_candidates(
         entities,
-        read_csv(SUBSECTORS_FILE),
+        subsectors,
         recorded_relationships=read_csv(RELATIONSHIPS_FILE),
         evidence_candidates=evidence_candidates,
     )
@@ -620,6 +632,23 @@ def discover_relationships():
         reverse=True,
     )
     write_csv(CANDIDATES_FILE, result)
+    # Repeated co-mentions form a separate research queue. They never enter
+    # the relationship graph and never receive a fabricated relationship type.
+    co_mention_leads = discover_co_mention_leads(
+        entities, articles, min_distinct_articles=2, min_distinct_domains=2
+    )
+    lead_fields = [
+        "source_id", "target_id", "source_name", "target_name", "lead_type",
+        "relationship_type", "relationship_scope", "distinct_article_count",
+        "distinct_domain_count", "domains", "latest_published",
+        "evidence_items", "review_note",
+    ]
+    with CO_MENTION_LEADS_FILE.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=lead_fields, extrasaction="ignore")
+        writer.writeheader()
+        for lead in co_mention_leads:
+            lead["evidence_items"] = json.dumps(lead.get("evidence_items", []), ensure_ascii=False)
+            writer.writerow(lead)
     return result
 
 
