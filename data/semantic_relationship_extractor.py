@@ -107,7 +107,7 @@ def _orient(kind, sentence, left, right, trigger):
     return left, right, "undetermined", "unresolved_roles"
 
 
-def extract_paragraph_relationships(text, entities, alias_rows=None):
+def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None):
     """Extract evidence-backed claims from paragraphs, preserving context.
 
     Cross-sentence context is used only to enrich a claim already established
@@ -122,6 +122,16 @@ def extract_paragraph_relationships(text, entities, alias_rows=None):
         paragraph_claims = []
         for sentence_index, sentence in enumerate(sentences):
             mentions = _mentions(sentence, patterns)
+            # SEC filings frequently use issuer-first-person language. Resolve
+            # it only when the caller explicitly supplies the filing issuer.
+            if issuer and issuer.get("entity_id") and issuer["entity_id"] not in {row["entity_id"] for row in mentions}:
+                issuer_reference = re.search(r"\\b(?:we|us|our|ourselves|the company|the group|the issuer)\\b", sentence, re.I)
+                if issuer_reference:
+                    mentions.append({"entity_id": issuer["entity_id"],
+                        "name": issuer.get("name", issuer["entity_id"]),
+                        "start": issuer_reference.start(), "end": issuer_reference.end(),
+                        "surface": issuer_reference.group(0), "implicit_issuer": True})
+                    mentions.sort(key=lambda row: (row["start"], -(row["end"]-row["start"])))
             if len({row["entity_id"] for row in mentions}) < 2:
                 continue
             claims = []
@@ -134,6 +144,10 @@ def extract_paragraph_relationships(text, entities, alias_rows=None):
                 for trigger in pattern.finditer(sentence):
                     left, right = _pair_around_trigger(mentions, trigger)
                     if not left or not right:
+                        continue
+                    if any(existing.get("type") == kind and
+                           {existing.get("source", {}).get("entity_id"), existing.get("target", {}).get("entity_id")} == {left["entity_id"], right["entity_id"]}
+                           for existing in claims):
                         continue
                     source, target, direction, role_method = _orient(kind, sentence, left, right, trigger)
                     claims.append({
