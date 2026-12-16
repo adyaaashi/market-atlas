@@ -244,6 +244,8 @@ def sec_filing_records(filings):
             "url": url,
             "published": filing.get("filing_date") or filing.get("published") or "",
             "source_name": f"SEC EDGAR — {issuer}" if issuer else "SEC EDGAR",
+            "issuer_entity_id": filing.get("entity_id") or filing.get("company_entity_id") or "",
+            "issuer_name": issuer,
         })
     return records
 
@@ -293,7 +295,23 @@ def discover_from_records(entities, articles):
             sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", region_text) if part.strip()]
             for sentence in sentences:
                 mentions = detect_mentions(sentence, patterns)
+                # SEC filing prose routinely uses first-person issuer language
+                # ("we", "our", "us") instead of repeating the legal company
+                # name. Add a position-aware implicit issuer mention while
+                # keeping the evidence excerpt itself completely verbatim.
+                issuer_id = article.get("issuer_entity_id", "")
+                issuer_name = article.get("issuer_name", "")
                 distinct = {m["entity_id"] for m in mentions}
+                if issuer_id in entity_lookup and issuer_id not in distinct:
+                    pronoun = re.search(r"\\b(?:we|us|our|ourselves)\\b", sentence, re.I)
+                    if pronoun:
+                        mentions.append({
+                            "entity_id": issuer_id, "name": issuer_name or entity_lookup[issuer_id].get("name", issuer_id),
+                            "start": pronoun.start(), "end": pronoun.end(),
+                            "surface": pronoun.group(0), "implicit_issuer": True,
+                        })
+                        mentions.sort(key=lambda item: (item["start"], -(item["end"]-item["start"])))
+                        distinct.add(issuer_id)
                 if len(distinct) < 2:
                     continue
                 claim = extract_relationship(sentence, mentions)
