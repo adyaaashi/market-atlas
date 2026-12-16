@@ -43,7 +43,9 @@ None of these states proves that a company has no real-world relationships.
 
 Open **Relationship Review**, select a candidate and inspect its source excerpt and original link. The queue includes both direct company-to-company candidates and separate ecosystem candidates such as company-to-technology or company-to-industry claims.
 
-- **Accept as documented relationship** is enabled only when both endpoints resolve to tracked companies and at least one source URL plus supporting excerpt is present.
+- For direct relationships, both endpoints must resolve to tracked companies and the type must be one of the ten canonical company-to-company types.
+- For ecosystem relationships, exactly one endpoint must be a tracked company and the other a registered non-company entity (such as a technology, product, industry or event), with an allowed structural predicate.
+- **Accept as documented relationship** is enabled only when the endpoint rules pass and at least one valid HTTP(S) source URL plus supporting excerpt is present.
 - **Reject candidate** records a human decision but creates no graph edge.
 - Accepting a candidate writes a canonical relationship record and one or more evidence records.
 - Repeated acceptance of the same pair/type adds evidence to the existing relationship rather than creating a duplicate.
@@ -54,7 +56,7 @@ Acceptance is a deliberate human action. Candidate scores are review-priority in
 
 Open **Ecosystem Graph**.
 
-It is separate from the company-only map and can represent company, technology, industry, event and other entity types. It only draws documented/verified edges. Illustrative sector associations and predicted links are excluded.
+It is separate from the company-only map and can represent company, technology, industry, event and other entity types. It only draws documented/verified current edges. Planned, uncertain, disputed and ended claims are excluded from the current graph but remain available through lifecycle/history views. Illustrative sector associations and predicted links are excluded.
 
 The page also reports:
 - **Random-walk graph embeddings**: co-occurrence vectors learned from verified graph walks. Similar pairs are research leads only.
