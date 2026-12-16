@@ -63,7 +63,7 @@ def discover_co_mention_leads(entities, articles, min_distinct_articles=2,
         article_key = article.get("article_id") or article.get("url") or ""
         if not article_key:
             continue
-        domain = source_domain(article.get("url", ""))
+        domain = domain_resolver(article.get("url", ""))
         text_regions = [
             article.get("title") or "",
             article.get("summary") or "",
@@ -72,7 +72,7 @@ def discover_co_mention_leads(entities, articles, min_distinct_articles=2,
         seen_pairs = set()
         for text in text_regions:
             for sentence in re.split(r"(?<=[.!?])\s+", text):
-                mentions = detect_mentions(sentence, patterns)
+                mentions = mention_detector(sentence, patterns)
                 ids = sorted({m["entity_id"] for m in mentions})
                 for left, right in combinations(ids, 2):
                     seen_pairs.add((left, right))
