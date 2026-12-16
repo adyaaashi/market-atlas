@@ -694,10 +694,13 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
                             fiscal_period, is_consolidated, transformation,
                             transformation_note, mapping_version, normalizer_version, created_at)
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'identity',
-                                   'SEC Company Facts observation; original sign and unit preserved.',
-                                   'sec-concept-map-v1', ?, ?)""",
+                                   ?, 'sec-concept-map-v1', ?, ?)""",
                         (norm_id, raw_id, issuer_id, metric, normalized_value,
-                         normalized_unit, period_class, end[:4], fp, PIPELINE_VERSION, utcnow()),
+                         normalized_unit, period_class, end[:4], fp,
+                         ("Depreciation-only proxy; intangible amortization may be separately reported and is not included."
+                          if taxonomy == "us-gaap" and concept == "Depreciation"
+                          else "SEC Company Facts observation; original sign and unit preserved."),
+                         PIPELINE_VERSION, utcnow()),
                     )
     return ingested, review_count
 
