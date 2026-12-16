@@ -481,14 +481,18 @@ def download_primary_filing(session: requests.Session, issuer_id: str, cik: str,
     accession_path = accession.replace("-", "")
     url = ARCHIVES_URL.format(cik=cik_path, accession=accession_path, document=document)
     response = sec_get(session, url)
-    payload = response.text
+    payload_bytes = response.content
+    content_type = response.headers.get("Content-Type", "")
     target = archive_root / cik / accession / document
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(payload, encoding="utf-8")
-    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
-    facts, contexts, units = parse_inline_xbrl(payload)
+    target.write_bytes(payload_bytes)
+    digest = hashlib.sha256(payload_bytes).hexdigest()
+    is_html = document.casefold().endswith((".htm", ".html")) or "html" in content_type.casefold()
+    payload_text = payload_bytes.decode("utf-8", errors="replace") if is_html else ""
+    facts, contexts, units = parse_inline_xbrl(payload_text) if is_html else ([], {}, {})
     return {
         "accession": accession, "url": url, "path": str(target), "sha256": digest,
+        "media_type": content_type or ("text/html" if is_html else "application/octet-stream"),
         "facts": facts, "contexts": contexts, "units": units,
         "filing_date": filing.get("filingDate", ""), "form": form,
     }
@@ -725,9 +729,9 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
                     """INSERT OR REPLACE INTO dcf_filing_artifacts
                        (artifact_id, accession, artifact_type, media_type, source_url,
                         local_path, sha256, retrieved_at, retrieval_status)
-                       VALUES (?, ?, 'primary_filing', 'text/html', ?, ?, ?, ?, 'retrieved')""",
+                       VALUES (?, ?, 'primary_filing', ?, ?, ?, ?, ?, 'retrieved')""",
                     (stable_id(archived["accession"], "primary_filing"),
-                     archived["accession"], archived["url"], archived["path"],
+                     archived["accession"], archived["media_type"], archived["url"], archived["path"],
                      archived["sha256"], utcnow()),
                 )
                 connection.execute(
@@ -741,15 +745,21 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
                 )
         facts_count += inline_count
         review_count += inline_review_count
-        connection.execute(
-            """INSERT OR REPLACE INTO dcf_filing_artifacts
-               (artifact_id, accession, artifact_type, media_type, source_url,
-                local_path, sha256, retrieved_at, retrieval_status)
-               VALUES (?, ?, 'submissions_json', 'application/json', ?, ?, ?, ?, 'retrieved')""",
-            (stable_id(cik, "submissions"), filings[0].get("accessionNumber") if filings else None,
-             SUBMISSIONS_URL.format(cik=cik), str(base / "submissions.json"),
-             submissions_hash, utcnow()),
-        ) if filings else None
+        submissions_accession = next(
+            (row.get("accessionNumber") for row in filings
+             if row.get("form") in TRACKED_FORMS and row.get("accessionNumber")),
+            None,
+        )
+        if submissions_accession:
+            connection.execute(
+                """INSERT OR REPLACE INTO dcf_filing_artifacts
+                   (artifact_id, accession, artifact_type, media_type, source_url,
+                    local_path, sha256, retrieved_at, retrieval_status)
+                   VALUES (?, ?, 'submissions_json', 'application/json', ?, ?, ?, ?, 'retrieved')""",
+                (stable_id(cik, "submissions"), submissions_accession,
+                 SUBMISSIONS_URL.format(cik=cik), str(base / "submissions.json"),
+                 submissions_hash, utcnow()),
+            )
     selected_count = rebuild_fact_selections(database_path, issuer["entity_id"])
     return {
         "entity_id": issuer["entity_id"], "company": issuer["name"], "cik": cik,
