@@ -350,7 +350,7 @@ def discover_semantic_from_records(entities, documents):
                 "extraction_method": claim.get("extraction_method", "hybrid_rules_v1"),
                 "extraction_confidence": str(claim.get("extraction_confidence", 0.7)),
                 "evidence_quality": str(source_score), "corroboration_count": "0",
-                "current_validity": claim.get("claim_status", "unknown"),
+                "current_validity": ("unverified" if claim.get("claim_status") == "asserted" else claim.get("claim_status", "unknown")),
                 "valid_from": "", "valid_to": "", "first_observed": "",
                 "last_confirmed": document.get("published", "") if claim.get("claim_status") == "asserted" else "",
                 "source_ids": json.dumps([url] if url else []),
