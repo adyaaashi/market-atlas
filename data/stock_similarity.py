@@ -123,7 +123,7 @@ def fetch_nasdaq_prices(symbol, period, session=None, today=None):
     today = today or date.today()
     headers = dict(NASDAQ_HEADERS)
     if PERIODS[period]["intraday"]:
-        url = f"https://api.nasdaq.com/api/quote/{symbol}/intraday"
+        url = f"https://api.nasdaq.com/api/quote/{symbol}/chart"
         response = session.get(url, params={"assetclass": "stocks"}, headers=headers, timeout=15)
         response.raise_for_status()
         prices = parse_intraday_payload(response.json())
