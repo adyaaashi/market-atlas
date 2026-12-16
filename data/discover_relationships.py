@@ -14,10 +14,12 @@ try:
     from .relationship_algorithms import extract_relationships, score_relationship
     from .relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
     from .relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
+    from .relationship_link_prediction import rank_investigative_links
 except ImportError:  # Support direct execution as a script.
     from relationship_algorithms import extract_relationships, score_relationship
     from relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
     from relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
+    from relationship_link_prediction import rank_investigative_links
 
 try:
     from .relationship_inference import discover_market_overlap_candidates
@@ -48,6 +50,7 @@ RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
 SEC_FILINGS_FILE = DATA_DIR / "sec_filings.csv"
 CO_MENTION_LEADS_FILE = DATA_DIR / "co_mention_leads.csv"
 COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
+LINK_PREDICTION_LEADS_FILE = DATA_DIR / "relationship_link_prediction_leads.csv"
 
 FIELDS = [
     "candidate_id", "source_id", "target_id", "source_name", "target_name",
@@ -673,6 +676,22 @@ def discover_relationships():
         for lead in co_mention_leads:
             lead["evidence_items"] = json.dumps(lead.get("evidence_items", []), ensure_ascii=False)
             writer.writerow(lead)
+    # Graph-theoretic link prediction is a separate analyst queue. It uses
+    # documented/verified edges only and cannot create or approve relationships.
+    link_prediction_leads = rank_investigative_links(
+        entities, read_csv(RELATIONSHIPS_FILE), co_mention_leads
+    )
+    link_fields = [
+        "source_id", "target_id", "source_name", "target_name",
+        "investigative_score", "relationship_type", "relationship_scope",
+        "common_neighbors", "jaccard", "adamic_adar", "resource_allocation",
+        "preferential_attachment", "co_mention_articles", "co_mention_domains",
+        "reason", "method",
+    ]
+    with LINK_PREDICTION_LEADS_FILE.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=link_fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(link_prediction_leads)
     return result
 
 
