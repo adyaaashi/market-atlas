@@ -52,7 +52,8 @@ class CompanyCenteredResearchTests(unittest.TestCase):
             "published": "2026-12-15", "source_name": "Example News",
             "collection_method": "gdelt_relationship_category",
         }
-        claims, unresolved = research.extract_company_claims(intel, [document], [intel, microsoft])
+        with patch.object(research, "enrich_articles_with_full_text", side_effect=lambda docs, limit: docs):
+            claims, unresolved = research.extract_company_claims(intel, [document], [intel, microsoft])
         supply = [row for row in claims if row["relationship_type"] == "manufacturing_or_supply"]
         self.assertTrue(supply)
         self.assertEqual((supply[0]["source_id"], supply[0]["target_id"]), ("C009", "C002"))
