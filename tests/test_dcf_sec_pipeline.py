@@ -139,3 +139,42 @@ def test_unmapped_company_fact_is_preserved_and_queued(tmp_path):
     assert reviews == 1
     assert raw_count == 2
     assert review_count == 1
+
+
+
+def test_companyfacts_comparative_observation_uses_period_end_fiscal_year(tmp_path):
+    database_path = tmp_path / "financial_data.sqlite"
+    initialize_database(database_path)
+    with dcf_database(database_path) as connection:
+        connection.execute(
+            """INSERT INTO dcf_issuers
+               (issuer_id, cik, legal_name, created_at, updated_at)
+               VALUES ('C001', '0001045810', 'NVIDIA Corporation', 'now', 'now')"""
+        )
+        payload = {
+            "facts": {
+                "us-gaap": {
+                    "PaymentsToAcquireProductiveAssets": {
+                        "units": {"USD": [{
+                            "accn": "0001045810-24-000001",
+                            "form": "10-K",
+                            "filed": "2024-02-21",
+                            "fy": 2024,
+                            "fp": "FY",
+                            "start": "2021-02-01",
+                            "end": "2022-01-30",
+                            "val": 976000000,
+                        }]}
+                    }
+                }
+            }
+        }
+        ingest_companyfacts(connection, "C001", "0001045810", payload)
+        normalized = connection.execute(
+            """SELECT fiscal_year, normalized_value
+               FROM dcf_normalized_facts
+               WHERE issuer_id='C001' AND canonical_metric='capital_expenditures'"""
+        ).fetchone()
+
+    assert normalized["fiscal_year"] == "2022"
+    assert normalized["normalized_value"] == 976000000
