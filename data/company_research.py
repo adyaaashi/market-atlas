@@ -107,7 +107,8 @@ def extract_organization_mentions(sentence):
         distinctive=bool(re.search(r"[a-z][A-Z]",name) or re.search(r"\\b[A-Z]{2,}\\b",name))
         proper_phrase=len(tokens)>=2 and all(token[0].isupper() for token in tokens if token not in {"of","the"})
         near_predicate=any(abs(match.start()-position)<=65 for position in relation_positions)
-        if distinctive or proper_phrase or near_predicate:
+        listed_with_entity=bool(re.search(r"(?:\\band|,)\\s*$",sentence[:match.start()],re.I))
+        if distinctive or proper_phrase or near_predicate or listed_with_entity:
             possible.append((match.start(),match.start()+len(name),name))
     mentions=[]; occupied=[]
     for start,end,name in sorted(possible,key=lambda item:(item[0],-(item[1]-item[0]))):
