@@ -342,6 +342,8 @@ if "atlas_nav_open" not in st.session_state:
     st.session_state.atlas_nav_open = False
 if "atlas_navigation" not in st.session_state:
     st.session_state.atlas_navigation = "Market Map"
+if st.session_state.atlas_navigation == "Relationship Review":
+    st.session_state.atlas_navigation = "Relationship Research Queue"
 if st.session_state.atlas_navigation in {"Sector View", "Company View"}:
     st.session_state.atlas_navigation = "Market Map"
 
@@ -1972,7 +1974,7 @@ elif page == "Relationship Research Queue":
                 "Classify relationship",
                 canonical_choices,
                 index=default_index,
-                key="relationship_queue_classification",
+                key=f"relationship_queue_classification_{candidate.get('candidate_id', 'selected')}",
             )
             direction_info = direction_schema(selected_type)
             if direction_info["direction"] == "directed":
@@ -1983,16 +1985,16 @@ elif page == "Relationship Research Queue":
                         f"{candidate.get('target_name', candidate.get('target_id'))} → {candidate.get('source_name', candidate.get('source_id'))}",
                     ],
                     horizontal=True,
-                    key="relationship_queue_direction",
+                    key=f"relationship_queue_direction_{candidate.get('candidate_id', 'selected')}",
                 )
             else:
                 direction_choice = "Undirected relationship"
                 st.caption("This relationship type is undirected; neither company is treated as the provider or recipient.")
             confirmed = st.checkbox(
                 "I inspected the source and confirm that it supports this relationship, classification, and endpoint direction.",
-                key="relationship_queue_human_confirmation",
+                key=f"relationship_queue_human_confirmation_{candidate.get('candidate_id', 'selected')}",
             )
-            reason = st.text_area("Review note (optional)", key="relationship_review_note")
+            reason = st.text_area("Review note (optional)", key=f"relationship_review_note_{candidate.get('candidate_id', 'selected')}")
             candidate_for_review = dict(candidate)
             candidate_for_review["relationship_type"] = selected_type
             candidate_for_review["direction"] = direction_info["direction"]
