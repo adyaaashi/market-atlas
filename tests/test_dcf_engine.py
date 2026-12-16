@@ -81,8 +81,8 @@ class DCFEngineTests(unittest.TestCase):
         result = calculate_dcf("fcff_wacc", self.snapshot, assumptions("fcff_wacc"))
         rows = build_sensitivity_table(result)
         center = next(row for row in rows
-                      if abs(row["Discount rate"] - result["discount_rate"]) < 1e-12
-                      and abs(row["Terminal growth"] - result["terminal_growth"]) < 1e-12)
+                      if abs(row["Discount rate (%)"] / 100 - result["discount_rate"]) < 1e-12
+                      and abs(row["Terminal growth (%)"] / 100 - result["terminal_growth"]) < 1e-12)
         self.assertAlmostEqual(center["Equity value (USD)"], result["equity_value"], places=6)
 
     def test_fcff_uses_wacc_and_bridges_enterprise_to_equity(self):
