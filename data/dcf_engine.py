@@ -171,10 +171,10 @@ def derive_discount_rate(model: str, snapshot: dict[str, Any], assumptions: dict
                 "discount_rate_label": "Cost of equity", "details": details}
     metrics = snapshot.get("metrics", {})
     debt_keys = ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent")
-    if any(key not in metrics for key in debt_keys) or "diluted_shares" not in metrics:
-        return {"status": "blocked", "errors": ["WACC requires eligible SEC debt components and diluted shares."]}
+    if any(key not in metrics for key in debt_keys) or "common_shares_outstanding" not in metrics:
+        return {"status": "blocked", "errors": ["WACC requires eligible SEC debt components and current common shares outstanding from the DEI filing facts."]}
     debt = sum(metrics[key]["value"] for key in debt_keys)
-    shares = metrics["diluted_shares"]["value"]
+    shares = metrics["common_shares_outstanding"]["value"]
     price = _number(assumptions.get("market_price_per_share"))
     cost_of_debt = _number(assumptions.get("pre_tax_cost_of_debt"))
     forecast = assumptions.get("forecast", [])
@@ -197,7 +197,8 @@ def derive_discount_rate(model: str, snapshot: dict[str, Any], assumptions: dict
     if not 0 < wacc < 1:
         return {"status": "blocked", "errors": ["Derived WACC must be between 0% and 100%; review capital structure and rates."]}
     details.update({
-        "market_price_per_share": price, "diluted_shares": shares,
+        "market_price_per_share": price, "market_cap_shares": shares,
+        "market_cap_shares_period": metrics["common_shares_outstanding"]["period_end"],
         "market_equity_value": market_equity, "reported_total_debt": debt,
         "equity_weight": equity_weight, "debt_weight": debt_weight,
         "pre_tax_cost_of_debt": cost_of_debt, "tax_rate_for_debt_shield": tax_rate,
@@ -253,7 +254,8 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
         errors.append("Terminal growth must be lower than the discount rate.")
     if model == "fcff_wacc":
         for metric in ("cash_and_equivalents", "short_term_debt",
-                       "long_term_debt_current", "long_term_debt_noncurrent", "diluted_shares"):
+                       "long_term_debt_current", "long_term_debt_noncurrent",
+                       "diluted_shares", "common_shares_outstanding"):
             if metric not in metrics:
                 errors.append(f"Missing eligible SEC input needed for equity bridge or per-share value: {metric.replace('_', ' ')}.")
         for key in ("minority_interest", "preferred_equity", "other_claims"):
