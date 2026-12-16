@@ -1,0 +1,71 @@
+# Market Atlas relationship intelligence rebuild
+
+## What changed
+
+This document describes the relationship-intelligence foundation added on top of the existing taxonomy, evidence scoring, relationship-science and link-prediction work. The company-only map and Stock Similarity implementation are intentionally kept separate.
+
+### 1. Canonical entity registry
+
+The module data/entity_registry.py is the single code path for normalizing company names and resolving aliases. The file data/entity_aliases.csv holds curated alias records with alias type and optional validity dates.
+
+Resolution has three outcomes:
+
+- **matched**: exactly one canonical company ID matches the normalized name.
+- **ambiguous**: more than one company claims the alias. The system refuses to choose.
+- **unresolved**: no exact alias is known.
+
+Fuzzy matching is a review suggestion only. It never creates an entity or changes an edge. Legal suffix and punctuation normalization is deterministic; it does not attempt to guess that two similarly named organizations are the same company.
+
+### 2. Hybrid relationship extraction
+
+The module data/semantic_relationship_extractor.py combines the existing relationship-specific detectors with additional role-aware patterns for paraphrases such as:
+
+- a provider supplies or provides capacity to a customer;
+- a customer sources or procures components from a supplier;
+- a service runs on another company's infrastructure;
+- passive supplier wording such as “is supplied by”.
+
+The extractor resolves company mentions through the shared registry, checks the local predicate context for negation and uncertainty, preserves the original sentence and paragraph, and emits review candidates. It is a deterministic hybrid rules system, not a pretrained language model; no paid API or external model is required.
+
+Paragraph context is deliberately conservative. A paragraph does not create an edge merely because two company names appear in it. A cross-sentence role reference may enrich an already-established pair, but cannot independently create a new relationship.
+
+### 3. Relationship-oriented source acquisition
+
+The module data/relationship_source_acquisition.py defines separate search plans for customers and deployments, suppliers and manufacturing, strategic partnerships, technology integrations, investments and ownership, and competition and market segments.
+
+The coverage report has three states: not_searched, searched_no_candidate, and evidence_found. A missing candidate is never described as proof that no relationship exists. Search templates are reusable by company-specific research and do not require a paid data provider.
+
+### 4. SEC filing sections
+
+The module data/sec_relationship_discovery.py splits filing text into recognizable business, competition, customer, supplier, manufacturing, risk, strategic-agreement and acquisition sections. Named counterparties can become review candidates when the passage contains an explicit predicate. Anonymous customer/supplier concentration statements are retained as issuer-level review leads, not converted into named-company edges.
+
+The section parser is intentionally conservative and depends on recognizable headings. SEC HTML extraction can flatten headings or tables; unclassified text remains available to the existing general filing extractor.
+
+### 5. Ecosystem graph
+
+The module data/ecosystem_graph.py creates a separate graph projection from canonical entities and documented/verified edges. It supports Company, Technology, Industry, Event and other entity types. The existing company-only graph is not replaced.
+
+Only records marked documented, verified, accepted or confirmed are included. Illustrative sector links and graph predictions are excluded. The graph module does not invent product nodes; product entities must be registered and each edge must have evidence before it is shown.
+
+### 6. Evaluation
+
+The module data/relationship_evaluation.py calculates one-vs-rest precision, recall, F1 and confusion counts per relationship label. A real benchmark still requires human-reviewed positive and negative examples. The project must not publish production accuracy claims until the benchmark is populated and reviewed. Existing link-prediction leads remain investigative priorities, never accepted edges.
+
+### 7. Temporal lifecycle
+
+The lifecycle output now carries explicit valid_from, valid_to, first_observed, last_confirmed, claim_status, relationship_scope and source_ids fields. Unknown dates remain blank; a recent publication date is not treated as a contractual start date, and stale evidence does not automatically prove termination.
+
+## Data flow
+
+Source documents → canonical entity resolution → relationship-specific extraction → evidence validation and deduplication → review candidates → human acceptance → canonical relationship records → company map / ecosystem graph.
+
+Predicted links and repeated co-mentions remain separate investigative queues. No code path in this rebuild automatically promotes a candidate into data/relationships.csv.
+
+## Important limitations
+
+- This is a deterministic local NLP/rule system. It improves vocabulary and role handling but does not have the broad semantic reasoning of a large language model.
+- Alias coverage is only as complete as the reviewed alias table. Collision reports must be reviewed rather than auto-fixed.
+- SEC section headings and tables vary between issuers and filing formats.
+- GDELT and RSS availability, indexing, rate limits and full-text access affect acquisition coverage.
+- Candidate recall cannot be measured honestly until a human-reviewed benchmark is populated.
+- A company with no verified edges is “not yet evidenced in this dataset,” not “has no relationships.”
