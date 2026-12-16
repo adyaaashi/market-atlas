@@ -141,7 +141,7 @@ def collect_gdelt(source,entities,session,max_articles,max_companies):
     """Use small query batches and respect GDELT throttling with bounded backoff."""
     results=[]
     selected=entities[:max_companies]
-    batch_size=5
+    batch_size=10
     for i in range(0,len(selected),batch_size):
         batch=selected[i:i+batch_size]
         query=" OR ".join('"'+e["name"].replace('"',"")+'"' for e in batch)
@@ -225,14 +225,19 @@ def collect_sec(source,entities,session):
         if not entity: continue
         sub=get_json(session,f"https://data.sec.gov/submissions/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         recent=sub.get("filings",{}).get("recent",{})
-        annual_filing_count=0
+        # Retain full narrative text for a bounded, representative mix of
+        # annual, quarterly, and material-event filings. Metadata for every
+        # supported recent filing is still collected above.
+        text_filing_limits={"10-K":2,"20-F":2,"40-F":2,"10-Q":3,"8-K":4,"6-K":3}
+        text_filing_counts={}
         for i,form in enumerate(recent.get("form",[])):
             if form not in FORMS: continue
             accession=recent["accessionNumber"][i]; filing=recent["filingDate"][i]; primary=recent["primaryDocument"][i]
             url=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-','')}/{primary}"
             docs.append({"source_id":source["source_id"],"source_name":"SEC EDGAR","source_type":"regulatory","trust_tier":"high","entity_id":entity_id,"title":f"{entity['name']} {form} filing ({filing})","url":url,"published":filing,"summary":f"SEC filing type {form}; accession {accession}.","language":"English","collection_method":"sec_submissions"})
-            if form in {"10-K","20-F"} and annual_filing_count < 2:
-                annual_filing_count += 1
+            limit=text_filing_limits.get(form,0)
+            if limit and text_filing_counts.get(form,0)<limit:
+                text_filing_counts[form]=text_filing_counts.get(form,0)+1
                 if accession not in sec_filings:
                     filing_text=fetch_sec_filing_text(session,url,headers)
                     sec_filings[accession]={
@@ -245,7 +250,7 @@ def collect_sec(source,entities,session):
     if sec_filings:
         write_csv(SEC_FILINGS,SEC_FILING_FIELDS,list(sec_filings.values()))
     return docs,facts
-def run_pipeline(max_articles=100,max_companies=30,include_sec=True,due_only=False):
+def run_pipeline(max_articles=100,max_companies=100,include_sec=True,due_only=False):
     try:
         from .source_scheduler import available_sources, due_sources, read_state, update_source_state, write_state
     except ImportError:
@@ -312,6 +317,6 @@ def run_pipeline(max_articles=100,max_companies=30,include_sec=True,due_only=Fal
     write_state(SOURCE_STATE,source_state)
     return {"documents_total":len(docs),"company_facts_total":len(facts_by_id),"normalized_financial_records":len(normalized),"derived_quarters":sum(1 for row in normalized if row["observation_type"]=="derived"),"conflicting_fact_observations":sum(1 for row in normalized if row["observation_type"]=="reported" and row["conflicting_values"]),"signals_total":len(signals),"runs":runs,"accepted_this_run":sum(r["records_accepted"] for r in runs),"needs_review_this_run":sum(r["records_needs_review"] for r in runs),"refreshed_this_run":sum(r["records_refreshed"] for r in runs),"rejected_this_run":sum(r["records_rejected"] for r in runs),"sources_skipped_not_due":len(all_sources)-len(sources)}
 def main():
-    p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=30); p.add_argument("--skip-sec",action="store_true"); p.add_argument("--due-only",action="store_true",help="Collect only sources whose refresh interval or failure cooldown permits a run")
+    p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=100); p.add_argument("--skip-sec",action="store_true"); p.add_argument("--due-only",action="store_true",help="Collect only sources whose refresh interval or failure cooldown permits a run")
     a=p.parse_args(); print(json.dumps(run_pipeline(a.max_articles,a.max_companies,not a.skip_sec,a.due_only),indent=2))
 if __name__=="__main__": main()
