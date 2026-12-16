@@ -93,7 +93,7 @@ def rank_entity_matches(query, entities, limit=5, threshold=DEFAULT_SIMILARITY_T
                 0.92 if min(len(query_key), len(alias_key)) >= 5
                 and (query_key in alias_key or alias_key in query_key) else 0.0
             )
-            score = max(containment, 0.60 * sequence + 0.40 * jaccard)
+            score = max(containment, 0.92 * sequence, 0.60 * sequence + 0.40 * jaccard)
             if score > best[0]:
                 best = (score, alias)
         if best[0] >= threshold:
