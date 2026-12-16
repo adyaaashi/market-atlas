@@ -553,7 +553,7 @@ def save_model_inputs(path: str | Path, company: str, entity_id: str, model: str
                 "company": company, "entity_id": entity_id, "model": model,
                 "parameter": parameter, "forecast_year": year,
                 "value": raw_value, "unit": "decimal",
-                "input_class": "analyst_assumption",
+                "input_class": ("sourced_assumption" if source.get("source_url") else "analyst_assumption"),
                 "source_name": source.get("source_name", ""),
                 "source_url": source.get("source_url", ""),
                 "source_date": source.get("source_date", ""),
@@ -571,7 +571,7 @@ def save_model_inputs(path: str | Path, company: str, entity_id: str, model: str
             "unit": ("USD" if parameter in {"minority_interest", "preferred_equity", "other_claims"}
                      else "USD/share" if parameter == "market_price_per_share"
                      else "beta" if parameter == "levered_beta" else "decimal"),
-            "input_class": "analyst_assumption",
+            "input_class": ("sourced_assumption" if source.get("source_url") else "analyst_assumption"),
             "source_name": source.get("source_name", ""),
             "source_url": source.get("source_url", ""),
             "source_date": source.get("source_date", ""),
