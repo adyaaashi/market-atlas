@@ -212,11 +212,40 @@ def source_domain(url):
 
 
 def source_quality(domain):
+    if domain == "sec.gov" or domain.endswith(".sec.gov"):
+        return 1.0, "regulatory_primary"
     if any(domain == item or domain.endswith("." + item) for item in HIGH_CREDIBILITY_DOMAINS):
         return 1.0, "independent_publisher"
     if any(domain == item or domain.endswith("." + item) for item in PRIMARY_SOURCE_DOMAINS):
         return 0.82, "primary_source"
     return 0.65, "other_source"
+
+
+def sec_filing_records(filings):
+    """Adapt annual filing text into provenance-preserving relationship inputs.
+
+    The ordinary relationship-specific detectors then scan filing sentences
+    using the same pair-selection and type-specific role logic as news sources.
+    """
+    records = []
+    for filing in filings or []:
+        text = filing.get("text") or filing.get("content") or filing.get("filing_text") or ""
+        if not text.strip():
+            continue
+        form = (filing.get("form") or filing.get("form_type") or "").upper().strip()
+        if form and form not in {"10-K", "20-F", "10-K/A", "20-F/A", "40-F"}:
+            continue
+        issuer = (filing.get("company_name") or filing.get("issuer_name") or filing.get("entity_id") or "").strip()
+        url = filing.get("filing_url") or filing.get("url") or ""
+        records.append({
+            "article_id": filing.get("accession") or url or filing.get("entity_id", ""),
+            "title": f"{issuer} {form or 'annual'} filing relationship disclosures".strip(),
+            "summary": text,
+            "url": url,
+            "published": filing.get("filing_date") or filing.get("published") or "",
+            "source_name": f"SEC EDGAR — {issuer}" if issuer else "SEC EDGAR",
+        })
+    return records
 
 
 def recency_score(published):
@@ -421,16 +450,21 @@ def discover_relationships():
         articles = read_csv(NEWS_FILE)
     entities = read_csv(ENTITIES_FILE)
     article_candidates = discover_from_records(entities, articles)
+    filings = read_csv(SEC_FILINGS_FILE)
+    # SEC annual-report text is a primary-source corpus for every relationship
+    # profile, not only competitor extraction. Reuse the independent
+    # relationship-specific predicates and retain filing-level provenance.
+    sec_narrative_candidates = discover_from_records(entities, sec_filing_records(filings))
     sec_patterns = compile_entity_patterns(entities)
-    sec_candidates = discover_from_sec_filings(
+    sec_competitor_candidates = discover_from_sec_filings(
         entities,
-        read_csv(SEC_FILINGS_FILE),
+        filings,
         lambda text, _entities: detect_mentions(text, sec_patterns),
     )
     # Merge article and issuer-filing evidence for the same symmetric competitor
     # edge rather than emitting duplicate candidate rows.
     merged = {}
-    for candidate in article_candidates + sec_candidates:
+    for candidate in article_candidates + sec_narrative_candidates + sec_competitor_candidates:
         key = (candidate["source_id"], candidate["target_id"], candidate["relationship_type"])
         if key not in merged:
             merged[key] = candidate
