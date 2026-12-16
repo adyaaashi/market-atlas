@@ -770,6 +770,71 @@ def rebuild_normalizations_from_archive(database_path: Path = DATABASE_PATH,
                      PIPELINE_VERSION, utcnow()),
                 )
                 inserted += connection.execute("SELECT changes()").fetchone()[0]
+
+            # Alphabet reports depreciation and intangible amortization separately.
+            # Combine only facts from the same filing, context, duration, unit and
+            # consolidated dimension set; never mix periods or segment observations.
+            component_pairs = connection.execute(
+                """SELECT d.raw_fact_id AS depreciation_id,
+                          d.numeric_value AS depreciation_value,
+                          a.numeric_value AS amortization_value,
+                          d.period_end, d.period_start, d.unit, d.accession
+                   FROM dcf_raw_facts d
+                   JOIN dcf_raw_facts a
+                     ON a.issuer_id=d.issuer_id
+                    AND a.accession=d.accession
+                    AND a.context_id=d.context_id
+                    AND a.period_start IS d.period_start
+                    AND a.period_end=d.period_end
+                    AND a.unit=d.unit
+                    AND a.dimensions_json=d.dimensions_json
+                   WHERE d.issuer_id=?
+                     AND d.taxonomy='us-gaap' AND d.concept='Depreciation'
+                     AND a.taxonomy='us-gaap'
+                     AND a.concept='AmortizationOfIntangibleAssets'
+                     AND d.accession IS NOT NULL AND d.unit='USD'
+                     AND d.dimensions_json='{}'
+                     AND d.numeric_value IS NOT NULL
+                     AND a.numeric_value IS NOT NULL""",
+                (issuer_id,),
+            ).fetchall()
+            for pair in component_pairs:
+                normalized_id = stable_id(
+                    pair["depreciation_id"], "depreciation_and_amortization",
+                    "sec-concept-map-v1", PIPELINE_VERSION
+                )
+                combined_value = float(pair["depreciation_value"]) + float(pair["amortization_value"])
+                connection.execute(
+                    """UPDATE dcf_normalized_facts
+                       SET normalized_value=?, transformation='sum_components',
+                           transformation_note=?, normalizer_version=?
+                       WHERE raw_fact_id=? AND canonical_metric='depreciation_and_amortization'
+                         AND mapping_version='sec-concept-map-v1'""",
+                    (combined_value,
+                     "Combined depreciation and intangible amortization from the same SEC filing, XBRL context, period and consolidated scope.",
+                     PIPELINE_VERSION, pair["depreciation_id"]),
+                )
+                if connection.execute("SELECT changes()").fetchone()[0] == 0:
+                    period_class = classify_period(
+                        "depreciation_and_amortization",
+                        pair["period_start"], pair["period_end"]
+                    )
+                    if period_class != "unknown_duration":
+                        connection.execute(
+                            """INSERT OR IGNORE INTO dcf_normalized_facts
+                               (normalized_fact_id, raw_fact_id, issuer_id, canonical_metric,
+                                normalized_value, normalized_unit, period_class, fiscal_year,
+                                fiscal_period, is_consolidated, transformation,
+                                transformation_note, mapping_version, normalizer_version, created_at)
+                               VALUES (?, ?, ?, 'depreciation_and_amortization', ?, 'USD',
+                                       ?, ?, 'FY', 1, 'sum_components', ?,
+                                       'sec-concept-map-v1', ?, ?)""",
+                            (normalized_id, pair["depreciation_id"], issuer_id,
+                             combined_value, period_class, str(pair["period_end"])[:4],
+                             "Combined depreciation and intangible amortization from the same SEC filing, XBRL context, period and consolidated scope.",
+                             PIPELINE_VERSION, utcnow()),
+                        )
+                        inserted += connection.execute("SELECT changes()").fetchone()[0]
     return {"issuers_processed": issuers, "normalized_facts_added": inserted}
 
 
