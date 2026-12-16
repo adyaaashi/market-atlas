@@ -411,7 +411,8 @@ collection_run_rows = load_csv(DATA_DIR / "collection_runs.csv")
 data_quality = build_data_quality_report(
     collected_documents, nodes, source_state_rows, collection_run_rows,
     normalized_financials, relationships=valid_relationships,
-    relationship_candidates=discovered_candidates
+    relationship_candidates=discovered_candidates,
+    relationship_evidence=relationship_evidence,
 )
 event_documents = list(collected_documents)
 for signal in signal_rows:
@@ -1055,12 +1056,49 @@ elif page == "Source Intelligence":
                        "Latest publication": row["latest_publication"]}
                       for row in data_quality["source_coverage"]],
                      use_container_width=True, hide_index=True)
-    with st.expander("Company coverage gaps"):
-        st.dataframe([{"Company": row["company"], "Documents": row["documents"],
-                       "Independent source domains": row["independent_source_domains"],
-                       "Latest publication": row["latest_publication"]}
-                      for row in data_quality["company_coverage"]],
-                     use_container_width=True, hide_index=True)
+    coverage = data_quality["coverage_summary"]
+    coverage_cols = st.columns(4)
+    coverage_cols[0].metric("Strong profiles", coverage["strong"])
+    coverage_cols[1].metric("Developing", coverage["developing"])
+    coverage_cols[2].metric("Limited", coverage["limited"])
+    coverage_cols[3].metric("Average coverage score", f'{coverage["average_score"]}/100')
+    with st.expander("Company intelligence coverage and research priorities", expanded=True):
+        st.caption(
+            "Coverage measures the depth and diversity of available evidence, not company quality. "
+            "Profiles are ranked from weakest to strongest so research effort can be directed at the largest gaps."
+        )
+        st.dataframe([{
+            "Company": row["company"],
+            "Coverage score": row["coverage_score"],
+            "Status": row["coverage_tier"],
+            "Accepted docs": row["accepted_documents"],
+            "Review-only docs": row["review_documents"],
+            "Accepted domains": row["accepted_source_domains"],
+            "Core financial metrics": f'{len(row["financial_metrics"])}/6',
+            "Evidence-backed relationships": row["evidence_backed_relationships"],
+            "Latest accepted source": row["latest_accepted_publication"],
+        } for row in data_quality["company_coverage"]],
+            use_container_width=True, hide_index=True)
+        priority_rows = [row for row in data_quality["company_coverage"] if row["coverage_gaps"]]
+        if priority_rows:
+            selected_priority = st.selectbox(
+                "Inspect a company's missing evidence",
+                [row["company"] for row in priority_rows],
+                key="coverage_gap_company",
+            )
+            selected_coverage = next(row for row in priority_rows if row["company"] == selected_priority)
+            st.write("**Research gaps for " + selected_priority + "**")
+            for gap in selected_coverage["coverage_gaps"]:
+                st.markdown("- " + gap)
+            with st.expander("How the coverage score is calculated"):
+                st.markdown(
+                    "- **25% source depth:** accepted documents count fully; review-only documents count at 35%. Target: 8 accepted-equivalent documents.\n"
+                    "- **20% source diversity:** distinct domains among accepted documents. Target: 3.\n"
+                    "- **15% freshness:** age of the latest accepted document; full credit through 30 days, declining to zero after one year.\n"
+                    "- **20% financial breadth:** coverage of six core financial metrics.\n"
+                    "- **20% relationship evidence:** documented company-to-company relationships with linked evidence. Target: 3.\n\n"
+                    "A missing relationship means the platform lacks qualifying evidence; it does not prove that no relationship exists."
+                )
         if data_quality["companies_without_documents"]:
             st.warning("No collected documents currently match: " +
                        ", ".join(data_quality["companies_without_documents"]))
