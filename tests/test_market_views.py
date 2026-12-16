@@ -18,6 +18,14 @@ class MarketViewTests(unittest.TestCase):
         self.assertEqual(result[0]["structural_link_counts"]["operates_in"],1)
         self.assertEqual(len(result[0]["events"]),1)
 
+    def test_sector_view_includes_context_only_sector_events_without_company_ids(self):
+        result = build_sector_view(self.entities, self.subsectors, [], [{
+            "event_id": "MC1", "sector_names": "Compute",
+            "company_ids": "", "event_status": "context_only_review",
+        }])
+        self.assertEqual(len(result[0]["events"]), 1)
+        self.assertEqual(result[0]["events"][0]["event_status"], "context_only_review")
+
     def test_company_view_collects_all_evidence_domains(self):
         result = build_company_view("C1",self.entities,self.subsectors,[{"source_id":"C1","target_id":"C2"}],
             [{"source_id":"C1","target_id":"C2"}],[{"company_ids":"C1","event_id":"E1"}],
