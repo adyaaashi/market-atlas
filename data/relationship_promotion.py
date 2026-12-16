@@ -1,0 +1,161 @@
+"""Human-controlled promotion from review candidates to canonical relationships.
+
+This module never auto-accepts candidates. The caller must explicitly request
+decision='accepted' after human review and provide source-backed evidence.
+"""
+import csv
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parent
+
+
+def _read(path):
+    path = Path(path)
+    if not path.exists():
+        return []
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _write(path, rows, fields):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    temporary.replace(path)
+
+
+def _stable_id(*parts, prefix="R"):
+    digest = hashlib.sha256("|".join(str(part or "") for part in parts).encode()).hexdigest()[:16].upper()
+    return prefix + digest
+
+
+def _evidence_items(candidate):
+    try:
+        rows = json.loads(candidate.get("evidence_items") or "[]")
+    except (TypeError, ValueError):
+        rows = []
+    if not rows and (candidate.get("article_url") or candidate.get("evidence_excerpt")):
+        rows = [{
+            "title": candidate.get("article_title", ""),
+            "publisher": candidate.get("source_name_publication", ""),
+            "published": candidate.get("published", ""),
+            "url": candidate.get("article_url", ""),
+            "excerpt": candidate.get("evidence_excerpt", ""),
+        }]
+    return [row for row in rows if row.get("url") and row.get("excerpt")]
+
+
+def validate_candidate_for_acceptance(candidate, entities):
+    """Return validation errors; do not change or accept the candidate."""
+    errors = []
+    known = {row.get("entity_id") for row in entities or []}
+    source, target = candidate.get("source_id", ""), candidate.get("target_id", "")
+    if not source or source not in known:
+        errors.append("Source company is not resolved to a canonical entity.")
+    if not target or target not in known:
+        errors.append("Target company is not resolved to a canonical entity.")
+    if source and source == target:
+        errors.append("A company cannot have a relationship with itself.")
+    if not candidate.get("relationship_type"):
+        errors.append("Relationship type is missing.")
+    if (candidate.get("claim_status") or "").casefold() in {"negated", "rejected", "not_established"}:
+        errors.append("The evidence does not assert an established relationship.")
+    if not _evidence_items(candidate):
+        errors.append("At least one source URL and supporting excerpt are required.")
+    if (candidate.get("review_status") or "").casefold().startswith("rejected"):
+        errors.append("A rejected candidate cannot be accepted without a new candidate record.")
+    return errors
+
+
+def apply_review_decision(candidate, decision, entities, relationships=None, evidence=None,
+                          reviewer="human_reviewer", reason=""):
+    """Apply one explicit human decision and return updated canonical records."""
+    decision = str(decision or "").casefold()
+    if decision not in {"accepted", "rejected", "needs_review", "superseded"}:
+        raise ValueError("Decision must be accepted, rejected, needs_review, or superseded.")
+    relationships = [dict(row) for row in (relationships or [])]
+    evidence = [dict(row) for row in (evidence or [])]
+    now = datetime.now(timezone.utc).isoformat()
+    errors = validate_candidate_for_acceptance(candidate, entities)
+    if decision == "accepted" and errors:
+        raise ValueError("Cannot accept candidate: " + " ".join(errors))
+    source, target = candidate.get("source_id", ""), candidate.get("target_id", "")
+    kind = candidate.get("relationship_type", "")
+    relationship_id = _stable_id(source, target, kind)
+    review = {
+        "candidate_id": candidate.get("candidate_id", ""),
+        "decision": decision, "reviewed_at": now, "reviewer": reviewer,
+        "reason": reason or ("Human accepted evidence-backed candidate." if decision == "accepted" else "Human review decision."),
+    }
+    if decision != "accepted":
+        return {"decision": review, "relationships": relationships, "evidence": evidence,
+                "relationship_id": "", "validation_errors": errors}
+    items = _evidence_items(candidate)
+    description = candidate.get("discovery_reason") or candidate.get("evidence_excerpt", "")
+    relation = next((row for row in relationships if row.get("relationship_id") == relationship_id), None)
+    if relation is None:
+        relation = {
+            "relationship_id": relationship_id, "source_id": source, "target_id": target,
+            "relationship_type": kind, "description": description,
+            "evidence_status": "Documented",
+            "relationship_scope": candidate.get("relationship_scope", "direct"),
+            "direction": candidate.get("direction", ""),
+            "claim_status": candidate.get("claim_status", "asserted"),
+            "valid_from": candidate.get("valid_from", ""),
+            "valid_to": candidate.get("valid_to", ""),
+            "first_observed": candidate.get("first_observed") or now,
+            "last_confirmed": candidate.get("published", ""),
+            "source_ids": "",
+        }
+        relationships.append(relation)
+    known = {(row.get("relationship_id"), row.get("source_url"), row.get("evidence_summary")) for row in evidence}
+    for item in items:
+        identity = (relationship_id, item.get("url", ""), item.get("excerpt", ""))
+        if identity in known:
+            continue
+        evidence.append({
+            "relationship_id": relationship_id,
+            "source_title": item.get("title", candidate.get("article_title", "")),
+            "source_name": item.get("publisher", item.get("source_name", candidate.get("source_name_publication", ""))),
+            "publication_date": item.get("published", candidate.get("published", "")),
+            "source_url": item.get("url", candidate.get("article_url", "")),
+            "evidence_summary": item.get("excerpt", candidate.get("evidence_excerpt", "")),
+            "evidence_type": item.get("evidence_type", "primary_or_secondary_source"),
+        })
+        known.add(identity)
+    relation["last_confirmed"] = max(
+        [relation.get("last_confirmed", "")] + [item.get("published", "") for item in items]
+    )
+    relation["source_ids"] = json.dumps(sorted({row.get("source_url", "") for row in evidence if row.get("relationship_id") == relationship_id and row.get("source_url")}), ensure_ascii=False)
+    return {"decision": review, "relationships": relationships, "evidence": evidence,
+            "relationship_id": relationship_id, "validation_errors": []}
+
+
+def persist_review_decision(result, data_dir=None):
+    """Persist the review decision, canonical relationship, and evidence atomically."""
+    root = Path(data_dir) if data_dir else DATA_DIR
+    decisions_path = root / "relationship_review_decisions.csv"
+    relationships_path = root / "relationships.csv"
+    evidence_path = root / "relationship_evidence.csv"
+    decisions = _read(decisions_path)
+    decisions = [row for row in decisions if row.get("candidate_id") != result["decision"]["candidate_id"]]
+    decisions.append(result["decision"])
+    _write(decisions_path, decisions, ["candidate_id", "decision", "reviewed_at", "reviewer", "reason"])
+    if result["decision"]["decision"] == "accepted":
+        _write(relationships_path, result["relationships"], [
+            "relationship_id", "source_id", "target_id", "relationship_type", "description",
+            "evidence_status", "relationship_scope", "direction", "claim_status",
+            "valid_from", "valid_to", "first_observed", "last_confirmed", "source_ids",
+        ])
+        _write(evidence_path, result["evidence"], [
+            "relationship_id", "source_title", "source_name", "publication_date",
+            "source_url", "evidence_summary", "evidence_type",
+        ])
+    return result
