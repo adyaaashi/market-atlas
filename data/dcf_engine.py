@@ -106,6 +106,11 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
         metric = str(row.get("metric", ""))
         period_class = str(row.get("period_class", "")).casefold()
         observation_type = str(row.get("observation_type", "reported")).casefold()
+        reported_value = value
+        if metric == "capital_expenditures":
+            # SEC cash-flow statement facts can be tagged as signed outflows.
+            # The DCF convention stores capex as a positive spend and subtracts it once.
+            value = abs(value)
         candidate = (end, value, row)
         if metric in FLOW_METRICS and period_class == "annual" and observation_type == "reported":
             if metric not in annual_by_metric or end > annual_by_metric[metric][0]:
@@ -123,6 +128,8 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
             metrics[metric] = {
                 "value": value, "period_end": end.isoformat(),
                 "unit": row.get("normalized_unit") or row.get("unit", ""),
+                "reported_value": reported_value,
+                "normalization_note": ("Absolute value used as positive capital expenditure; original signed SEC fact is retained below." if metric == "capital_expenditures" else ""),
                 **_source_record(row),
             }
 
@@ -312,6 +319,8 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
         return {"status": "blocked", "errors": errors, "model": model,
                 "model_label": MODEL_LABELS.get(model, model)}
     forecast = _build_forecast(model, snapshot, assumptions)
+    if forecast[-1]["fcf"] * (1 + float(assumptions["terminal_growth"])) <= 0:
+        return {"status": "blocked", "errors": ["Terminal-year cash flow must be positive for a Gordon-growth terminal value. Review the forecast or use a different terminal valuation method."], "model": model, "model_label": MODEL_LABELS[model]}
     discount_details = derive_discount_rate(model, snapshot, assumptions)
     discount_rate = float(discount_details["discount_rate"])
     terminal_growth = float(assumptions["terminal_growth"])
@@ -500,7 +509,9 @@ def build_input_audit_rows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     for metric, item in sorted(snapshot.get("metrics", {}).items()):
         rows.append({
             "Metric": metric.replace("_", " ").title(),
-            "Reported value": item["value"],
+            "Model value": item["value"],
+            "Reported SEC value": item.get("reported_value", item["value"]),
+            "Normalization": item.get("normalization_note", ""),
             "Unit": item["unit"],
             "Period end": item["period_end"],
             "Filing date": item["filed"],
