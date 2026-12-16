@@ -198,8 +198,6 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
                 errors.append(f"Enter a non-negative {key.replace('_', ' ')} adjustment (enter 0 only if confirmed immaterial or absent).")
     if model in {"fcfe_cost_equity", "owner_earnings"} and "diluted_shares" not in metrics:
         errors.append("Missing eligible diluted weighted-average share count; per-share value cannot be calculated.")
-    if model == "owner_earnings" and "cash_and_equivalents" not in metrics:
-        errors.append("Missing eligible cash balance; equity value bridge cannot be completed.")
     return errors
 
 
@@ -304,7 +302,7 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
         calculation_trace.extend([
             {"step": "Enterprise value", "formula": "PV explicit FCFF + PV terminal value",
              "value": enterprise_value, "unit": "USD", "inputs": "Unlevered FCFF discounted at WACC"},
-            {"step": "Equity value", "formula": "Enterprise value + cash − total debt",
+            {"step": "Equity value", "formula": "Enterprise value + cash − debt − minority interest − preferred equity − other claims",
              "value": equity_value, "unit": "USD", "inputs": f"cash {cash:.2f}; total debt {debt:.2f}; minority interest {float(assumptions['minority_interest']):.2f}; preferred equity {float(assumptions['preferred_equity']):.2f}; other claims {float(assumptions['other_claims']):.2f}"},
         ])
     else:
