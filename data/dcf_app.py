@@ -326,6 +326,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                         "assumption_sources": assumption_sources, "result": result,
                     }
                     st.session_state["dcf_comparison_results"] = comparison_results
+                    st.rerun()
 
             current = comparison_results.get(model, {})
             matches_current = (
