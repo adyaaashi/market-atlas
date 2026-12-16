@@ -415,6 +415,82 @@ def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str 
         return selected_count
 
 
+def derive_quarterly_facts(path: str | Path, issuer_id: str,
+                           derivation_version: str = "ytd-quarter-v1") -> int:
+    """Derive standalone Q2/Q3/Q4 values from compatible cumulative SEC facts."""
+    import hashlib
+    import json
+    from datetime import date, timedelta, datetime, timezone
+
+    now = datetime.now(timezone.utc).isoformat()
+    with dcf_database(path) as connection:
+        rows = connection.execute(
+            """SELECT n.normalized_fact_id, n.canonical_metric, n.normalized_value,
+                      n.normalized_unit, n.fiscal_year, n.period_class,
+                      r.period_start, r.period_end
+               FROM dcf_normalized_facts n
+               JOIN dcf_raw_facts r USING (raw_fact_id)
+               WHERE n.issuer_id=? AND n.period_class IN
+                     ('quarter','six_month_ytd','nine_month_ytd','annual')
+               ORDER BY n.canonical_metric, n.fiscal_year, r.period_end""",
+            (issuer_id,),
+        ).fetchall()
+        groups = {}
+        for row in rows:
+            key = (row["canonical_metric"], row["normalized_unit"], row["fiscal_year"],
+                   row["period_start"])
+            groups.setdefault(key, []).append(dict(row))
+        created = 0
+        for (metric, unit, fiscal_year, fiscal_start), observations in groups.items():
+            cumulative = [row for row in observations
+                          if row["period_class"] in {"six_month_ytd", "nine_month_ytd", "annual"}]
+            predecessors = [row for row in observations
+                            if row["period_class"] in {"quarter", "six_month_ytd", "nine_month_ytd"}]
+            for current in cumulative:
+                try:
+                    current_end = date.fromisoformat(current["period_end"])
+                    candidates = [
+                        row for row in predecessors
+                        if row["normalized_fact_id"] != current["normalized_fact_id"]
+                        and row["period_end"] < current["period_end"]
+                    ]
+                    if not candidates:
+                        continue
+                    previous = max(candidates, key=lambda row: row["period_end"])
+                    previous_end = date.fromisoformat(previous["period_end"])
+                    quarter_start = previous_end + timedelta(days=1)
+                    days = (current_end - quarter_start).days + 1
+                    if not 80 <= days <= 100:
+                        continue
+                    amount = float(current["normalized_value"]) - float(previous["normalized_value"])
+                except (TypeError, ValueError):
+                    continue
+                derived_id = hashlib.sha256(
+                    "|".join((issuer_id, metric, unit, str(fiscal_year),
+                              quarter_start.isoformat(), current_end.isoformat(),
+                              previous["normalized_fact_id"], current["normalized_fact_id"],
+                              derivation_version)).encode()
+                ).hexdigest()[:24]
+                note = (
+                    f"Standalone quarter derived as cumulative {current['period_class']} "
+                    f"value less prior cumulative/quarter value; both source facts retained."
+                )
+                connection.execute(
+                    """INSERT OR REPLACE INTO dcf_derived_facts
+                       (derived_fact_id, issuer_id, canonical_metric, normalized_value,
+                        normalized_unit, period_start, period_end, derivation_type,
+                        derivation_version, source_fact_ids_json, derivation_note, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, 'standalone_quarter', ?, ?, ?, ?)""",
+                    (derived_id, issuer_id, metric, amount, unit,
+                     quarter_start.isoformat(), current_end.isoformat(),
+                     derivation_version,
+                     json.dumps([previous["normalized_fact_id"], current["normalized_fact_id"]]),
+                     note, now),
+                )
+                created += 1
+        return created
+
+
 def queue_missing_annual_metrics(connection: sqlite3.Connection, issuer_id: str) -> int:
     """Create review items for core DCF metrics absent from revenue fiscal years."""
     import hashlib
