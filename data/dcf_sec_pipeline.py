@@ -351,12 +351,12 @@ def custom_metric_candidate(concept: str) -> str | None:
     """Conservative exact-pattern mapping for common issuer extension names."""
     token = re.sub(r"[^a-z]", "", concept.split(":")[-1].casefold())
     patterns = {
-        "operating_income": (r"operating(income|profit|loss)", r"income(loss)?fromoperations"),
+        "operating_income": (r"operating(income|profit|loss)", r"income(loss)?fromoperations", r"operatingprofitloss"),
         "revenue": (r"(total)?revenue", r"netsales", r"salesrevenue"),
         "net_income": (r"net(income|profit|loss)", r"profitloss"),
-        "depreciation_and_amortization": (r"depreciation.*amortization", r"amortization.*depreciation"),
+        "depreciation_and_amortization": (r"depreciation.*amortization", r"amortization.*depreciation", r"depreciation.*amortisation", r"amortisation.*depreciation"),
         "operating_cash_flow": (r"netcash.*operatingactivities", r"cashflowfromoperations"),
-        "capital_expenditures": (r"(capitalexpenditure|capex)", r"paymentstoacquire.*(property|equipment)"),
+        "capital_expenditures": (r"(capitalexpenditure|capex)", r"paymentstoacquire.*(property|equipment)", r"purchaseofpropertyplantandequipment"),
         "cash_and_equivalents": (r"cashandcashequivalents", r"cashandequivalents"),
         "pretax_income": (r"(income|earnings)before(income)?tax",),
         "income_tax_expense": (r"incometax(expense|benefit)",),
@@ -516,7 +516,7 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
     namespaces = facts_payload.get("facts", {})
     for taxonomy, concepts in namespaces.items():
         for concept, detail in concepts.items():
-            metric = TAG_TO_METRIC.get(concept) if taxonomy == "us-gaap" else None
+            metric = TAG_TO_METRIC.get(concept) if taxonomy == "us-gaap" else custom_metric_candidate(concept)
             units = detail.get("units", {})
             for unit, observations in units.items():
                 for observation in observations:
@@ -768,11 +768,57 @@ def queue_unresolved_issuer(connection, issuer: dict[str, str]) -> None:
     )
 
 
+def resolve_missing_ciks(session: requests.Session, universe: list[dict[str, str]],
+                        database_path: Path) -> list[dict[str, str]]:
+    """Try SEC's official ticker directory before placing companies in manual review."""
+    unresolved = [item for item in universe if not item.get("cik")]
+    if not unresolved:
+        return universe
+    payload = sec_get(session, "https://www.sec.gov/files/company_tickers.json").json()
+    by_ticker = {}
+    by_name = {}
+    for item in payload.values():
+        ticker = str(item.get("ticker", "")).strip().upper()
+        title = re.sub(r"[^a-z0-9]", "", str(item.get("title", "")).casefold())
+        cik = str(item.get("cik_str", "")).zfill(10)
+        if ticker:
+            by_ticker[ticker] = (cik, item.get("title", ""))
+        if title:
+            by_name[title] = (cik, item.get("title", ""))
+    now = utcnow()
+    with dcf_database(database_path) as connection:
+        for issuer in unresolved:
+            ticker = str(issuer.get("ticker") or "").upper()
+            name_key = re.sub(r"[^a-z0-9]", "", issuer["name"].casefold())
+            match = by_ticker.get(ticker) if ticker else None
+            match = match or by_name.get(name_key)
+            if match:
+                cik, sec_name = match
+                issuer["cik"] = cik
+                connection.execute(
+                    """INSERT INTO dcf_issuer_resolution_queue
+                       (entity_id, company_name, ticker, status, reason, candidate_cik,
+                        evidence_json, created_at, updated_at)
+                       VALUES (?, ?, ?, 'resolved', 'Matched against SEC official ticker directory.',
+                               ?, ?, ?, ?)
+                       ON CONFLICT(entity_id) DO UPDATE SET status='resolved',
+                         candidate_cik=excluded.candidate_cik, evidence_json=excluded.evidence_json,
+                         reason=excluded.reason, updated_at=excluded.updated_at""",
+                    (issuer["entity_id"], issuer["name"], ticker, cik,
+                     json.dumps({"sec_title": sec_name, "match": "ticker" if ticker and by_ticker.get(ticker) == match else "legal_name"}),
+                     now, now),
+                )
+            else:
+                queue_unresolved_issuer(connection, issuer)
+    return universe
+
+
 def refresh_all(database_path: Path = DATABASE_PATH,
                 analysis_years: int = ANALYSIS_YEARS) -> dict[str, Any]:
     initialize_database(database_path)
     universe = issuer_universe()
     session = sec_session()
+    universe = resolve_missing_ciks(session, universe, database_path)
     run_id = str(uuid.uuid4())
     started = utcnow()
     errors: list[dict[str, str]] = []
@@ -784,16 +830,18 @@ def refresh_all(database_path: Path = DATABASE_PATH,
                VALUES (?, ?, 'all_market_atlas_companies', 'running', ?)""",
             (run_id, started, len(universe)),
         )
-        for issuer in universe:
-            if not issuer["cik"]:
+    for issuer in universe:
+        if not issuer["cik"]:
+            with dcf_database(database_path) as connection:
                 queue_unresolved_issuer(connection, issuer)
-                continue
-            try:
-                result = archive_issuer(session, issuer, database_path, analysis_years)
-                results.append(result)
-            except Exception as exc:  # continue other issuers; record every failure
-                errors.append({"entity_id": issuer["entity_id"],
-                               "company": issuer["name"], "error": str(exc)})
+            continue
+        try:
+            result = archive_issuer(session, issuer, database_path, analysis_years)
+            results.append(result)
+        except Exception as exc:  # continue other issuers; record every failure
+            errors.append({"entity_id": issuer["entity_id"],
+                           "company": issuer["name"], "error": str(exc)})
+            with dcf_database(database_path) as connection:
                 connection.execute(
                     """INSERT INTO dcf_quality_checks
                        (check_id, issuer_id, check_type, status, message,
@@ -804,11 +852,12 @@ def refresh_all(database_path: Path = DATABASE_PATH,
                      json.dumps({"ticker": issuer.get("ticker"), "cik": issuer["cik"]}),
                      utcnow(), issuer["entity_id"]),
                 )
-        totals = {
-            "filings_discovered": sum(item["filings_discovered"] for item in results),
-            "facts_ingested": sum(item["facts_ingested"] for item in results),
-            "review_items_created": sum(item["review_items_created"] for item in results),
-        }
+    totals = {
+        "filings_discovered": sum(item["filings_discovered"] for item in results),
+        "facts_ingested": sum(item["facts_ingested"] for item in results),
+        "review_items_created": sum(item["review_items_created"] for item in results),
+    }
+    with dcf_database(database_path) as connection:
         connection.execute(
             """UPDATE dcf_refresh_runs SET finished_at=?, status=?,
                filings_discovered=?, facts_ingested=?, review_items_created=?,
