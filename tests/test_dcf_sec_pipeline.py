@@ -19,7 +19,7 @@ class FakeResponse:
 
 
 class FakeSession:
-    def get(self, url, timeout=60):
+    def get(self, url, timeout=60, headers=None):
         assert url.endswith("old-submissions.json")
         return FakeResponse({
             "accessionNumber": ["0000000000-20-000001"],
