@@ -772,6 +772,20 @@ if page == "Market Map":
                             st.write(item.get("discovery_reason","")); st.write(item.get("evidence_excerpt",""))
                             url=item.get("article_url","")
                             if url.startswith(("https://","http://")): st.markdown(f"[{item.get('article_title','Open evidence')}]({url})")
+                adjacency_leads = [
+                    c for c in discovered_candidates
+                    if c.get("relationship_type") == "market_overlap"
+                    and (c.get("source_id") == eid or c.get("target_id") == eid)
+                ]
+                if adjacency_leads:
+                    st.markdown("**Market adjacency leads — not relationships**")
+                    st.caption("Shared taxonomy can suggest which companies to investigate. These are not graph connections and do not imply competition.")
+                    for item in adjacency_leads[:12]:
+                        other_id=item["target_id"] if item["source_id"]==eid else item["source_id"]
+                        other=node_lookup.get(other_id,{"name":other_id})
+                        with st.expander(f"Shared market context · {other['name']} · priority {item.get('confidence','—')}"):
+                            st.write(item.get("discovery_reason",""))
+                            st.caption("Taxonomy-derived lead · no direct relationship asserted.")
             company_events=[e for e in event_rows if eid in (e.get("company_ids") or "").split("|")]
             st.markdown("**Recent events involving this company**")
             for item in company_events[:8]:
