@@ -27,6 +27,19 @@ class RelationshipPromotionTests(unittest.TestCase):
         self.assertEqual(result["relationships"][0]["source_id"], "C009")
         self.assertEqual(len(result["evidence"]), 1)
 
+    def test_structural_ecosystem_candidate_can_be_accepted_with_evidence(self):
+        technology = {"entity_id": "T001", "name": "GPUs", "entity_type": "Technology"}
+        entities = self.entities + [technology]
+        candidate = {
+            "candidate_id": "ECO1", "source_id": "C009", "target_id": "T001",
+            "relationship_type": "develops", "relationship_scope": "ecosystem_structural",
+            "claim_status": "asserted", "article_url": "https://example.com/intel-gpu",
+            "evidence_excerpt": "Intel develops GPUs.",
+        }
+        result = apply_review_decision(candidate, "accepted", entities, [], [])
+        self.assertEqual(result["relationships"][0]["target_entity_type"], "Technology")
+        self.assertEqual(result["relationships"][0]["evidence_status"], "Documented")
+
     def test_rejection_never_creates_graph_edge(self):
         result = apply_review_decision(self.candidate, "rejected", self.entities, [], [])
         self.assertEqual(result["relationships"], [])
