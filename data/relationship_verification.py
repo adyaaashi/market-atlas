@@ -65,10 +65,10 @@ STRUCTURAL_PREDICATES = {
     "drives_investment": re.compile(r"\b(drives? investment in|spurs? investment in)\b", re.I),
     "contributes_to": re.compile(r"\b(contributes? to|leads? to)\b", re.I),
     "increases": re.compile(r"\b(increases?|raises?)\b", re.I),
-    "affects": re.compile(r"\b(affects?|impacts?)\b", re.I),
+    "affects": re.compile(r"\b(affects?|impacts?|impacted)\b", re.I),
     "develops": re.compile(r"\b(develops?|developed|designs?|builds?)\b", re.I),
-    "uses": re.compile(r"\b(uses?|deploys?|runs? on|adopts?)\b", re.I),
-    "supports": re.compile(r"\b(supports?|enables?)\b", re.I),
+    "uses": re.compile(r"\b(uses?|used|using|deploys?|deployed|adopts?|adopted|runs? on)\b", re.I),
+    "supports": re.compile(r"\b(supports?|supported|enables?|enabled|powers?|powered)\b", re.I),
     "integrates_with": re.compile(r"\b(integrates? with|integrated into|incorporates? into)\b", re.I),
 }
 
@@ -259,7 +259,7 @@ def evaluate_candidate(candidate, entities, now=None):
         else "One or both canonical names are absent; inspect aliases and surrounding source context.", 12)
 
     is_lead = current_type == "market_overlap" and suggested_type == "investigative_lead"
-    has_predicate = bool(detected_types) or current_type in STRUCTURAL_RELATIONSHIP_TYPES
+    has_predicate = bool(detected_types)
     add("Explicit relationship predicate", has_predicate or is_lead,
         "A relationship predicate was detected." if has_predicate
         else "This is a taxonomy-overlap research lead; it does not assert a direct relationship.", 18)
