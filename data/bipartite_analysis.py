@@ -5,7 +5,7 @@ from collections import defaultdict
 def analyze_company_technology_bipartite(entities, relationships):
     lookup = {row.get("entity_id"): row for row in entities or []}
     companies = {key for key, row in lookup.items() if row.get("entity_type", "").casefold() == "company"}
-    technologies = {key for key, row in lookup.items() if row.get("entity_type", "").casefold() == "technology"}
+    technologies = {key for key, row in lookup.items() if row.get("entity_type", "").casefold() in {"technology", "product"}}
     adjacency = defaultdict(set)
     edges = []
     for row in relationships or []:
