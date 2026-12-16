@@ -305,7 +305,7 @@ def extract_company_claims(entity,documents,registry):
                 "extraction_method": semantic.get("extraction_method", "hybrid_rules_v1"),
                 "extraction_confidence": semantic.get("extraction_confidence", ""),
                 "evidence_quality": str(source_score),
-                "corroboration_count": "0", "current_validity": semantic.get("current_validity", "unknown"),
+                "corroboration_count": "0", "current_validity": ("unverified" if semantic.get("claim_status") == "asserted" else semantic.get("current_validity", "unknown")),
                 "valid_from": "", "valid_to": "", "first_observed": "",
                 "last_confirmed": doc.get("published", "") if semantic.get("claim_status") == "asserted" else "", "source_ids": json.dumps([doc.get("document_id") or doc.get("url", "")]),
             })
