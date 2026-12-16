@@ -17,7 +17,7 @@ RAW_FIELDS = [
     "period_start", "period_end", "filed", "form", "accession", "source_url",
     "collected_at",
 ]
-POINT_IN_TIME_METRICS = {"cash_and_equivalents", "total_assets"}
+POINT_IN_TIME_METRICS = {\n    "cash_and_equivalents", "total_assets", "current_assets", "current_liabilities",\n    "short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent",\n    "common_shares_outstanding",\n}
 
 
 def _date(value: Any) -> date | None:
