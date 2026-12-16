@@ -43,7 +43,7 @@ COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 ARCHIVES_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
 DATABASE_PATH = DATA / "dcf" / "financial_data.sqlite"
 ANALYSIS_YEARS = 10
-PIPELINE_VERSION = "1.0.0"
+PIPELINE_VERSION = "1.1.0"
 FINANCIAL_FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A",
                    "40-F", "40-F/A", "6-K", "6-K/A", "10-KT", "10-KT/A",
                    "10-QT", "10-QT/A"}
@@ -697,7 +697,7 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
                                    'SEC Company Facts observation; original sign and unit preserved.',
                                    'sec-concept-map-v1', ?, ?)""",
                         (norm_id, raw_id, issuer_id, metric, normalized_value,
-                         normalized_unit, period_class, fy, fp, PIPELINE_VERSION, utcnow()),
+                         normalized_unit, period_class, end[:4], fp, PIPELINE_VERSION, utcnow()),
                     )
     return ingested, review_count
 
@@ -1019,7 +1019,30 @@ def main() -> None:
     parser.add_argument("--database", type=Path, default=DATABASE_PATH)
     parser.add_argument("--analysis-years", type=int, default=ANALYSIS_YEARS,
                         help="Years normalized for DCF; raw facts and filing metadata remain archived.")
+    parser.add_argument("--rebuild-selections-only", action="store_true",
+                        help="Rebuild current fiscal-year selections from the local archive without SEC network requests.")
     args = parser.parse_args()
+    if args.rebuild_selections_only:
+        initialize_database(args.database)
+        with dcf_database(args.database) as connection:
+            issuer_ids = [row["issuer_id"] for row in connection.execute(
+                "SELECT issuer_id FROM dcf_issuers ORDER BY issuer_id"
+            ).fetchall()]
+        result = {"issuers_processed": 0, "selected_fact_periods": 0,
+                  "derived_quarters": 0, "errors": []}
+        for issuer_id in issuer_ids:
+            try:
+                result["selected_fact_periods"] += rebuild_fact_selections(
+                    args.database, issuer_id, rule_version="selection-v2"
+                )
+                result["derived_quarters"] += derive_quarterly_facts(
+                    args.database, issuer_id
+                )
+                result["issuers_processed"] += 1
+            except Exception as exc:
+                result["errors"].append({"issuer_id": issuer_id, "error": str(exc)})
+        print(json.dumps(result, indent=2))
+        return
     result = refresh_all(args.database, args.analysis_years)
     print(json.dumps(result, indent=2))
 
