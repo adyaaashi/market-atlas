@@ -28,7 +28,7 @@ class GdeltCoverageExpansionTests(unittest.TestCase):
             for i in range(1, 17)
         ]
 
-        rows = collect_gdelt(source, entities, session, max_articles=100, max_companies=6)
+        rows = collect_gdelt(source, entities, session, max_articles=100, max_companies=16)
 
         self.assertEqual(len(rows), 2)
         self.assertEqual(session.get.call_count, 2)
