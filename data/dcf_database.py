@@ -395,7 +395,58 @@ def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str 
                      "selected" if accepted else "rejected", reason, index + 1),
                 )
             selected_count += 1
+        queue_missing_annual_metrics(connection, issuer_id)
         return selected_count
+
+
+def queue_missing_annual_metrics(connection: sqlite3.Connection, issuer_id: str) -> int:
+    """Create review items for core DCF metrics absent from revenue fiscal years."""
+    import hashlib
+    from datetime import datetime, timezone
+
+    required = (
+        "operating_income", "net_income", "depreciation_and_amortization",
+        "capital_expenditures", "operating_cash_flow",
+    )
+    years = connection.execute(
+        """SELECT DISTINCT fiscal_year FROM dcf_fact_selections
+           WHERE issuer_id=? AND canonical_metric='revenue' AND fiscal_period='FY'""",
+        (issuer_id,),
+    ).fetchall()
+    now = datetime.now(timezone.utc).isoformat()
+    created = 0
+    for year_row in years:
+        year = str(year_row["fiscal_year"])
+        present = {
+            row["canonical_metric"] for row in connection.execute(
+                """SELECT canonical_metric FROM dcf_fact_selections
+                   WHERE issuer_id=? AND fiscal_year=? AND fiscal_period='FY'
+                     AND selection_status='selected'""",
+                (issuer_id, year),
+            ).fetchall()
+        }
+        for metric in required:
+            review_id = hashlib.sha256(
+                "|".join((issuer_id, "missing_annual_metric", metric, year)).encode()
+            ).hexdigest()[:24]
+            if metric in present:
+                connection.execute(
+                    "UPDATE dcf_review_queue SET status='resolved', updated_at=? WHERE review_id=?",
+                    (now, review_id),
+                )
+                continue
+            connection.execute(
+                """INSERT OR IGNORE INTO dcf_review_queue
+                   (review_id, issuer_id, review_type, canonical_metric, period_end,
+                    status, priority, reason, evidence_json, created_at, updated_at)
+                   VALUES (?, ?, 'missing_annual_metric', ?, ?, 'open', 30,
+                           'No selected consolidated annual fact found for a fiscal year with revenue. '
+                           'Check alternate concepts, filing contexts and extraction status.',
+                           '{}', ?, ?)""",
+                (review_id, issuer_id, metric, year, now, now),
+            )
+            created += connection.execute("SELECT changes()").fetchone()[0]
+    return created
 
 
 def load_dcf_facts(path: str | Path, issuer_id: str) -> list[dict[str, Any]]:
