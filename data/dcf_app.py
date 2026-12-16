@@ -332,7 +332,21 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     entity_id = company["entity_id"]
     ticker = ticker_by_id.get(entity_id, "")
     company_facts = [row for row in normalized_financials if row.get("entity_id") == entity_id]
+    financial_data_source = "legacy normalized CSV"
+    if archive_db_path.exists():
+        try:
+            try:
+                from .dcf_database import load_dcf_facts
+            except ImportError:
+                from dcf_database import load_dcf_facts
+            sqlite_facts = load_dcf_facts(archive_db_path, entity_id)
+            if sqlite_facts:
+                company_facts = sqlite_facts
+                financial_data_source = "dedicated SEC SQLite archive"
+        except Exception as database_error:
+            st.warning(f"SQLite financial facts could not be loaded; using the legacy dataset: {database_error}")
     snapshot = build_financial_snapshot(company_facts)
+    st.caption(f"Financial input source: {financial_data_source} · {len(company_facts):,} eligible source observations")
 
     # Make valuation the first substantive section after company selection.
     # If a user has already calculated a model, show that exact saved-in-session
