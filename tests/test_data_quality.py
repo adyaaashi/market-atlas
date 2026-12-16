@@ -58,6 +58,23 @@ class DataQualityTests(unittest.TestCase):
         self.assertEqual(candidates["canonical_counts"]["competition"], 1)
         self.assertEqual(candidates["unknown_type_counts"], {})
 
+    def test_market_context_documents_are_counted_separately_from_company_evidence(self):
+        report = build_data_quality_report([
+            {"document_id": "M1", "source_name": "EIA", "coverage_scope": "market_context",
+             "filter_status": "needs_review", "entity_ids": "", "domain": "eia.gov"},
+            {"document_id": "C1", "source_name": "Publisher", "coverage_scope": "company",
+             "filter_status": "accepted", "entity_ids": "C1", "domain": "publisher.example"},
+        ], [
+            {"entity_id": "C1", "name": "Company A", "entity_type": "Company"},
+            {"entity_id": "C2", "name": "Company B", "entity_type": "Company"},
+        ])
+        self.assertEqual(report["market_context_document_count"], 1)
+        self.assertEqual(report["unassigned_context_document_count"], 1)
+        company_a = next(row for row in report["company_coverage"] if row["entity_id"] == "C1")
+        company_b = next(row for row in report["company_coverage"] if row["entity_id"] == "C2")
+        self.assertEqual(company_a["documents"], 1)
+        self.assertEqual(company_b["documents"], 0)
+
     def test_companies_without_any_source_coverage_are_explicit(self):
         report=build_data_quality_report([],[
             {"entity_id":"C1","name":"Company A","entity_type":"Company"},
