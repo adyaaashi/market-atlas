@@ -54,6 +54,20 @@ class StockSimilarityTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertLess(result["correlation"], -0.99)
 
+    def test_similarity_score_penalizes_different_return_volatility(self):
+        target_values = [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
+        candidate_values = [200]
+        for previous, current in zip(target_values, target_values[1:]):
+            target_return = (current / previous) - 1
+            candidate_values.append(candidate_values[-1] * (1 + 2 * target_return))
+        target = [(f"{i:02d}", value) for i, value in enumerate(target_values)]
+        candidate = [(f"{i:02d}", value) for i, value in enumerate(candidate_values)]
+        result = compare_price_series(target, candidate, minimum_observations=10)
+        self.assertIsNotNone(result)
+        self.assertAlmostEqual(result["correlation"], 1.0, places=6)
+        self.assertAlmostEqual(result["volatility_ratio"], 2.0, places=6)
+        self.assertAlmostEqual(result["similarity_score"], 50.0, delta=1.0)
+
     def test_insufficient_overlap_is_not_ranked(self):
         target = [(f"{i:02d}", 100 + i) for i in range(8)]
         candidate = [(f"{i:02d}", 200 + i) for i in range(8)]
