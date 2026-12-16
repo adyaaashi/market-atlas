@@ -1481,12 +1481,12 @@ elif page == "Stock Similarity":
                 metric_cols = st.columns(4)
                 metric_cols[0].metric("Closest match", best["company"])
                 metric_cols[1].metric("Ticker", best["ticker"])
-                metric_cols[2].metric("Return correlation", f"{best['similarity_score']:+.1f}/100")
-                metric_cols[3].metric("Overlapping observations", best["observations"])
+                metric_cols[2].metric("Performance similarity", f"{best['similarity_score']:.1f}/100")
+                metric_cols[3].metric("Return correlation", f"{best['correlation'] * 100:+.1f}%")
                 st.caption(
                     f"Matched trading history: {best['overlap_start']} to {best['overlap_end']}. "
-                    "A correlation closer to +100 indicates more similar daily return patterns; "
-                    "a negative value indicates opposite movement."
+                    "The similarity score rewards positive return correlation and penalizes large volatility differences. "
+                    "Negative correlation indicates opposite movement."
                 )
 
                 match_options = {
@@ -1530,7 +1530,9 @@ elif page == "Stock Similarity":
                         "Rank": index + 1,
                         "Company": row["company"],
                         "Ticker": row["ticker"],
-                        "Return correlation": f"{row['similarity_score']:+.1f}",
+                        "Performance similarity": f"{row['similarity_score']:.1f}/100",
+                        "Return correlation": f"{row['correlation'] * 100:+.1f}%",
+                        "Relative volatility": f"{row['volatility_ratio']:.2f}x",
                         "Shared observations": row["observations"],
                         "Overlapping from": row["overlap_start"],
                         "Through": row["overlap_end"],
