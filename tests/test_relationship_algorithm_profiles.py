@@ -1,7 +1,7 @@
 import unittest
 
 from data.discover_relationships import discover_from_records
-from data.relationship_algorithms import RULES, RELATIONSHIP_SCORERS, score_relationship
+from data.relationship_algorithms import RULES, RELATIONSHIP_SCORERS, RELATIONSHIP_DETECTORS, score_relationship
 
 ENTITIES = [
     {"entity_id":"C1","name":"NVIDIA","entity_type":"Company"},
@@ -21,6 +21,8 @@ def discover(sentence):
 class RelationshipAlgorithmProfileTests(unittest.TestCase):
     def test_each_profile_has_a_distinct_predicate_and_scoring_policy(self):
         self.assertEqual(len(RULES), 10)
+        self.assertEqual(len(RELATIONSHIP_DETECTORS), 10)
+        self.assertEqual(len({detector.__name__ for detector in RELATIONSHIP_DETECTORS}), 10)
         self.assertEqual(set(RELATIONSHIP_SCORERS), {row[0] for row in RULES})
         self.assertEqual(len({row[1].pattern for row in RULES}), 10)
         self.assertEqual(len({row[3] for row in RULES}), 10)
