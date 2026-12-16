@@ -41,7 +41,11 @@ ANALYSIS_YEARS = 10
 PIPELINE_VERSION = "1.0.0"
 FINANCIAL_FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A",
                    "40-F", "40-F/A", "6-K", "6-K/A"}
-TRACKED_FORMS = FINANCIAL_FORMS | {"8-K", "8-K/A", "S-1", "S-1/A", "F-1", "F-1/A"}
+TRACKED_FORMS = FINANCIAL_FORMS | {
+    "8-K", "8-K/A", "S-1", "S-1/A", "F-1", "F-1/A",
+    "10-KT", "10-KT/A", "10-QT", "10-QT/A", "NT 10-K", "NT 10-Q",
+    "NT 20-F", "POS AM", "424B2", "424B3", "424B4", "424B5",
+}
 
 # Canonical metric -> standard US-GAAP concepts, ordered by preferred meaning.
 CONCEPTS = {
@@ -319,11 +323,13 @@ class InlineXbrlParser(HTMLParser):
             self._fact["raw_text"] = raw_text
             if self._fact["fact_type"] == "nonfraction" and raw_text:
                 try:
-                    value = float(raw_text.replace(",", ""))
+                    negative_parentheses = raw_text.startswith("(") and raw_text.endswith(")")
+                    numeric_text = raw_text.strip("()").replace(",", "")
+                    value = float(numeric_text)
                     scale = int(self._fact.get("scale") or 0)
                     value *= 10 ** scale
-                    if self._fact.get("sign") == "-":
-                        value = -value
+                    if self._fact.get("sign") == "-" or negative_parentheses:
+                        value = -abs(value)
                     self._fact["value"] = value
                 except (ValueError, OverflowError):
                     self._fact["value"] = None
@@ -516,7 +522,7 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
     namespaces = facts_payload.get("facts", {})
     for taxonomy, concepts in namespaces.items():
         for concept, detail in concepts.items():
-            metric = TAG_TO_METRIC.get(concept) if taxonomy == "us-gaap" else custom_metric_candidate(concept)
+            metric = TAG_TO_METRIC.get(concept) or custom_metric_candidate(concept)
             units = detail.get("units", {})
             for unit, observations in units.items():
                 for observation in observations:
