@@ -271,7 +271,7 @@ def sec_filing_records(filings):
         if not text.strip():
             continue
         form = (filing.get("form") or filing.get("form_type") or "").upper().strip()
-        if form and form not in {"10-K", "20-F", "10-K/A", "20-F/A", "40-F"}:
+        if form and form not in {"10-K", "20-F", "10-K/A", "20-F/A", "40-F", "10-Q", "10-Q/A", "6-K", "8-K", "8-K/A"}:
             continue
         issuer = (filing.get("company_name") or filing.get("issuer_name") or filing.get("entity_id") or "").strip()
         url = filing.get("filing_url") or filing.get("url") or ""
