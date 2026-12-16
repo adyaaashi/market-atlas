@@ -57,6 +57,25 @@ class CompanyCenteredResearchTests(unittest.TestCase):
         self.assertTrue(any(row["organization_name"] == "CoreWeave" for row in unresolved))
         self.assertTrue(any(row["target_id"].startswith("UNRESOLVED:") for row in claims))
 
+    def test_multiple_counterparties_in_one_sentence_are_preserved(self):
+        document = {
+            "title": "NVIDIA supplies GPUs to CoreWeave and Microsoft.",
+            "summary": "",
+            "full_text": "",
+            "url": "https://example.com/multiple-customers",
+            "published": "2026-12-15",
+            "source_name": "Example",
+        }
+        with patch.object(research, "enrich_articles_with_full_text", side_effect=lambda docs, limit: docs):
+            claims, unresolved = research.extract_company_claims(
+                self.nvidia, [document], [self.nvidia, self.microsoft]
+            )
+        supply_claims = [row for row in claims if row["relationship_type"] == "manufacturing_or_supply"]
+        counterparties = {row["target_name"] for row in supply_claims}
+        self.assertIn("CoreWeave", counterparties)
+        self.assertIn("Microsoft", counterparties)
+        self.assertEqual(len(supply_claims), 2)
+
     def test_nonfocal_co_mentions_do_not_become_company_claims(self):
         document = {
             "title": "Microsoft partners with CoreWeave.",
