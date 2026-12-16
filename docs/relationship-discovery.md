@@ -1,76 +1,98 @@
 # Relationship discovery engine
 
-Market Atlas relationship discovery is intentionally conservative. It creates
-**review candidates**, never verified graph relationships.
+Market Atlas uses independent, relationship-specific discovery profiles. Every
+algorithm produces **review candidates**, never verified graph relationships.
+A relationship is only proposed when two tracked companies are linked by an
+explicit predicate in the same sentence or by a relationship-specific primary
+record such as an issuer filing. Co-mentions and taxonomy overlap are not direct
+relationships.
 
-## Pipeline
+## Independent relationship algorithms
 
-1. Read known company names and approved aliases from `entities.csv`.
-2. Scan article headlines and summaries independently.
+| Relationship type | Discovery evidence | Direction / interpretation |
+|---|---|---|
+| Acquisition | Acquired, bought, takeover, merger, closed transaction language | Acquirer → acquired company; passive constructions are reversed |
+| Strategic partnership | Announced partnership, strategic alliance, JV, collaboration | Symmetric; no lead/lag is inferred |
+| Investment | Investor, equity stake, funding round, backing, investment recipient | Investor → investee |
+| Manufacturing or supply | Supplier, manufacture/fabricate/produce for, sourcing/procurement | Supplier/manufacturer → customer; sourcing-from constructions are normalized |
+| Compute or cloud | Cloud/compute provision, hosted on, runs on, training/inference infrastructure | Infrastructure provider → consuming company |
+| Customer or deployment | Customer-of, adoption, deployment, purchase/order, selected provider | Customer/deployer → provider or product source |
+| Technology integration | Integration, compatibility, interoperability, certification, incorporation | Symmetric unless the predicate itself gives a provider role |
+| Research collaboration | Joint research, co-development, co-authorship, research lab | Symmetric; joint activity does not imply ownership |
+| Licensing | Grant/license to, license from, licensing agreement | Licensor → licensee |
+| Competition | Explicit competitor/rival/competes-with disclosures | Symmetric; taxonomy overlap alone is insufficient |
+
+Each relationship type has a dedicated detector function and role resolver, plus its own trigger vocabulary, review-score weights,
+and relationship-specific positive/negative evidence adjustments. The
+relationship-specific adjustment rewards evidence such as completed deals,
+production deployments, long-term supply agreements, exclusive licenses, or
+joint publications. It penalizes exploratory discussions, pilots, evaluations,
+proposals, and other weak or preliminary claims. These adjustments are
+transparent heuristics, not calibrated probabilities.
+
+## Discovery pipeline
+
+1. Read known company names and approved aliases from the entity directory.
+2. Scan article headlines and summaries as separate evidence regions.
 3. Detect non-overlapping company mentions, preferring longer aliases.
-4. Require an explicit relationship phrase in the same sentence as at least
-   two distinct known companies. A co-mention alone is ignored.
-5. Exclude explicitly negated claims; flag uncertain and future/planned claims.
-6. Select one company pair nearest the relationship phrase rather than
-   generating every possible pair in a crowded sentence.
-7. Aggregate evidence by ordered entity pair and relationship type.
-8. Count distinct article URLs and independent publisher domains separately.
-9. Calculate a transparent 0–100 review-priority score and retain the
-   component breakdown, excerpt, source metadata, and evidence list.
+4. Run each relationship-specific predicate detector against each sentence.
+5. Select the nearest company pair around the predicate; do not create all-to-all
+   edges in crowded sentences.
+6. Resolve direction only where the relationship grammar supports it. Preserve
+   symmetric relationships as undirected and ambiguous direction as
+   undetermined.
+7. Exclude explicitly negated claims; mark uncertain, proposed, planned, and
+   ended claims for review.
+8. Aggregate evidence by entity pair and relationship type. Deduplicate URLs
+   and count independent publisher domains separately.
+9. Preserve excerpts, source metadata, score components, and evidence items.
+10. Keep every extracted candidate in a human-review state.
 
-## Relationship types
+## Taxonomy adjacency is not a relationship
 
-- Acquisition
-- Strategic partnership
-- Investment
-- Manufacturing or supply
-- Compute or cloud
-- Customer or deployment
-- Technology integration
-- Research collaboration
-
-The current output marks these as `direct` relationships. Shared industry,
-technology, or market exposure is not treated as a direct company relationship
-and should be implemented as a separate ecosystem-association layer.
+Shared taxonomy segments now create a separate market_overlap lead with
+taxonomy_adjacency scope. It is not labeled competition, does not count as a
+direct relationship, and is excluded from the company relationship graph.
+It can help an analyst decide which company pair deserves further research,
+but it cannot establish that the companies compete, partner, supply one
+another, or have any other direct relationship.
 
 ## Score interpretation
 
-The score weights are: relationship-language strength (30), role clarity (20),
-context (20), source quality (15), independent corroboration (10), and
-recency (5). Uncertain and planned claims receive additional reductions.
+The base score weights are relationship-specific and sum to 1.0 across
+language strength, role clarity, context, source quality, corroboration, and
+recency. The additional relationship-specific adjustment is shown separately.
+The result is a 0–100 **review-priority score**, not a probability or a
+verification status. No score automatically approves a candidate.
 
-This is a **triage heuristic, not a calibrated probability**. The score must
-never auto-approve a relationship. Every candidate remains in a human-review
-state until a reviewer checks the source and approves it.
+Company-owned announcements are valuable primary evidence but are not counted
+as independent journalism. Syndicated copies on one domain do not increase
+independent-source corroboration.
 
-Publisher-domain classifications are deliberately visible in the output.
-Company-owned announcements can be valuable primary sources, but they are not
-counted as independent journalism. Syndicated copies on one domain do not
-increase independent-source corroboration.
-
-## Known limitations
+## Known limitations and safeguards
 
 - Extraction is deterministic and rule-based; it does not use a paid API or
   external language model.
 - Entity coverage depends on the company directory and its aliases.
-- Grammatical direction is marked uncertain unless the relationship phrase
-  clearly sits between the two company mentions. The current implementation
-  does not claim full syntactic role resolution.
-- Negation and uncertainty checks are conservative heuristics; reviewers
-  should inspect the excerpt and source.
-- The initial publisher allowlists should be expanded and audited over time.
+- Rule-based direction handling is intentionally conservative and cannot
+  replace full syntactic/semantic role resolution for every sentence.
+- Negation, uncertainty, lifecycle, and relationship-specific scoring remain
+  heuristics; analysts must inspect the original source.
+- One source can report an inaccurate or incomplete claim. Candidates remain
+  unverified until human review.
 - Scores and thresholds should be calibrated against a manually reviewed
-  sample before they are used to prioritize production workflows.
+  benchmark before being used to prioritize production workflows.
+- Relationship algorithms are separate from the acquisition pipeline. A
+  source is only as discoverable as the documents Market Atlas has collected.
 
 ## Run and test
 
 From the repository root:
 
-```bash
-python -m data.discover_relationships
-python -m unittest discover -s tests
-```
+    python -m data.discover_relationships
+    python -m unittest discover -s tests
 
-The generated CSV keeps the original candidate columns for compatibility and
-adds claim status, relationship scope, direction, evidence excerpts,
-corroboration counts, score components, and serialized evidence items.
+The generated candidate CSV retains the existing output schema for
+compatibility and includes claim status, relationship scope, direction,
+evidence excerpts, corroboration counts, score components, and serialized
+evidence items.

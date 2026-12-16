@@ -101,11 +101,19 @@ hr { border-color:rgba(165,192,180,.22); margin:1.8rem 0 !important; }
 DATA_DIR = Path(__file__).parent / "data"
 ENTITIES_FILE = DATA_DIR / "entities.csv"
 RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
-NEWS_FILE = DATA_DIR / "news_inbox.csv"
-SOURCES_FILE = DATA_DIR / "sources.csv"
+NEWS_FILE = DATA_DIR / "collected_documents.csv"
+SOURCES_FILE = DATA_DIR / "source_registry.csv"
 EVIDENCE_FILE = DATA_DIR / "relationship_evidence.csv"
 CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
 sys.path.insert(0, str(DATA_DIR))
+from relationship_lifecycle import build_relationship_lifecycle
+from event_intelligence import build_events
+from market_views import build_sector_view, build_company_view
+from financial_analysis import build_financial_profile
+from data_quality import build_data_quality_report
+from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
+from relationship_explanations import build_relationship_explanations
+from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
 
 COLORS = {
     "Company": "#27B89A",
@@ -228,7 +236,6 @@ valid_relationships = [
     if r.get("source_id") in node_lookup and r.get("target_id") in node_lookup
 ]
 documented_relationships = [r for r in valid_relationships if r.get("evidence_status", "").casefold() in {"documented", "verified"}]
-positions = force_layout(nodes, valid_relationships)
 
 # Optional data files.
 articles = load_csv(NEWS_FILE)
@@ -272,6 +279,8 @@ entity_topic_rows = intelligence.get("entity_topics", [])
 evidence_by_relationship = {}
 for item in relationship_evidence:
     evidence_by_relationship.setdefault(item.get("relationship_id", ""), []).append(item)
+relationship_explanation_records = build_relationship_explanations(valid_relationships, discovered_candidates, relationship_evidence, nodes)
+relationship_explanation_lookup = {row["record_id"]: row for row in relationship_explanation_records}
 
 
 # Atlas identity and illustrated compass navigation.
@@ -279,6 +288,8 @@ for item in relationship_evidence:
 if "atlas_nav_open" not in st.session_state:
     st.session_state.atlas_nav_open = False
 if "atlas_navigation" not in st.session_state:
+    st.session_state.atlas_navigation = "Market Map"
+if st.session_state.atlas_navigation in {"Sector View", "Company View"}:
     st.session_state.atlas_navigation = "Market Map"
 
 compass_svg = """
@@ -338,13 +349,83 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "About"],
+        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
     )
 
 page = st.session_state.atlas_navigation
+
+# Build the two analytical views from the same source-backed data contracts.
+subsector_rows = load_csv(DATA_DIR / "subsectors.csv")
+collected_documents = load_csv(DATA_DIR / "collected_documents.csv")
+# Focal-company research is a separate acquisition corpus, but its documents
+# are also surfaced in company profiles and explicitly remain Needs review.
+company_research_documents = load_csv(DATA_DIR / "company_research_documents.csv")
+known_company_document_keys = {
+    (entity_id, row.get("url", ""))
+    for row in collected_documents if row.get("url")
+    for entity_id in (row.get("entity_ids", "") or "").split("|")
+}
+for research_doc in company_research_documents:
+    research_key = (research_doc.get("focal_entity_id", ""), research_doc.get("url", ""))
+    if research_doc.get("url") and research_key in known_company_document_keys:
+        continue
+    collected_documents.append({
+        "document_id": research_doc.get("document_id", ""),
+        "entity_ids": research_doc.get("focal_entity_id", ""),
+        "entity_names": research_doc.get("focal_company", ""),
+        "title": research_doc.get("title", ""),
+        "published": research_doc.get("published", ""),
+        "url": research_doc.get("url", ""),
+        "domain": research_doc.get("domain", ""),
+        "source_name": research_doc.get("source_name", ""),
+        "source_type": research_doc.get("source_type", "independent_discovery"),
+        "trust_tier": research_doc.get("trust_tier", "medium"),
+        "summary": research_doc.get("summary") or research_doc.get("full_text", "")[:1200],
+        "filter_status": "needs_review",
+        "filter_reasons": "company_specific_research_requires_review",
+        "quality_score": "",
+        "relevance_score": "",
+    })
+    if research_doc.get("url"):
+        known_company_document_keys.add(research_key)
+normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
+relationship_lifecycle_candidates = [
+    row for row in discovered_candidates
+    if row.get("relationship_type") != "market_overlap"
+]
+lifecycle_records = build_relationship_lifecycle(
+    relationship_lifecycle_candidates,
+    recorded_relationships=valid_relationships,
+    evidence=relationship_evidence,
+)
+lifecycle_candidates = [row for row in lifecycle_records if row.get("record_kind") == "candidate"]
+lifecycle_recorded = [row for row in lifecycle_records if row.get("record_kind") == "recorded_relationship"]
+signal_rows = load_csv(DATA_DIR / "intelligence_signals.csv")
+source_state_rows = load_csv(DATA_DIR / "source_state.csv")
+collection_run_rows = load_csv(DATA_DIR / "collection_runs.csv")
+data_quality = build_data_quality_report(
+    collected_documents, nodes, source_state_rows, collection_run_rows,
+    normalized_financials
+)
+event_documents = list(collected_documents)
+for signal in signal_rows:
+    event_documents.append({
+        "filter_status": "accepted",
+        "entity_ids": signal.get("entity_id", ""),
+        "title": signal.get("title", ""),
+        "published": signal.get("published", ""),
+        "url": signal.get("source_url", ""),
+        "source_name": signal.get("source_name", ""),
+        "summary": signal.get("excerpt", ""),
+        "signal_type": signal.get("signal_type", ""),
+    })
+event_rows = build_events(event_documents, nodes, subsector_rows, valid_relationships,
+                          output_path=DATA_DIR / "events.csv")
+sector_views = build_sector_view(nodes, subsector_rows, valid_relationships,
+                                  event_rows, normalized_financials)
 
 metric_cols = st.columns(3)
 for column, label, value in zip(
@@ -359,250 +440,446 @@ if invalid_relationships:
 st.divider()
 
 if page == "Market Map":
-    st.markdown('<div class="atlas-kicker">Navigate the network</div>', unsafe_allow_html=True)
-    st.title("The Market Map")
-    st.markdown('<div class="atlas-subtitle">Explore how companies, technologies, industries, and market drivers connect across the global technology ecosystem.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="atlas-kicker">Explore the technology ecosystem</div>', unsafe_allow_html=True)
+    st.title("The Market Atlas")
+    st.markdown('<div class="atlas-subtitle">Company relationships and sector structure are explored in separate maps. The underlying data remains connected, but different entity types are never mixed on one canvas.</div>', unsafe_allow_html=True)
 
-    filter_col, subsector_col, search_col, status_col = st.columns([1, 1.15, 1.5, 1])
-    with filter_col:
-        entity_types = ["All types"] + sorted({n["entity_type"] for n in nodes})
-        selected_type = st.selectbox("Entity type", entity_types)
-    with subsector_col:
-        subsectors = ["All sectors"] + sorted({n.get("subsector", "") for n in nodes if n.get("subsector")})
-        selected_subsector = st.selectbox("Technology sector", subsectors)
-    with search_col:
-        search = st.text_input(
-            "Find an entity",
-            placeholder="Search NVIDIA, GPUs, data centers...",
-        )
-    with status_col:
-        statuses = ["All statuses"] + sorted({
-            r.get("evidence_status", "Unspecified") for r in valid_relationships
-        })
-        selected_status = st.selectbox("Evidence status", statuses)
-    include_hypotheses = st.checkbox("Include illustrative connections", value=True)
-    include_candidates = st.checkbox("Show discovered candidates (dashed)", value=True)
+    mode = st.radio("Map perspective", ["Company ecosystem", "Sector ecosystem"],
+                    horizontal=True, key="map_view_mode", label_visibility="collapsed")
+    filter_cols = st.columns([1.5, 1.2, 1.2, 1.2])
+    with filter_cols[0]:
+        search = st.text_input("Find a company or sector", placeholder="Search...", key="map_search")
+    with filter_cols[1]:
+        statuses = ["All evidence states"] + sorted({r.get("evidence_status", "Unspecified") for r in valid_relationships})
+        selected_status = st.selectbox("Evidence", statuses, key="map_evidence_filter")
+    with filter_cols[2]:
+        company_ids = {n["entity_id"] for n in nodes if n.get("entity_type") == "Company"}
+        company_relationships = [r for r in valid_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
+        relationship_types = ["All relationship types"] + sorted({r.get("relationship_type", "Other") for r in company_relationships})
+        selected_relationship_type = st.selectbox("Relationship", relationship_types, key="map_relationship_filter")
+    with filter_cols[3]:
+        include_candidates = st.checkbox("Show inferred leads", value=True, key="map_show_candidates")
 
-    base_nodes = [
-        node for node in nodes
-        if (selected_type == "All types" or node["entity_type"] == selected_type)
-        and (selected_subsector == "All sectors" or node.get("subsector", "") == selected_subsector)
-        and (
-            not search
-            or search.casefold() in node["name"].casefold()
-            or search.casefold() in node["description"].casefold()
-            or search.casefold() in node.get("subsector", "").casefold()
-        )
-    ]
+    company_nodes = sorted([n for n in nodes if n.get("entity_type") == "Company"], key=lambda n: n.get("name", "").casefold())
+    company_ids = {n["entity_id"] for n in company_nodes}
+    company_relationships = [r for r in valid_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
+    candidate_rows = []
+    for candidate in discovered_candidates:
+        try:
+            score = float(candidate.get("confidence", 0) or 0)
+        except (TypeError, ValueError):
+            score = 0
+        # Taxonomy adjacency is a research lead, not a direct relationship.
+        # Keep it out of the company relationship graph and its explanation list.
+        if (
+            candidate.get("relationship_type") != "market_overlap"
+            and candidate.get("source_id") in company_ids
+            and candidate.get("target_id") in company_ids
+            and score >= 55
+        ):
+            candidate_rows.append(candidate)
+    event_counts = {}
+    for event in event_rows:
+        for entity_id in (event.get("company_ids") or "").split("|"):
+            if entity_id:
+                event_counts[entity_id] = event_counts.get(entity_id, 0) + 1
 
-    # When searching, retain one-hop neighbors so the matching entity's context remains visible.
-    if search and base_nodes:
-        base_ids = {node["entity_id"] for node in base_nodes}
-        neighbor_ids = set(base_ids)
-        for relationship in valid_relationships:
-            if relationship["source_id"] in base_ids:
-                neighbor_ids.add(relationship["target_id"])
-            if relationship["target_id"] in base_ids:
-                neighbor_ids.add(relationship["source_id"])
-        visible_nodes = [n for n in nodes if n["entity_id"] in neighbor_ids]
-    else:
-        visible_nodes = base_nodes
-
-    visible_ids = {node["entity_id"] for node in visible_nodes}
-    visible_relationships = [
-        r for r in valid_relationships
-        if r["source_id"] in visible_ids
-        and r["target_id"] in visible_ids
-        and (
-            selected_status == "All statuses"
-            or r.get("evidence_status", "Unspecified") == selected_status
-        )
-        and (
-            include_hypotheses
-            or r.get("evidence_status", "").casefold() in {"documented", "verified"}
-        )
-    ]
-
-    candidate_relationships = [
-        candidate for candidate in discovered_candidates
-        if float(candidate.get("confidence", 0) or 0) >= 0.70
-        and candidate.get("source_id") in visible_ids
-        and candidate.get("target_id") in visible_ids
-    ] if include_candidates else []
-
-    st.caption(
-        f"Showing {len(visible_nodes)} entities, "
-        f"{len(visible_relationships)} recorded relationships, and "
-        f"{len(candidate_relationships)} discovered candidates."
-    )
-
+    sector_nodes, sector_edges = sector_graph_data(company_nodes, subsector_rows, company_relationships)
     fig = go.Figure()
-    for relationship in visible_relationships:
-        source = node_lookup[relationship["source_id"]]
-        target = node_lookup[relationship["target_id"]]
-        x1, y1 = positions[source["entity_id"]]
-        x2, y2 = positions[target["entity_id"]]
-        status = relationship.get("evidence_status", "Unspecified")
-        line_color = (
-            "#83CFC1"
-            if status.casefold() in {"verified", "documented"}
-            else "#718096"
+    visible_nodes, visible_positions, visible_relationships, visible_candidates = [], {}, [], []
+    visible_sector_nodes = []
+    node_trace_index = None
+    connection_trace_lookup = {}
+    selected_connection_ids = []
+    sector_relationship_ids_in_view = set()
+    selected_node = None
+    selected_sector = None
+
+    if mode == "Company ecosystem":
+        scope = st.radio(
+            "Company map",
+            ["Entire ecosystem", "View by company"],
+            horizontal=True,
+            key="company_map_scope",
+            label_visibility="collapsed",
         )
-        fig.add_trace(go.Scatter(
-            x=[x1, x2],
-            y=[y1, y2],
-            mode="lines",
-            line={"color": line_color, "width": 1.7},
-            text=[
-                f"{relationship['relationship_type']} · {status}",
-                relationship.get("description", ""),
-            ],
-            hovertemplate="<b>%{text[0]}</b><br>%{text[1]}<extra></extra>",
-            showlegend=False,
-        ))
+        names = [n["name"] for n in company_nodes]
+        if not names:
+            st.info("No companies are registered in the entity directory.")
+            st.stop()
 
-    for candidate in candidate_relationships:
-        source_id, target_id = candidate["source_id"], candidate["target_id"]
-        if source_id not in positions or target_id not in positions:
-            continue
-        x1, y1 = positions[source_id]
-        x2, y2 = positions[target_id]
-        fig.add_trace(go.Scatter(
-            x=[x1, x2], y=[y1, y2], mode="lines",
-            line={"color": "#D6A85F", "width": 1.8, "dash": "dash"},
-            text=[
-                f"Candidate · {candidate['relationship_type']} · {candidate['confidence']}",
-                candidate.get("discovery_reason", ""),
-            ],
-            hovertemplate="<b>%{text[0]}</b><br>%{text[1]}<extra></extra>",
-            showlegend=False,
-        ))
+        graph_candidates = candidate_rows if include_candidates else []
+        focal_id = None
+        selected_name = None
+        if scope == "View by company":
+            default_name = st.session_state.get("map_company_selector", names[0])
+            if default_name not in names:
+                default_name = names[0]
+            selected_name = st.selectbox(
+                "View ecosystem around",
+                names,
+                index=names.index(default_name),
+                key="map_company_selector",
+            )
+            focal = next(n for n in company_nodes if n["name"] == selected_name)
+            focal_id = focal["entity_id"]
+            visible_positions, hop_distance = company_ecosystem_positions(
+                focal_id, company_nodes, company_relationships,
+                graph_candidates, max_depth=2,
+            )
+            st.caption(
+                f"{selected_name} is the focal company. Ring 1 shows direct connections; "
+                "Ring 2 shows companies reached through one intermediary. A two-hop path "
+                "is not presented as a direct relationship."
+            )
+        else:
+            # The full ecosystem is the default map: every mapped company is shown,
+            # regardless of whether it currently has a recorded relationship.
+            visible_positions = force_layout(company_nodes, company_relationships + graph_candidates)
+            hop_distance = {}
+            st.caption(
+                "Every mapped company is shown, including companies without recorded "
+                "connections. Select any node to inspect its profile and evidence."
+            )
 
-    node_x, node_y, node_text, node_customdata, node_colors = [], [], [], [], []
-    for node in visible_nodes:
-        x, y = positions[node["entity_id"]]
-        node_x.append(x)
-        node_y.append(y)
-        node_text.append(node["name"])
-        node_customdata.append([
-            node["entity_id"],
-            node["entity_type"],
-            safe_text(node.get("subsector", "")),
-            safe_text(node.get("description", "")),
-        ])
-        node_colors.append(COLORS.get(node["entity_type"], "#A0AEC0"))
+        visible_nodes = [
+            n for n in company_nodes
+            if n["entity_id"] in visible_positions
+            and (not search or search.casefold() in n["name"].casefold())
+        ]
+        visible_ids = {n["entity_id"] for n in visible_nodes}
+        visible_relationships = [
+            r for r in company_relationships
+            if r.get("source_id") in visible_ids and r.get("target_id") in visible_ids
+            and (selected_status == "All evidence states" or r.get("evidence_status", "Unspecified") == selected_status)
+            and (selected_relationship_type == "All relationship types" or r.get("relationship_type", "Other") == selected_relationship_type)
+        ]
+        visible_candidates = [
+            r for r in graph_candidates
+            if r.get("source_id") in visible_ids and r.get("target_id") in visible_ids
+            and (selected_relationship_type == "All relationship types" or r.get("relationship_type", "Other") == selected_relationship_type)
+        ]
 
-    fig.add_trace(go.Scatter(
-        x=node_x,
-        y=node_y,
-        mode="markers+text",
-        text=node_text,
-        textposition="bottom center",
-        textfont={"size": 10, "color": "#F4F3EC"},
-        customdata=node_customdata,
-        marker={
-            "size": 20,
-            "color": node_colors,
-            "line": {"width": 1.4, "color": "#E7EDF4"},
-        },
-        hovertemplate=(
-            "<b>%{text}</b><br>"
-            "Type: %{customdata[1]}<br>"
-            "Subsector: %{customdata[2]}<br>"
-            "%{customdata[3]}<extra></extra>"
-        ),
-        showlegend=False,
-    ))
-
-    fig.update_layout(
-        template="plotly_dark",
-        height=720,
-        margin={"l": 25, "r": 25, "t": 20, "b": 25},
-        xaxis={"visible": False, "fixedrange": False},
-        yaxis={"visible": False, "fixedrange": False},
-        plot_bgcolor="#071D33",
-        paper_bgcolor="#071D33",
-        dragmode="pan",
-        hoverlabel={"bgcolor": "#103D50", "font": {"color": "#F4F3EC"}},
-    )
-
-    st.subheader("The connected world")
-    st.caption(
-        "Drag to pan, scroll to zoom, and click a node to inspect its recorded connections. "
-        "A relationship's presence in this map does not by itself establish that it is verified."
-    )
-    event = st.plotly_chart(
-        fig,
-        width='stretch',
-        on_select="rerun",
-        selection_mode="points",
-        key="market_atlas_network",
-    )
-
-    selected_points = (
-        event.selection.points
-        if event is not None and hasattr(event, "selection")
-        else []
-    )
-    if selected_points:
-        point_index = selected_points[0].get("point_index")
-        if point_index is not None and 0 <= point_index < len(visible_nodes):
-            selected_node = visible_nodes[point_index]
-            selected_id = selected_node["entity_id"]
-            st.divider()
-            st.subheader(selected_node["name"])
-            detail_col, connection_col = st.columns([1, 1.5])
-            with detail_col:
-                st.write(f"**Type:** {selected_node['entity_type']}")
-                st.write(f"**Subsector:** {safe_text(selected_node.get('subsector', ''))}")
-                st.write(f"**Entity ID:** {selected_id}")
-                st.write(safe_text(selected_node.get("description", "")))
-            with connection_col:
-                st.write("**Recorded connections**")
-                connected = [
-                    r for r in valid_relationships
-                    if r["source_id"] == selected_id or r["target_id"] == selected_id
-                ]
-                if not connected:
-                    st.info("No relationships are recorded for this entity yet.")
-                for relationship in connected:
-                    other_id = (
-                        relationship["target_id"]
-                        if relationship["source_id"] == selected_id
-                        else relationship["source_id"]
+        metrics = st.columns(4)
+        metrics[0].metric("Companies in view", len(visible_nodes))
+        metrics[1].metric("Recorded links", len(visible_relationships))
+        metrics[2].metric("Inferred leads", len(visible_candidates))
+        if scope == "View by company":
+            metrics[3].metric(
+                "Second-degree companies",
+                sum(1 for n in visible_nodes if hop_distance.get(n["entity_id"]) == 2),
+            )
+        else:
+            metrics[3].metric(
+                "Companies without recorded links",
+                sum(
+                    1 for n in visible_nodes
+                    if not any(
+                        r.get("source_id") == n["entity_id"] or r.get("target_id") == n["entity_id"]
+                        for r in company_relationships
                     )
-                    other = node_lookup[other_id]
-                    st.markdown(
-                        f"**{other['name']}** · {relationship['relationship_type']} "
-                        f"· {relationship.get('evidence_status', 'Unspecified')}"
-                    )
-                    st.caption(relationship.get("description", ""))
-                    for evidence in evidence_by_relationship.get(relationship["relationship_id"], []):
-                        source_title = evidence.get("source_title", "Open source")
-                        source_url = evidence.get("source_url", "")
-                        if source_url.startswith(("https://", "http://")):
-                            st.markdown(f"**Evidence:** [{source_title}]({source_url})")
-                        st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
+                ),
+            )
 
-    if discovered_candidates:
-        st.divider()
-        st.subheader("Discovered relationship candidates")
-        st.caption("Candidates are generated from entity mentions and relationship language in collected article titles and summaries. They are leads for review, not confirmed facts.")
-        review_candidates = [c for c in discovered_candidates if c.get("review_status") != "Rejected"]
-        st.caption(f"{len(review_candidates)} candidates awaiting review · {len(discovered_candidates)} total discovered")
-        for candidate in review_candidates[:30]:
-            confidence_pct = round(float(candidate.get("confidence", 0) or 0) * 100)
-            with st.expander(f"{candidate.get('source_name')} ↔ {candidate.get('target_name')} · {candidate.get('relationship_type')} · {confidence_pct}% signal"):
-                st.write(candidate.get("discovery_reason", ""))
-                st.caption(f"{candidate.get('source_name_publication', 'Source')} · {candidate.get('published', 'Date unavailable')}")
-                st.write(f"Matched entities: {candidate.get('matched_entities', '')}")
-                if candidate.get("article_url", "").startswith(("https://", "http://")):
-                    st.markdown(f"[Read source article]({candidate['article_url']})")
-        if len(review_candidates) > 30:
-            st.caption("Showing the 30 strongest candidates. All candidates are saved in data/relationship_candidates.csv.")
+        for rel in visible_relationships:
+            sid, tid = rel["source_id"], rel["target_id"]
+            if sid not in visible_positions or tid not in visible_positions:
+                continue
+            x1, y1 = visible_positions[sid]; x2, y2 = visible_positions[tid]
+            status = rel.get("evidence_status", "Unspecified")
+            fig.add_trace(go.Scatter(x=[x1,x2], y=[y1,y2], mode="lines",
+                line={"color": relationship_color(rel.get("relationship_type"), status),
+                      "width": 2.2 if status.casefold() in {"documented","verified"} else 1.2},
+                text=[rel.get("relationship_type","Relationship"), rel.get("description","")],
+                customdata=[[status],[status]],
+                hovertemplate="<b>%{text[0]}</b><br>%{text[1]}<br>Evidence: %{customdata[0]}<extra></extra>", showlegend=False))
+            edge_key = rel.get("relationship_id", "")
+            edge_color = relationship_color(rel.get("relationship_type"), status)
+            hit_steps = [step / 10 for step in range(1, 10)]
+            fig.add_trace(go.Scatter(
+                x=[x1 + (x2-x1)*step for step in hit_steps],
+                y=[y1 + (y2-y1)*step for step in hit_steps], mode="markers",
+                marker={"size":16,"color":edge_color,"opacity":0.025,
+                        "line":{"width":1,"color":edge_color}},
+                customdata=[[edge_key] for _ in hit_steps],
+                text=["Select connection for explanation"] * len(hit_steps),
+                hovertemplate="<b>%{text}</b><extra></extra>", showlegend=False))
+            connection_trace_lookup[len(fig.data)-1] = [edge_key]
+        for candidate in visible_candidates:
+            sid, tid = candidate["source_id"], candidate["target_id"]
+            if sid not in visible_positions or tid not in visible_positions:
+                continue
+            x1,y1=visible_positions[sid]; x2,y2=visible_positions[tid]
+            fig.add_trace(go.Scatter(x=[x1,x2],y=[y1,y2],mode="lines",
+                line={"color":"#D6A85F","width":1.8,"dash":"dash"},
+                text=[candidate.get("relationship_type","Inferred lead"),candidate.get("discovery_reason","Requires review")],
+                hovertemplate="<b>Inferred lead · %{text[0]}</b><br>%{text[1]}<extra></extra>",showlegend=False))
+            candidate_key = candidate.get("candidate_id", "")
+            hit_steps = [step / 10 for step in range(1, 10)]
+            fig.add_trace(go.Scatter(
+                x=[x1 + (x2-x1)*step for step in hit_steps],
+                y=[y1 + (y2-y1)*step for step in hit_steps], mode="markers",
+                marker={"size":16,"color":"#D6A85F","opacity":0.025,
+                        "line":{"width":1,"color":"#D6A85F"}},
+                customdata=[[candidate_key] for _ in hit_steps],
+                text=["Select inferred lead for explanation"] * len(hit_steps),
+                hovertemplate="<b>%{text}</b><extra></extra>",showlegend=False))
+            connection_trace_lookup[len(fig.data)-1] = [candidate_key]
+
+        palette=["#36B89B","#75B8D0","#B49ADB","#D6A85F","#9DBB83","#D58FA4","#7F9FE0","#C0A68B","#8EC5C0"]
+        memberships={}
+        for row in subsector_rows:
+            for entity_id in (row.get("company_ids") or "").split(";"):
+                if entity_id.strip(): memberships.setdefault(entity_id.strip(),row.get("sector","Unclassified"))
+        sectors=sorted(set(memberships.values()))
+        sector_colors={s:palette[i%len(palette)] for i,s in enumerate(sectors)}
+        xs=[]; ys=[]; labels=[]; custom=[]; colors=[]; sizes=[]
+        for n in visible_nodes:
+            eid=n["entity_id"]; x,y=visible_positions[eid]; sector=memberships.get(eid,"Unclassified")
+            xs.append(x); ys.append(y); labels.append(n["name"])
+            custom.append([eid,sector,n.get("description",""),event_counts.get(eid,0),hop_distance.get(eid,"Not applicable" if scope == "Entire ecosystem" else 0)])
+            colors.append(sector_colors.get(sector,"#36B89B"))
+            sizes.append((32 if focal_id and eid==focal_id else 20)+min(event_counts.get(eid,0)*2,12))
+        node_trace_index=len(fig.data)
+        company_hover = (
+            "<b>%{text}</b><br>Sector: %{customdata[1]}<br>"
+            + ("Mapped events: %{customdata[3]}<br>" if scope == "Entire ecosystem" else
+               "Graph distance: %{customdata[4]} hop(s)<br>Mapped events: %{customdata[3]}<br>")
+            + "%{customdata[2]}<extra></extra>"
+        )
+        fig.add_trace(go.Scatter(x=xs,y=ys,mode="markers+text",text=labels,textposition="bottom center",
+            textfont={"size":10,"color":"#E8EFEB"},customdata=custom,
+            marker={"size":sizes,"color":colors,"opacity":.95,"line":{"width":1.5,"color":"#D8E7DF"}},
+            hovertemplate=company_hover,showlegend=False))
+        if scope == "Entire ecosystem":
+            st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are review leads from article evidence or shared market-segment inference.")
+    else:
+        st.caption("Sector map contains sector nodes only. Each line summarizes recorded company relationships crossing sector boundaries.")
+        visible_sector_nodes=[s for s in sector_nodes if not search or search.casefold() in s["name"].casefold()]
+        sector_ids={s["sector_id"] for s in visible_sector_nodes}
+        positions=sector_node_positions(sector_nodes)
+        for edge in sector_edges:
+            if edge["source_sector"] not in sector_ids or edge["target_sector"] not in sector_ids:
+                continue
+            if selected_status != "All evidence states" and not edge["status_counts"].get(selected_status.casefold()):
+                continue
+            if selected_relationship_type != "All relationship types" and not edge["relationship_types"].get(selected_relationship_type):
+                continue
+            x1,y1=positions[edge["source_sector"]]; x2,y2=positions[edge["target_sector"]]
+            status_text=", ".join(f"{k}: {v}" for k,v in edge["status_counts"].items())
+            fig.add_trace(go.Scatter(x=[x1,x2],y=[y1,y2],mode="lines",
+                line={"color":"#83CFC1" if edge["status_counts"].get("documented",0) or edge["status_counts"].get("verified",0) else "#87949A",
+                      "width":1.5+min(edge["relationship_count"],5)*.45},
+                text=[edge["source_sector"],edge["target_sector"]],
+                customdata=[[edge["relationship_count"],status_text],[edge["relationship_count"],status_text]],
+                hovertemplate="<b>%{text[0]} ↔ %{text[1]}</b><br>Underlying company relationships: %{customdata[0]}<br>Evidence: %{customdata[1]}<extra></extra>",showlegend=False))
+            underlying_ids = list(edge.get("relationship_ids", []))
+            sector_relationship_ids_in_view.update(underlying_ids)
+            hit_steps = [step / 10 for step in range(1, 10)]
+            fig.add_trace(go.Scatter(
+                x=[x1 + (x2-x1)*step for step in hit_steps],
+                y=[y1 + (y2-y1)*step for step in hit_steps], mode="markers",
+                marker={"size":16,"color":"#83CFC1","opacity":0.025,
+                        "line":{"width":1,"color":"#83CFC1"}},
+                customdata=[["sector:"+"|".join(sorted((edge["source_sector"],edge["target_sector"])))]
+                            for _ in hit_steps],
+                text=["Select sector connection for underlying relationships"] * len(hit_steps),
+                hovertemplate="<b>%{text}</b><extra></extra>",showlegend=False))
+            connection_trace_lookup[len(fig.data)-1] = underlying_ids
+        sx=[]; sy=[]; slabels=[]; scustom=[]; ssizes=[]
+        for item in visible_sector_nodes:
+            x,y=positions[item["sector_id"]]; sx.append(x); sy.append(y); slabels.append(item["name"])
+            scustom.append([item["company_count"],item["sector_id"]]); ssizes.append(27+min(item["company_count"],15)*1.4)
+        node_trace_index=len(fig.data)
+        fig.add_trace(go.Scatter(x=sx,y=sy,mode="markers+text",text=slabels,textposition="bottom center",
+            textfont={"size":11,"color":"#E8EFEB"},customdata=scustom,
+            marker={"size":ssizes,"color":"#75B8D0","opacity":.96,"line":{"width":1.6,"color":"#D8E7DF"}},
+            hovertemplate="<b>%{text}</b><br>Companies represented: %{customdata[0]}<extra></extra>",showlegend=False))
+        metrics=st.columns(3)
+        metrics[0].metric("Sectors in view",len(visible_sector_nodes))
+        metrics[1].metric("Cross-sector links",sum(1 for e in sector_edges if e["source_sector"] in sector_ids and e["target_sector"] in sector_ids))
+        metrics[2].metric("Companies represented",sum(s["company_count"] for s in visible_sector_nodes))
+
+    fig.update_layout(template="plotly_dark",height=690,margin={"l":25,"r":25,"t":25,"b":25},
+        xaxis={"visible":False,"fixedrange":False},yaxis={"visible":False,"fixedrange":False},
+        plot_bgcolor="#071D33",paper_bgcolor="#071D33",dragmode="pan",
+        hoverlabel={"bgcolor":"#103D50","font":{"color":"#F4F3EC"}})
+    st.subheader("Ecosystem map")
+    st.caption("Drag to pan · Scroll to zoom · Select a node to inspect it.")
+    chart_event=st.plotly_chart(fig,width="stretch",on_select="rerun",selection_mode="points",key="unified_market_atlas_map")
+    selected_points=chart_event.selection.points if chart_event is not None and hasattr(chart_event,"selection") else []
+    for point in selected_points:
+        curve_number = point.get("curve_number")
+        if curve_number in connection_trace_lookup:
+            selected_connection_ids = connection_trace_lookup[curve_number]
+            st.session_state["selected_map_connection_ids"] = selected_connection_ids
+            break
+    if not selected_connection_ids:
+        selected_connection_ids = st.session_state.get("selected_map_connection_ids", [])
+    for point in selected_points:
+        if point.get("curve_number")==node_trace_index:
+            index=point.get("point_index")
+            if mode=="Company ecosystem" and index is not None and 0<=index<len(visible_nodes): selected_node=visible_nodes[index]
+            if mode=="Sector ecosystem" and index is not None and 0<=index<len(visible_sector_nodes): selected_sector=visible_sector_nodes[index]
+            break
+
+    # Unified, source-auditable relationship index directly below the map.
+    if mode == "Company ecosystem":
+        visible_connection_ids = [r.get("relationship_id", "") for r in visible_relationships]
+        visible_connection_ids += [r.get("candidate_id", "") for r in visible_candidates]
+    else:
+        visible_connection_ids = sorted(sector_relationship_ids_in_view)
+    visible_explanations = [relationship_explanation_lookup[rid] for rid in visible_connection_ids
+                            if rid in relationship_explanation_lookup]
     st.divider()
-    st.caption("Solid teal = recorded relationship · Dashed gold = automatically discovered candidate · Grey = illustrative relationship. Candidate edges are not verified.")
+    st.subheader("Relationship explanations")
+    st.caption(f"{len(visible_explanations)} underlying connection(s) in the current map view. Select a map line or open an entry below. Documented, reported, illustrative, and inferred records remain distinct.")
+    if not visible_explanations:
+        st.info("No relationships match the current map view and filters.")
+    for explanation in visible_explanations:
+        rid = explanation["record_id"]
+        title_text = (f"{explanation['source_name']} ↔ {explanation['target_name']} · "
+                      f"{explanation['relationship_label']} · {explanation['status']}")
+        with st.expander(title_text, expanded=rid in selected_connection_ids):
+            if explanation["explanation"]:
+                st.write(explanation["explanation"])
+            else:
+                st.info("No analyst-written explanation is recorded. Available evidence and discovery details are shown below.")
+            meta = [f"Status: {explanation['status']}", f"Type: {explanation['relationship_label']}"]
+            if explanation["direction"]: meta.append(f"Direction: {explanation['direction']}")
+            if explanation["last_evidence_date"]: meta.append(f"Latest evidence: {explanation['last_evidence_date']}")
+            if explanation["scope"]: meta.append(f"Scope: {explanation['scope']}")
+            st.caption(" · ".join(meta))
+            if explanation["confidence_label"]: st.caption(explanation["confidence_label"])
+            if explanation["review_status"]: st.caption(f"Review: {explanation['review_status']}")
+            if explanation["evidence"]:
+                st.markdown("**Supporting evidence**")
+                for item in explanation["evidence"]:
+                    if item["excerpt"]: st.write(f"> {item['excerpt']}")
+                    source_meta = " · ".join(v for v in (item["publisher"], item["date"], item["evidence_type"]) if v)
+                    if source_meta: st.caption(source_meta)
+                    label = item["title"] or item["publisher"] or "Open original source"
+                    if item["url"].startswith(("https://", "http://")):
+                        st.markdown(f"[{label}]({item['url']})")
+            else:
+                st.caption("No external source is linked to this record. It must not be interpreted as independently sourced confirmation.")
+            if explanation["record_kind"] == "candidate":
+                st.caption("Discovery candidate only · not a confirmed relationship.")
 
+    if mode=="Company ecosystem":
+        if selected_node is None and scope == "View by company": selected_node=next((n for n in visible_nodes if n["entity_id"]==focal_id),None)
+        if selected_node:
+            eid=selected_node["entity_id"]; left,right=st.columns([1,1.7])
+            with left:
+                st.markdown('<div class="atlas-kicker">Selected company</div>',unsafe_allow_html=True)
+                st.subheader(selected_node["name"]); st.write(selected_node.get("description",""))
+                if scope == "View by company":
+                    st.caption(f"Graph distance from {selected_name}: {hop_distance.get(eid,0)} hop(s)")
+                else:
+                    st.caption("Selected from the entire company ecosystem map.")
+                st.caption(f"Sector: {memberships.get(eid,'Unclassified')}")
+            with right:
+                st.markdown("**Recorded relationships and evidence**")
+                connected=[r for r in company_relationships if r.get("source_id")==eid or r.get("target_id")==eid]
+                if not connected: st.info("No recorded company-to-company relationships are linked to this company.")
+                for rel in connected:
+                    other_id=rel["target_id"] if rel["source_id"]==eid else rel["source_id"]
+                    other=node_lookup.get(other_id,{"name":other_id})
+                    with st.expander(f"{rel.get('relationship_type','Relationship')} · {other['name']} · {rel.get('evidence_status','Unspecified')}"):
+                        st.write(rel.get("description",""))
+                        evidence_items=evidence_by_relationship.get(rel.get("relationship_id",""),[])
+                        if evidence_items:
+                            for evidence in evidence_items:
+                                st.write(evidence.get("evidence_summary",""))
+                                url=evidence.get("source_url","")
+                                if url.startswith(("https://","http://")): st.markdown(f"[{evidence.get('source_title','Open source')}]({url})")
+                        else: st.caption("No linked source record is available.")
+                inferred=[c for c in candidate_rows if c.get("source_id")==eid or c.get("target_id")==eid]
+                if inferred:
+                    st.markdown("**Inferred leads — require validation**")
+                    for item in inferred[:12]:
+                        other_id=item["target_id"] if item["source_id"]==eid else item["source_id"]
+                        other=node_lookup.get(other_id,{"name":other_id})
+                        with st.expander(f"{item.get('relationship_type','Candidate')} · {other['name']} · score {item.get('confidence','—')}"):
+                            st.write(item.get("discovery_reason","")); st.write(item.get("evidence_excerpt",""))
+                            url=item.get("article_url","")
+                            if url.startswith(("https://","http://")): st.markdown(f"[{item.get('article_title','Open evidence')}]({url})")
+                # Company-centered claims whose counterparty has not yet
+                # resolved to a canonical registry ID are reviewable here, but
+                # are intentionally excluded from the ecosystem graph.
+                unresolved_claims = [
+                    item for item in discovered_candidates
+                    if (item.get("source_id") == eid or item.get("target_id") == eid)
+                    and any(str(item.get(field, "")).startswith(("UNRESOLVED:", "AMBIGUOUS:"))
+                            for field in ("source_id", "target_id"))
+                ]
+                if unresolved_claims:
+                    st.markdown("**Extracted counterparties not yet in the registry**")
+                    st.caption("These claims were extracted from company-specific evidence before entity resolution. They are not map connections or verified relationships.")
+                    for item in unresolved_claims[:20]:
+                        other_name = item.get("target_name", "") if item.get("source_id") == eid else item.get("source_name", "")
+                        with st.expander(f"{item.get('relationship_type', 'Candidate')} · {other_name or 'Unresolved organization'}"):
+                            st.write(item.get("evidence_excerpt", ""))
+                            st.caption(f"{item.get('review_status', 'Needs review')} · score {item.get('confidence', '—')} · {item.get('claim_status', 'status unknown')}")
+                            if item.get("article_url", "").startswith(("https://", "http://")):
+                                st.markdown(f"[{item.get('article_title', 'Open evidence')}]({item['article_url']})")
+                unresolved_rows = [
+                    row for row in load_csv(DATA_DIR / "unresolved_organizations.csv")
+                    if row.get("focal_entity_id") == eid
+                    and row.get("resolution_status") == "unmatched_to_registry"
+                ]
+                if unresolved_rows:
+                    st.markdown("**Organization resolution queue**")
+                    for row in unresolved_rows:
+                        with st.expander(row.get("organization_name", "Unresolved organization")):
+                            st.write(row.get("context", ""))
+                            st.caption(f"First observed: {row.get('first_seen_in', '')} · {row.get('published', 'Date unavailable')}")
+                            if row.get("source_url", "").startswith(("https://", "http://")):
+                                st.markdown(f"[Open source evidence]({row['source_url']})")
+                adjacency_leads = [
+                    c for c in discovered_candidates
+                    if c.get("relationship_type") == "market_overlap"
+                    and (c.get("source_id") == eid or c.get("target_id") == eid)
+                ]
+                if adjacency_leads:
+                    st.markdown("**Market adjacency leads — not relationships**")
+                    st.caption("Shared taxonomy can suggest which companies to investigate. These are not graph connections and do not imply competition.")
+                    for item in adjacency_leads[:12]:
+                        other_id=item["target_id"] if item["source_id"]==eid else item["source_id"]
+                        other=node_lookup.get(other_id,{"name":other_id})
+                        with st.expander(f"Shared market context · {other['name']} · priority {item.get('confidence','—')}"):
+                            st.write(item.get("discovery_reason",""))
+                            st.caption("Taxonomy-derived lead · no direct relationship asserted.")
+            company_events=[e for e in event_rows if eid in (e.get("company_ids") or "").split("|")]
+            st.markdown("**Recent events involving this company**")
+            for item in company_events[:8]:
+                with st.expander(f"{item.get('title','Untitled event')} · {item.get('last_published','')}"):
+                    st.caption(f"{item.get('event_type','Event')} · {item.get('impact_direction','Unclassified')}")
+                    st.write(item.get("impact_summary",""))
+            if not company_events: st.caption("No source-backed events are mapped to this company.")
+    else:
+        if selected_sector is None and visible_sector_nodes: selected_sector=visible_sector_nodes[0]
+        if selected_sector:
+            sector_name=selected_sector["name"]
+            members=sorted([n["name"] for n in company_nodes if any(
+                sector_name==row.get("sector") and n["entity_id"] in (row.get("company_ids") or "").split(";")
+                for row in subsector_rows)],key=str.casefold)
+            st.subheader(sector_name)
+            st.caption(f"{len(members)} companies represented")
+            if members: st.write(" · ".join(members))
+            links=[e for e in sector_edges if sector_name in {e["source_sector"],e["target_sector"]}]
+            st.markdown("**Cross-sector relationships**")
+            if not links: st.info("No recorded cross-sector company relationships are currently mapped to this sector.")
+            for edge in links:
+                other=edge["target_sector"] if edge["source_sector"]==sector_name else edge["source_sector"]
+                st.write(f"**{other}** · {edge['relationship_count']} underlying relationship(s) · {edge['status_counts']}")
+
+    with st.expander("Map legend and interpretation"):
+        if mode=="Company ecosystem":
+            st.markdown("- **Nodes:** companies only. Node color indicates sector membership.\n- **Solid lines:** recorded company-to-company relationships.\n- **Dashed gold lines:** inferred leads requiring validation, from article evidence or shared market-segment overlap.\n- **Entire ecosystem:** every mapped company is shown, including isolated companies.\n- **View by company:** shows the selected company and its first- and second-degree ecosystem. A two-hop path is not a direct relationship.")
+        else:
+            st.markdown("- **Nodes:** sectors only; companies and subsectors are not drawn.\n- **Lines:** aggregates of recorded company-to-company links crossing sector boundaries.\n- A sector-level line does not imply every company in either sector is connected.")
+    
 elif page == "Entity Directory":
     st.markdown('<div class="atlas-kicker">The registry</div>', unsafe_allow_html=True)
     st.title("Entity Directory")
@@ -696,11 +973,11 @@ elif page == "News Monitor":
     st.markdown('<div class="atlas-kicker">Signals from the world</div>', unsafe_allow_html=True)
     st.title("News Monitor")
     st.caption(
-        "Collected RSS metadata. A collected article is not automatically relevant, "
+        "Collected source documents and summaries. A collected record is not automatically relevant, "
         "independently verified, or an endorsement of its claims."
     )
     if not articles:
-        st.info("No articles have been collected yet. Run data/collect_news.py to populate this page.")
+        st.info("No source documents have been collected yet. Use the refresh action in Source Intelligence when a source is due.")
     else:
         source_names = ["All sources"] + sorted({
             article.get("source_name", "Unknown source") for article in articles
@@ -756,7 +1033,34 @@ elif page == "News Monitor":
 elif page == "Source Intelligence":
     st.markdown('<div class="atlas-kicker">What the sources are telling us</div>', unsafe_allow_html=True)
     st.title("Source Intelligence")
-    st.caption("Company-organized findings extracted from collected article titles and RSS summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
+    st.caption("Company-organized findings extracted from collected source titles and summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
+
+    quality_cols = st.columns(4)
+    quality_cols[0].metric("Collected documents", data_quality["document_count"])
+    quality_cols[1].metric("Accepted", data_quality["status_counts"].get("accepted", 0))
+    quality_cols[2].metric("Needs review", data_quality["status_counts"].get("needs_review", 0))
+    quality_cols[3].metric("Companies with financials",
+                           f"{data_quality['companies_with_financials']} / {len(data_quality['company_coverage'])}")
+    with st.expander("Document freshness"):
+        st.dataframe([{"Publication age": label, "Documents": count}
+                      for label, count in data_quality["freshness"].items()],
+                     use_container_width=True, hide_index=True)
+    with st.expander("Source coverage and diversity"):
+        st.dataframe([{"Source": row["source_name"], "Documents": row["documents"],
+                       "Accepted": row["accepted"], "Needs review": row["needs_review"],
+                       "Distinct domains": row["distinct_domains"],
+                       "Latest publication": row["latest_publication"]}
+                      for row in data_quality["source_coverage"]],
+                     use_container_width=True, hide_index=True)
+    with st.expander("Company coverage gaps"):
+        st.dataframe([{"Company": row["company"], "Documents": row["documents"],
+                       "Independent source domains": row["independent_source_domains"],
+                       "Latest publication": row["latest_publication"]}
+                      for row in data_quality["company_coverage"]],
+                     use_container_width=True, hide_index=True)
+        if data_quality["companies_without_documents"]:
+            st.warning("No collected documents currently match: " +
+                       ", ".join(data_quality["companies_without_documents"]))
 
     company_nodes = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
@@ -764,6 +1068,37 @@ elif page == "Source Intelligence":
     )
     source_companies = ["All companies"] + [node["name"] for node in company_nodes]
     selected_company = st.selectbox("Company", source_companies, key="source_intel_company")
+    if selected_company != "All companies":
+        selected_company_node = next(node for node in company_nodes if node["name"] == selected_company)
+        research_col, research_info_col = st.columns([1, 2])
+        with research_col:
+            if st.button("Search this company now", key="run_company_specific_research"):
+                try:
+                    from company_research import research_company
+                    with st.spinner(f"Searching sources specifically for {selected_company} and extracting its organization relationships..."):
+                        research_result = research_company(selected_company_node, company_nodes, max_records=100)
+                    st.session_state["company_research_result"] = {
+                        "company": selected_company,
+                        "searched": research_result["searched"],
+                        "stored": research_result["stored"],
+                        "claims": research_result["claims"],
+                        "unresolved": research_result["unresolved_organizations"],
+                    }
+                    from discover_relationships import discover_relationships
+                    discover_relationships()
+                    st.rerun()
+                except Exception as research_error:
+                    st.error(f"Company-specific research failed: {research_error}")
+        with research_info_col:
+            st.caption("Runs a targeted one-company news search, enriches the resulting documents, extracts explicit relationship claims, and keeps organizations missing from the registry in a separate resolution queue.")
+    previous_company_research = st.session_state.get("company_research_result")
+    if previous_company_research and previous_company_research.get("company") == selected_company:
+        st.success(
+            f"Company search completed: {previous_company_research['searched']} results found, "
+            f"{previous_company_research['stored']} documents retained, "
+            f"{previous_company_research['claims']} relationship claims extracted, "
+            f"{previous_company_research['unresolved']} organizations awaiting registry resolution."
+        )
     source_names = ["All sources"] + sorted({f.get("source_name", "") for f in intelligence.get("findings", []) if f.get("source_name")})
     selected_source = st.selectbox("Publication", source_names, key="source_intel_source")
     finding_types = ["All finding types"] + sorted({f.get("finding_type", "") for f in intelligence.get("findings", []) if f.get("finding_type")})
@@ -802,6 +1137,36 @@ elif page == "Source Intelligence":
                     if metadata:
                         st.caption(metadata)
                     st.divider()
+
+    if source_state_rows:
+        with st.expander("Source refresh health"):
+            state_by_id = {row.get("source_id"): row for row in source_state_rows}
+            st.dataframe([
+                {"Source": source.get("name", source.get("source_id", "")),
+                 "Status": state_by_id.get(source.get("source_id"), {}).get("last_status",
+                          state_by_id.get(source.get("source_id"), {}).get("status", "Not yet run")),
+                 "Last success": state_by_id.get(source.get("source_id"), {}).get("last_success_at",
+                               state_by_id.get(source.get("source_id"), {}).get("last_checked", "—")),
+                 "Next due": state_by_id.get(source.get("source_id"), {}).get("next_due_at", "Calculated from refresh interval"),
+                 "Cooldown until": state_by_id.get(source.get("source_id"), {}).get("cooldown_until", "—")}
+                for source in sources
+            ], use_container_width=True, hide_index=True)
+
+    st.divider()
+    st.subheader("Refresh source data")
+    st.caption("Runs only sources whose configured refresh interval is due, while respecting failure cooldowns. Collection may take several minutes depending on SEC and news-provider availability.")
+    if st.session_state.get("last_collection_result"):
+        previous_run = st.session_state.pop("last_collection_result")
+        st.success(f"Collection finished: {previous_run['accepted_this_run']} new documents, {previous_run.get('needs_review_this_run', 0)} needing review, {previous_run.get('refreshed_this_run', 0)} refreshed, {previous_run['rejected_this_run']} rejected.")
+        st.json(previous_run["runs"])
+    if st.button("Collect sources due for refresh", key="run_due_collection"):
+        try:
+            from market_data_pipeline import run_pipeline
+            with st.spinner("Collecting and filtering source data..."):
+                st.session_state["last_collection_result"] = run_pipeline(due_only=True)
+            st.rerun()
+        except Exception as refresh_error:
+            st.error(f"Collection could not complete: {refresh_error}")
 
     with st.expander("Extraction methodology"):
         st.write("The current engine matches known company names and aliases in article titles and RSS summaries, then stores sentence-level excerpts as findings. Topic categories are matched using a maintained vocabulary. This is a transparent first-pass extraction system, not semantic verification or full-article analysis.")
@@ -875,6 +1240,329 @@ elif page == "Trend Explorer":
     st.divider()
     st.subheader("How to interpret these trends")
     st.write("Topics are assigned using a transparent keyword vocabulary. A company-topic association means that the company and topic appeared in the same collected article; it does not prove a business relationship. Shared topics can help prioritize articles for further investigation, but they do not create confirmed connections.")
+
+elif page == "Sector View":
+    st.markdown('<div class="atlas-kicker">Structure of the technology economy</div>', unsafe_allow_html=True)
+    st.title("Sector View")
+    st.caption("A sector is assembled from the maintained company-to-subsector registry, recorded relationships, normalized financial observations, and source-backed events. Missing coverage is shown as missing, not inferred.")
+    if not sector_views:
+        st.info("No sector memberships are available. Populate data/subsectors.csv to build this view.")
+    else:
+        sector_names = [row["sector"] for row in sector_views]
+        selected_sector_name = st.selectbox("Explore a sector", sector_names, key="sector_view_selector")
+        selected_sector = next(row for row in sector_views if row["sector"] == selected_sector_name)
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Mapped companies", selected_sector["company_count"])
+        c2.metric("Subsectors", len(selected_sector["subsectors"]))
+        c3.metric("Recorded connections", sum(selected_sector["relationship_counts"].values()))
+        c4.metric("Observed events", len(selected_sector["events"]))
+        st.subheader("Sector structure")
+        for sub in selected_sector["subsectors"]:
+            with st.expander(f"{sub['name']} · {len(sub['company_ids'])} mapped companies"):
+                st.write(sub.get("description", ""))
+                st.write(" · ".join(sub["company_names"]) or "No company memberships recorded.")
+        st.subheader("Companies in this sector")
+        for company in selected_sector["companies"]:
+            st.markdown(f"**{company['name']}** · {company.get('subsector', 'Sector membership recorded')}")
+            st.caption(company.get("description", ""))
+        st.subheader("Relationship composition")
+        if selected_sector["relationship_counts"]:
+            st.dataframe([{"Relationship type": k, "Recorded edges": v}
+                          for k, v in sorted(selected_sector["relationship_counts"].items(),
+                                             key=lambda x: x[1], reverse=True)],
+                         use_container_width=True, hide_index=True)
+        else:
+            st.info("No recorded company-to-company relationships currently intersect this sector.")
+        st.subheader("Events affecting mapped companies")
+        if selected_sector["events"]:
+            for event in selected_sector["events"][:20]:
+                with st.expander(f"{event['title']} · {event['last_published']}"):
+                    st.caption(f"{event['event_type']} · {event['impact_direction']} · {event['evidence_count']} evidence record(s)")
+                    st.write(event["impact_summary"])
+                    st.write("Companies: " + event["company_names"])
+        else:
+            st.info("No source-backed events have been mapped to this sector yet.")
+        st.caption("Sector membership is curated taxonomy. Relationship counts are recorded links, not a measure of economic dependence. Event pathways are hypotheses unless supported by explicit relationship evidence.")
+
+elif page == "Company View":
+    st.markdown('<div class="atlas-kicker">A company in its ecosystem</div>', unsafe_allow_html=True)
+    st.title("Company View")
+    company_options = sorted([n for n in nodes if n.get("entity_type") == "Company"],
+                             key=lambda n: n.get("name", ""))
+    if not company_options:
+        st.info("No companies are registered.")
+    else:
+        selected_company_name = st.selectbox("Select a company",
+                                             [n["name"] for n in company_options],
+                                             key="company_view_selector")
+        selected_company_node = next(n for n in company_options if n["name"] == selected_company_name)
+        profile = build_company_view(selected_company_node["entity_id"], nodes, subsector_rows,
+                                     valid_relationships, lifecycle_candidates, event_rows,
+                                     normalized_financials, collected_documents)
+        st.subheader(profile["entity"]["name"])
+        st.write(profile["entity"].get("description", ""))
+        st.caption(" · ".join(f"{m['sector']} / {m['subsector']}" for m in profile["memberships"])
+                   or "No sector membership recorded.")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Recorded relationships", len(profile["relationships"]))
+        m2.metric("Candidates for review", len(profile["candidates"]))
+        m3.metric("Observed events", len(profile["events"]))
+        m4.metric("Financial observations", len(profile["financial_facts"]))
+        st.divider()
+        st.subheader("Financial profile")
+        financial_profile = build_financial_profile(profile["financial_facts"])
+        if financial_profile["metrics"]:
+            st.caption(f"Comparable standalone {financial_profile['period_class']} period ending {financial_profile['period_end']} · USD observations only")
+            metric_labels = [("revenue", "Revenue"), ("operating_income", "Operating income"),
+                             ("net_income", "Net income"), ("research_and_development", "R&D")]
+            financial_cols = st.columns(4)
+            for column, (metric, label) in zip(financial_cols, metric_labels):
+                value = financial_profile["metrics"].get(metric)
+                if value is not None:
+                    growth = financial_profile["growth"].get(metric, {}).get("yoy")
+                    delta = f"{growth:+.1f}% YoY" if growth is not None else None
+                    column.metric(label, f"${value:,.0f}", delta=delta)
+            ratio_rows = [{"Ratio": label, "Value": f"{value:.1f}%"}
+                          for key, label in [
+                              ("operating_margin", "Operating margin"),
+                              ("net_margin", "Net margin"),
+                              ("research_and_development_intensity", "R&D / revenue"),
+                              ("cash_to_assets", "Cash / assets")]
+                          if (value := financial_profile["ratios"].get(key)) is not None]
+            if ratio_rows:
+                st.caption("Margins and balance-sheet ratios use values from the same comparable period.")
+                st.dataframe(ratio_rows, use_container_width=True, hide_index=True)
+            growth_rows = [{"Metric": metric.replace("_", " ").title(),
+                            "Quarter-over-quarter": (f"{values['qoq']:+.1f}%" if values["qoq"] is not None else "—"),
+                            "Year-over-year": (f"{values['yoy']:+.1f}%" if values["yoy"] is not None else "—")}
+                           for metric, values in financial_profile["growth"].items()]
+            if growth_rows:
+                st.dataframe(growth_rows, use_container_width=True, hide_index=True)
+            latest_rows = [{"Metric": metric.replace("_", " ").title(),
+                            "Latest value": f"${item['value']:,.0f}",
+                            "Period end": item["period_end"],
+                            "Period type": item["period_class"]}
+                           for metric, item in financial_profile["latest_by_metric"].items()]
+            st.caption("Latest eligible observation by metric; dates can differ when issuers report on different schedules.")
+            st.dataframe(latest_rows, use_container_width=True, hide_index=True)
+        else:
+            st.info("No eligible standalone quarterly or annual USD observations are available for this company yet. YTD and point-in-time facts are intentionally excluded from flow ratios.")
+        st.subheader("Recorded relationships")
+        if profile["relationships"]:
+            for rel in profile["relationships"]:
+                other_id = rel["target_id"] if rel["source_id"] == selected_company_node["entity_id"] else rel["source_id"]
+                other = node_lookup.get(other_id, {"name": other_id})
+                with st.expander(f"{rel.get('relationship_type', 'Relationship')} · {other['name']} · {rel.get('evidence_status', 'Unspecified')}"):
+                    st.write(rel.get("description", ""))
+                    lifecycle = next((x for x in lifecycle_recorded if x.get("relationship_id") == rel.get("relationship_id")), None)
+                    if lifecycle:
+                        st.caption(f"Evidence lifecycle: {lifecycle['lifecycle_status']} · {lifecycle['lifecycle_reason']}")
+                    evidence = evidence_by_relationship.get(rel.get("relationship_id", ""), [])
+                    if evidence:
+                        for item in evidence:
+                            st.write(item.get("evidence_summary", ""))
+                            if item.get("source_url", "").startswith(("https://", "http://")):
+                                st.markdown(f"[{item.get('source_title', 'Open evidence')}]({item['source_url']})")
+                    else:
+                        st.caption("No linked evidence record is available.")
+        else:
+            st.info("No recorded relationships are linked to this company.")
+        st.subheader("Discovered relationship candidates")
+        if profile["candidates"]:
+            for candidate in profile["candidates"]:
+                with st.expander(f"{candidate.get('relationship_type', 'Candidate')} · {candidate.get('target_name', candidate.get('source_name', 'Company'))} · {candidate.get('lifecycle_status', 'unknown')}"):
+                    st.write(candidate.get("evidence_excerpt", ""))
+                    st.caption(candidate.get("lifecycle_reason", ""))
+                    if candidate.get("article_url", "").startswith(("https://", "http://")):
+                        st.markdown(f"[Read original evidence]({candidate['article_url']})")
+        else:
+            st.info("No relationship candidates currently involve this company.")
+        st.subheader("Organizations awaiting registry resolution")
+        unresolved_for_company = [
+            row for row in load_csv(DATA_DIR / "unresolved_organizations.csv")
+            if row.get("focal_entity_id") == selected_company_node["entity_id"]
+        ]
+        if unresolved_for_company:
+            st.caption("These organizations were extracted from company-specific evidence before registry matching. They are not yet registered companies or confirmed graph nodes.")
+            for unresolved in unresolved_for_company:
+                with st.expander(unresolved.get("organization_name", "Unresolved organization")):
+                    st.write(unresolved.get("context", ""))
+                    st.caption(f"First observed in: {unresolved.get('first_seen_in', 'Source unavailable')} · {unresolved.get('published', 'Date unavailable')}")
+                    if unresolved.get("source_url", "").startswith(("https://", "http://")):
+                        st.markdown(f"[Open source evidence]({unresolved['source_url']})")
+        else:
+            st.info("No unmatched organizations have been extracted for this company yet. Run company-specific research from Source Intelligence.")
+        st.subheader("Company events")
+        if profile["events"]:
+            for event in profile["events"][:20]:
+                with st.expander(f"{event['title']} · {event['last_published']}"):
+                    st.caption(f"{event['event_type']} · {event['impact_direction']}")
+                    st.write(event["impact_summary"])
+        else:
+            st.info("No source-backed events are currently mapped to this company.")
+        st.subheader("Recent source documents")
+        for doc in profile["documents"][:15]:
+            with st.expander(f"{doc.get('title', 'Untitled')} · {doc.get('published', 'Date unavailable')}"):
+                st.caption(f"{doc.get('source_name', 'Source')} · quality {doc.get('quality_score', 'n/a')} · relevance {doc.get('relevance_score', 'n/a')}")
+                st.write(doc.get("summary", ""))
+                if doc.get("url", "").startswith(("https://", "http://")):
+                    st.markdown(f"[Open source]({doc['url']})")
+
+elif page == "Stock Similarity":
+    st.markdown('<div class="atlas-kicker">Market behavior, measured</div>', unsafe_allow_html=True)
+    st.title("Stock Performance Similarity")
+    st.caption(
+        "Search a tracked public company and compare its price-return pattern with other "
+        "tracked companies over the same dates. This measures historical co-movement, "
+        "not business similarity or a prediction of future performance."
+    )
+
+    ticker_rows = load_csv(DATA_DIR / "company_tickers.csv")
+    enabled_tickers = {
+        row.get("entity_id"): row.get("ticker", "").strip().upper()
+        for row in ticker_rows
+        if row.get("ticker", "").strip()
+        and row.get("enabled", "").strip().casefold() in {"true", "1", "yes"}
+    }
+    listed_companies = sorted(
+        [node for node in nodes
+         if node.get("entity_type") == "Company"
+         and node.get("entity_id") in enabled_tickers],
+        key=lambda node: node.get("name", "").casefold(),
+    )
+    if len(listed_companies) < 2:
+        st.info("At least two companies with enabled ticker mappings are required.")
+    else:
+        company_by_name = {node["name"]: node for node in listed_companies}
+        selected_stock_company = st.selectbox(
+            "Search a company",
+            list(company_by_name),
+            key="stock_similarity_company",
+        )
+        selected_period = st.radio(
+            "Comparison period",
+            list(STOCK_SIMILARITY_PERIODS),
+            horizontal=True,
+            key="stock_similarity_period",
+        )
+        if st.button("Find most similar stocks", key="run_stock_similarity"):
+            try:
+                with st.spinner(
+                    f"Retrieving Nasdaq price history and comparing {selected_stock_company} "
+                    f"against the tracked ticker universe..."
+                ):
+                    stock_result = rank_similar_companies(
+                        company_by_name[selected_stock_company]["entity_id"],
+                        nodes,
+                        ticker_rows,
+                        selected_period,
+                    )
+                st.session_state["stock_similarity_result"] = stock_result
+                st.session_state["stock_similarity_selection"] = {
+                    "company": selected_stock_company,
+                    "period": selected_period,
+                }
+            except Exception as stock_error:
+                st.error(f"Stock comparison could not be completed: {stock_error}")
+
+        stock_result = st.session_state.get("stock_similarity_result")
+        stock_selection = st.session_state.get("stock_similarity_selection", {})
+        if stock_result and stock_selection == {
+            "company": selected_stock_company,
+            "period": selected_period,
+        }:
+            matches = stock_result.get("matches", [])
+            st.caption(
+                f"Source: {stock_result.get('provider', 'Nasdaq')} · "
+                f"Method: {stock_result.get('method', '')}"
+            )
+            if matches:
+                best = matches[0]
+                if best["similarity_score"] <= 0:
+                    st.warning(
+                        "No positively similar return pattern was found in the available ticker universe "
+                        "for this period. The highest-ranked result is only the least dissimilar available match."
+                    )
+                metric_cols = st.columns(4)
+                metric_cols[0].metric("Closest match", best["company"])
+                metric_cols[1].metric("Ticker", best["ticker"])
+                metric_cols[2].metric("Performance similarity", f"{best['similarity_score']:.1f}/100")
+                metric_cols[3].metric("Return correlation", f"{best['correlation'] * 100:+.1f}%")
+                st.caption(
+                    f"Matched trading history: {best['overlap_start']} to {best['overlap_end']}. "
+                    "The similarity score rewards positive return correlation and penalizes large volatility differences. "
+                    "Negative correlation indicates opposite movement."
+                )
+
+                match_options = {
+                    f"{row['company']} ({row['ticker']}) · {row['similarity_score']:+.1f}": row
+                    for row in matches[:10]
+                }
+                selected_match_label = st.selectbox(
+                    "Compare against another highly ranked match",
+                    list(match_options),
+                    key="stock_similarity_match",
+                )
+                selected_match = match_options[selected_match_label]
+                figure = go.Figure()
+                for series, label in [
+                    (selected_match["target_normalized"], stock_result["target"]["company"]),
+                    (selected_match["candidate_normalized"], selected_match["company"]),
+                ]:
+                    figure.add_trace(go.Scatter(
+                        x=[point[0] for point in series],
+                        y=[point[1] for point in series],
+                        mode="lines",
+                        name=label,
+                        line={"width": 2.5},
+                        hovertemplate="%{x}<br>Indexed value: %{y:.2f}<extra>%{fullData.name}</extra>",
+                    ))
+                figure.update_layout(
+                    title=f"Normalized performance · {selected_period}",
+                    xaxis_title="Trading date",
+                    yaxis_title="Indexed price (first common observation = 100)",
+                    template="plotly_dark",
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(7,26,34,.55)",
+                    legend={"orientation": "h", "y": 1.08},
+                    margin={"l": 20, "r": 20, "t": 70, "b": 20},
+                    hovermode="x unified",
+                )
+                st.plotly_chart(figure, use_container_width=True)
+                st.subheader("Closest historical performance matches")
+                st.dataframe(
+                    [{
+                        "Rank": index + 1,
+                        "Company": row["company"],
+                        "Ticker": row["ticker"],
+                        "Performance similarity": f"{row['similarity_score']:.1f}/100",
+                        "Return correlation": f"{row['correlation'] * 100:+.1f}%",
+                        "Relative volatility": f"{row['volatility_ratio']:.2f}x",
+                        "Shared observations": row["observations"],
+                        "Overlapping from": row["overlap_start"],
+                        "Through": row["overlap_end"],
+                    } for index, row in enumerate(matches[:10])],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.warning(
+                    "No comparable matches met the minimum overlapping-history requirement "
+                    "for this period. This is not evidence that no similar stocks exist; "
+                    "the available Nasdaq observations may be incomplete."
+                )
+            errors = stock_result.get("errors", [])
+            if errors:
+                with st.expander(f"Symbols unavailable from Nasdaq ({len(errors)})"):
+                    st.dataframe(errors, use_container_width=True, hide_index=True)
+            st.caption(
+                "Data note: this feature currently uses Nasdaq's public quote-page endpoints, "
+                "which are not a licensed or contractually supported market-data feed and may "
+                "change or rate-limit. Historical correlations describe the selected period only; "
+                "they do not establish company similarity or forecast future returns."
+            )
+        elif stock_result:
+            st.info("Change the company or period and run the comparison again.")
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)

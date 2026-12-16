@@ -58,6 +58,22 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(rows[0]["evidence_count"], "2")
         self.assertEqual(rows[0]["independent_source_count"], "2")
 
+
+    def test_unrelated_negation_in_another_clause_does_not_negate_relationship(self):
+        rows = discover_from_records(
+            ENTITIES,
+            [article("Microsoft did not change its logo, but partnered with OpenAI.")],
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["claim_status"], "asserted")
+
+    def test_negation_adjacent_to_relationship_predicate_is_respected(self):
+        rows = discover_from_records(
+            ENTITIES,
+            [article("Microsoft did not partner with OpenAI.")],
+        )
+        self.assertEqual(rows, [])
+
     def test_uncertain_claim_is_flagged(self):
         rows = discover_from_records(
             ENTITIES, [article("Microsoft may partner with OpenAI.")]

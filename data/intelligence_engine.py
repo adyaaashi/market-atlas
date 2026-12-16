@@ -159,7 +159,9 @@ def initialize_database(connection):
 def build_intelligence():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     entities = read_csv(DATA_DIR / "entities.csv")
-    articles = read_csv(DATA_DIR / "news_inbox.csv")
+    articles = read_csv(DATA_DIR / "collected_documents.csv")
+    if not articles:
+        articles = read_csv(DATA_DIR / "news_inbox.csv")
     relationships = read_csv(DATA_DIR / "relationships.csv")
     evidence = read_csv(DATA_DIR / "relationship_evidence.csv")
     candidates = read_csv(DATA_DIR / "relationship_candidates.csv")

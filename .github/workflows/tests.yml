@@ -2,20 +2,18 @@ name: Market Atlas tests
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches: [main, "feature/**"]
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Configure Git for this repository's SHA-256 object format
+      - name: Configure Git for SHA-256 repository
         run: git config --global init.defaultObjectFormat sha256
-      - name: Check out repository
+      - name: Check out the tested commit
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.head_ref || github.ref_name }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -23,6 +21,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install streamlit pandas numpy plotly requests feedparser
-      - name: Run intelligence tests
-        run: python -m unittest discover -s tests -v
+          pip install streamlit pandas numpy plotly requests feedparser pytest
+      - name: Run complete test suite
+        run: |
+          python -m unittest discover -s tests -v
+          python -m pytest tests/test_market_data_pipeline.py -q
