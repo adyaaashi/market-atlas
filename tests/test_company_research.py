@@ -1,0 +1,93 @@
+import unittest
+from unittest.mock import Mock, patch
+
+from data import company_research as research
+
+
+class CompanyCenteredResearchTests(unittest.TestCase):
+    def setUp(self):
+        self.nvidia = {
+            "entity_id": "C001", "name": "NVIDIA",
+            "aliases": ["NVIDIA Corporation"],
+        }
+        self.microsoft = {
+            "entity_id": "C002", "name": "Microsoft",
+            "aliases": ["Microsoft Corporation"],
+        }
+
+    def test_query_is_specific_to_one_company_and_uses_aliases(self):
+        query = research.build_company_query(self.nvidia)
+        self.assertIn('"NVIDIA"', query)
+        self.assertIn('"NVIDIA Corporation"', query)
+        self.assertNotIn("Microsoft", query)
+
+    def test_search_issues_one_company_query_and_normalizes_results(self):
+        session = Mock()
+        response = Mock()
+        response.json.return_value = {"articles": [{
+            "url": "https://example.com/nvidia-coreweave",
+            "title": "NVIDIA expands cloud partnership with CoreWeave",
+            "seendate": "20261215T120000Z",
+            "domain": "example.com",
+            "language": "English",
+            "excerpt": "NVIDIA and CoreWeave expand their agreement.",
+        }]}
+        session.get.return_value = response
+        rows = research.search_company_documents(self.nvidia, 40, session=session)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["focal_entity_id"], "C001")
+        self.assertEqual(rows[0]["collection_method"], "gdelt_company_specific")
+        self.assertEqual(session.get.call_args.kwargs["params"]["maxrecords"], 40)
+        self.assertIn('"NVIDIA"', session.get.call_args.kwargs["params"]["query"])
+
+    def test_unknown_organization_is_extracted_before_registry_resolution(self):
+        document = {
+            "title": "NVIDIA partners with CoreWeave to expand GPU cloud capacity.",
+            "summary": "",
+            "full_text": "",
+            "url": "https://example.com/story",
+            "published": "2026-12-15",
+            "source_name": "Example",
+        }
+        with patch.object(research, "enrich_articles_with_full_text", side_effect=lambda docs, limit: docs):
+            claims, unresolved = research.extract_company_claims(
+                self.nvidia, [document], [self.nvidia, self.microsoft]
+            )
+        self.assertTrue(any(row["relationship_type"] == "strategic_partnership" for row in claims))
+        self.assertTrue(any(row["organization_name"] == "CoreWeave" for row in unresolved))
+        self.assertTrue(any(row["target_id"].startswith("UNRESOLVED:") for row in claims))
+
+    def test_nonfocal_co_mentions_do_not_become_company_claims(self):
+        document = {
+            "title": "Microsoft partners with CoreWeave.",
+            "summary": "A separate unrelated item.",
+            "full_text": "",
+            "url": "https://example.com/unrelated",
+            "published": "2026-12-15",
+            "source_name": "Example",
+        }
+        with patch.object(research, "enrich_articles_with_full_text", side_effect=lambda docs, limit: docs):
+            claims, unresolved = research.extract_company_claims(
+                self.nvidia, [document], [self.nvidia, self.microsoft]
+            )
+        self.assertEqual(claims, [])
+        self.assertEqual(unresolved, [])
+
+    def test_negated_claim_is_not_emitted(self):
+        document = {
+            "title": "NVIDIA did not partner with CoreWeave.",
+            "summary": "",
+            "full_text": "",
+            "url": "https://example.com/negated",
+            "published": "2026-12-15",
+            "source_name": "Example",
+        }
+        with patch.object(research, "enrich_articles_with_full_text", side_effect=lambda docs, limit: docs):
+            claims, _ = research.extract_company_claims(
+                self.nvidia, [document], [self.nvidia, self.microsoft]
+            )
+        self.assertEqual(claims, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
