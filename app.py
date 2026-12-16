@@ -1259,6 +1259,14 @@ elif page == "Source Intelligence":
             st.warning("No collected documents currently match: " +
                        ", ".join(data_quality["companies_without_documents"]))
 
+    with st.expander("Canonical entity alias collisions"):
+        alias_collisions = load_csv(DATA_DIR / "entity_alias_collisions.csv")
+        if alias_collisions:
+            st.warning("These normalized aliases belong to more than one company and are excluded from automatic exact-name matching.")
+            st.dataframe(alias_collisions, use_container_width=True, hide_index=True)
+        else:
+            st.caption("No cross-company alias collisions were detected in the current registry.")
+
     with st.expander("Relationship taxonomy and classification quality"):
         recorded_audit = data_quality["relationship_type_audit"]
         candidate_audit = data_quality["candidate_type_audit"]
