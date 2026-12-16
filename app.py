@@ -596,7 +596,8 @@ if page == "Market Map":
             st.caption(
                 f"{selected_name} is the focal company. Ring 1 shows direct connections; "
                 "Ring 2 shows companies reached through one intermediary. A two-hop path "
-                "is not presented as a direct relationship."            )
+                "is not presented as a direct relationship."
+            )
         else:
             # The full ecosystem is the default map: every mapped company is shown,
             # regardless of whether it currently has a recorded relationship.
@@ -895,7 +896,8 @@ if page == "Market Map":
     if mode == "Company ecosystem":
         visible_connection_ids = [r.get("relationship_id", "") for r in visible_relationships]
         visible_connection_ids += [r.get("candidate_id", "") for r in visible_candidates]
-    else:        visible_connection_ids = sorted(sector_relationship_ids_in_view)
+    else:
+        visible_connection_ids = sorted(sector_relationship_ids_in_view)
     visible_explanations = [relationship_explanation_lookup[rid] for rid in visible_connection_ids
                             if rid in relationship_explanation_lookup]
     st.divider()
@@ -1194,7 +1196,8 @@ elif page == "News Monitor":
             st.info("Showing the first 100 matches. Narrow your search to see more.")
 
     if sources:
-        with st.expander("Configured collection sources"):            for source in sources:
+        with st.expander("Configured collection sources"):
+            for source in sources:
                 state = (
                     "Enabled"
                     if source.get("enabled", "").lower() == "true"
@@ -1493,7 +1496,8 @@ elif page == "Trend Explorer":
     else:
         st.info("Shared-topic signals will appear as more companies and articles are covered.")
 
-    st.divider()    st.subheader("How to interpret these trends")
+    st.divider()
+    st.subheader("How to interpret these trends")
     st.write("Topics are assigned using a transparent keyword vocabulary. A company-topic association means that the company and topic appeared in the same collected article; it does not prove a business relationship. Shared topics can help prioritize articles for further investigation, but they do not create confirmed connections.")
 
 elif page == "Sector View":
@@ -1792,7 +1796,8 @@ elif page == "Stock Similarity":
                     (selected_match["candidate_normalized"], selected_match["company"]),
                 ]:
                     figure.add_trace(go.Scatter(
-                        x=[point[0] for point in series],                        y=[point[1] for point in series],
+                        x=[point[0] for point in series],
+                        y=[point[1] for point in series],
                         mode="lines",
                         name=label,
                         line={"width": 2.5},
@@ -2091,7 +2096,8 @@ elif page == "Verified Relationships":
     st.caption(
         "Only documented relationships with linked source evidence are shown. Lifecycle status distinguishes "
         "currently active evidence from stale, ended, disputed or unknown records. Research leads and unreviewed "
-        "candidates are excluded; non-current records remain visible here for audit but are not drawn in the current graph."    )
+        "candidates are excluded; non-current records remain visible here for audit but are not drawn in the current graph."
+    )
     verified = [
         row for row in documented_relationships
         if any(item.get("relationship_id") == row.get("relationship_id") for item in relationship_evidence)
