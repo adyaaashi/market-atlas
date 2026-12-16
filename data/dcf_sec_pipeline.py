@@ -699,6 +699,24 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
             "UPDATE dcf_issuers SET source_payload_hash=?, updated_at=? WHERE issuer_id=?",
             (submissions_hash + ":" + facts_hash, utcnow(), issuer["entity_id"]),
         )
+        connection.execute(
+            """INSERT OR REPLACE INTO dcf_issuer_artifacts
+               (artifact_id, issuer_id, artifact_type, media_type, source_url,
+                local_path, sha256, retrieved_at, retrieval_status)
+               VALUES (?, ?, 'submissions_json', 'application/json', ?, ?, ?, ?, 'retrieved')""",
+            (stable_id(cik, "submissions"), issuer["entity_id"],
+             SUBMISSIONS_URL.format(cik=cik), str(base / "submissions.json"),
+             submissions_hash, utcnow()),
+        )
+        connection.execute(
+            """INSERT OR REPLACE INTO dcf_issuer_artifacts
+               (artifact_id, issuer_id, artifact_type, media_type, source_url,
+                local_path, sha256, retrieved_at, retrieval_status)
+               VALUES (?, ?, 'companyfacts_json', 'application/json', ?, ?, ?, ?, 'retrieved')""",
+            (stable_id(cik, "companyfacts"), issuer["entity_id"],
+             COMPANYFACTS_URL.format(cik=cik), str(base / "companyfacts.json"),
+             facts_hash, utcnow()),
+        )
         # Seed the versioned standard concept dictionary once per metric/concept.
         for metric, concepts in CONCEPTS.items():
             for priority, concept in enumerate(concepts, start=1):
@@ -768,21 +786,6 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
                 )
         facts_count += inline_count
         review_count += inline_review_count
-        submissions_accession = next(
-            (row.get("accessionNumber") for row in filings
-             if row.get("form") in TRACKED_FORMS and row.get("accessionNumber")),
-            None,
-        )
-        if submissions_accession:
-            connection.execute(
-                """INSERT OR REPLACE INTO dcf_filing_artifacts
-                   (artifact_id, accession, artifact_type, media_type, source_url,
-                    local_path, sha256, retrieved_at, retrieval_status)
-                   VALUES (?, ?, 'submissions_json', 'application/json', ?, ?, ?, ?, 'retrieved')""",
-                (stable_id(cik, "submissions"), submissions_accession,
-                 SUBMISSIONS_URL.format(cik=cik), str(base / "submissions.json"),
-                 submissions_hash, utcnow()),
-            )
     selected_count = rebuild_fact_selections(database_path, issuer["entity_id"])
     return {
         "entity_id": issuer["entity_id"], "company": issuer["name"], "cik": cik,
