@@ -16,6 +16,7 @@ import os
 import re
 import time
 import uuid
+from html.parser import HTMLParser
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -125,7 +126,6 @@ def sec_session() -> requests.Session:
     session.headers.update({
         "User-Agent": user_agent,
         "Accept-Encoding": "gzip, deflate",
-        "Host": "data.sec.gov",
     })
     return session
 
@@ -134,7 +134,8 @@ def sec_get(session: requests.Session, url: str, *, attempts: int = 5) -> reques
     last_error = None
     for attempt in range(attempts):
         try:
-            response = session.get(url, timeout=60)
+            host_header = {"Host": "data.sec.gov"} if "data.sec.gov" in url else {}
+            response = session.get(url, timeout=60, headers=host_header)
             if response.status_code in {403, 404}:
                 response.raise_for_status()
             if response.status_code == 429 or response.status_code >= 500:
@@ -250,6 +251,230 @@ def canonical_unit(metric: str, unit: str) -> str:
     if unit in {"USD", "USD/shares"}:
         return unit
     return unit
+
+
+class InlineXbrlParser(HTMLParser):
+    """Small dependency-free Inline XBRL reader for filing-level custom facts."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.contexts: dict[str, dict[str, Any]] = {}
+        self.units: dict[str, str] = {}
+        self.facts: list[dict[str, Any]] = []
+        self._context_id = None
+        self._unit_id = None
+        self._context_leaf = None
+        self._fact = None
+        self._stack: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self._stack.append(tag)
+        if tag.endswith(":context") or tag == "context":
+            self._context_id = attrs.get("id")
+            if self._context_id:
+                self.contexts[self._context_id] = {"dimensions": {}}
+        elif tag.endswith(":unit") or tag == "unit":
+            self._unit_id = attrs.get("id")
+        elif tag.endswith(":instant") or tag.endswith(":startdate") or tag.endswith(":enddate"):
+            self._context_leaf = tag.split(":")[-1]
+        elif tag.endswith(":explicitmember"):
+            dimension = attrs.get("dimension", "")
+            self._context_leaf = ("dimension", dimension)
+            self._pending_dimension = dimension
+        elif tag.endswith(":measure"):
+            self._context_leaf = "measure"
+        elif tag in {"ix:nonfraction", "ix:fraction", "ix:nonnumeric"}:
+            self._fact = {
+                "name": attrs.get("name", ""),
+                "contextRef": attrs.get("contextref", ""),
+                "unitRef": attrs.get("unitref", ""),
+                "scale": attrs.get("scale", "0"),
+                "sign": attrs.get("sign", ""),
+                "decimals": attrs.get("decimals", ""),
+                "format": attrs.get("format", ""),
+                "continuedAt": attrs.get("continuedat", ""),
+                "text": "",
+                "fact_type": tag.split(":")[-1],
+            }
+
+    def handle_data(self, data):
+        if self._fact is not None:
+            self._fact["text"] += data
+        elif self._context_id and self._context_leaf:
+            text = data.strip()
+            if text:
+                context = self.contexts[self._context_id]
+                if isinstance(self._context_leaf, tuple):
+                    context["dimensions"][self._context_leaf[1]] = text
+                elif self._context_leaf == "measure" and self._unit_id:
+                    self.units[self._unit_id] = text
+                else:
+                    context[self._context_leaf] = text
+
+    def handle_endtag(self, tag):
+        if self._fact is not None and tag in {"ix:nonfraction", "ix:fraction", "ix:nonnumeric"}:
+            raw_text = re.sub(r"\\s+", "", self._fact.pop("text", ""))
+            self._fact["raw_text"] = raw_text
+            if self._fact["fact_type"] == "nonfraction" and raw_text:
+                try:
+                    value = float(raw_text.replace(",", ""))
+                    scale = int(self._fact.get("scale") or 0)
+                    value *= 10 ** scale
+                    if self._fact.get("sign") == "-":
+                        value = -value
+                    self._fact["value"] = value
+                except (ValueError, OverflowError):
+                    self._fact["value"] = None
+            self.facts.append(self._fact)
+            self._fact = None
+        if tag.endswith(":context") or tag == "context":
+            self._context_id = None
+            self._context_leaf = None
+        elif tag.endswith(":unit") or tag == "unit":
+            self._unit_id = None
+            self._context_leaf = None
+        elif tag.endswith(":instant") or tag.endswith(":startdate") or tag.endswith(":enddate") or tag.endswith(":measure") or tag.endswith(":explicitmember"):
+            self._context_leaf = None
+        if self._stack:
+            self._stack.pop()
+
+
+def parse_inline_xbrl(document: str) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, str]]:
+    parser = InlineXbrlParser()
+    parser.feed(document)
+    return parser.facts, parser.contexts, parser.units
+
+
+def custom_metric_candidate(concept: str) -> str | None:
+    """Conservative exact-pattern mapping for common issuer extension names."""
+    token = re.sub(r"[^a-z]", "", concept.split(":")[-1].casefold())
+    patterns = {
+        "operating_income": (r"operating(income|profit|loss)", r"income(loss)?fromoperations"),
+        "revenue": (r"(total)?revenue", r"netsales", r"salesrevenue"),
+        "net_income": (r"net(income|profit|loss)", r"profitloss"),
+        "depreciation_and_amortization": (r"depreciation.*amortization", r"amortization.*depreciation"),
+        "operating_cash_flow": (r"netcash.*operatingactivities", r"cashflowfromoperations"),
+        "capital_expenditures": (r"(capitalexpenditure|capex)", r"paymentstoacquire.*(property|equipment)"),
+        "cash_and_equivalents": (r"cashandcashequivalents", r"cashandequivalents"),
+        "pretax_income": (r"(income|earnings)before(income)?tax",),
+        "income_tax_expense": (r"incometax(expense|benefit)",),
+        "interest_expense": (r"interestexpense",),
+        "total_assets": (r"totalassets",),
+        "current_assets": (r"currentassets",),
+        "current_liabilities": (r"currentliabilities",),
+        "long_term_debt_noncurrent": (r"(longtermdebt|longtermborrowings)(noncurrent)?",),
+        "stockholders_equity": (r"(stockholders|shareholders)equity",),
+    }
+    matches = [metric for metric, regexes in patterns.items()
+               if any(re.fullmatch(pattern, token) for pattern in regexes)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def ingest_inline_filing(connection, issuer_id: str, accession: str, filing_url: str,
+                         facts: list[dict[str, Any]], contexts: dict[str, Any],
+                         units: dict[str, str], filing_date: str, form: str) -> tuple[int, int]:
+    ingested = 0
+    review_count = 0
+    for fact in facts:
+        name = fact.get("name", "")
+        if not name or fact.get("value") is None:
+            continue
+        taxonomy, _, concept = name.partition(":")
+        metric = TAG_TO_METRIC.get(concept) if taxonomy == "us-gaap" else custom_metric_candidate(name)
+        context = contexts.get(fact.get("contextRef"), {})
+        end = context.get("enddate") or context.get("instant")
+        start = context.get("startdate")
+        if not end:
+            continue
+        unit = units.get(fact.get("unitRef"), "pure")
+        dims = context.get("dimensions", {})
+        consolidated = not bool(dims)
+        raw_id = stable_id(issuer_id, accession, name, fact.get("contextRef"),
+                           start, end, fact["value"], unit)
+        connection.execute(
+            """INSERT OR IGNORE INTO dcf_raw_facts
+               (raw_fact_id, issuer_id, accession, taxonomy, concept, unit, value_text,
+                numeric_value, context_id, period_start, period_end, filed_date, form,
+                fiscal_year, fiscal_period, frame, dimensions_json, source_kind,
+                source_url, source_location, raw_payload_json, ingested_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'inline_xbrl',
+                       ?, ?, ?, ?)""",
+            (raw_id, issuer_id, accession, taxonomy, concept, unit, str(fact["value"]),
+             float(fact["value"]), fact.get("contextRef"), start, end, filing_date,
+             form, end[:4], "", "", json.dumps(dims, sort_keys=True), filing_url,
+             f"Inline XBRL fact {name} context={fact.get('contextRef')}",
+             json.dumps(fact, sort_keys=True), utcnow()),
+        )
+        ingested += connection.execute("SELECT changes()").fetchone()[0]
+        if metric is None:
+            if re.search(r"revenue|sales|income|profit|cash|debt|asset|liabil|expense|"
+                         r"depreci|amort|capital|share|equity|tax|interest", concept, re.I):
+                review_id = stable_id(issuer_id, accession, "unmapped_inline", taxonomy, concept, end)
+                now = utcnow()
+                connection.execute(
+                    """INSERT OR IGNORE INTO dcf_review_queue
+                       (review_id, issuer_id, accession, review_type, taxonomy, concept,
+                        period_end, candidate_value, status, priority, reason,
+                        evidence_json, created_at, updated_at)
+                       VALUES (?, ?, ?, 'unmapped_inline_concept', ?, ?, ?, ?,
+                               'open', 40, 'Inline XBRL financial extension needs concept mapping.',
+                               ?, ?, ?)""",
+                    (review_id, issuer_id, accession, taxonomy, concept, end,
+                     str(fact["value"]), json.dumps({"context": context, "unit": unit}),
+                     now, now),
+                )
+                review_count += connection.execute("SELECT changes()").fetchone()[0]
+            continue
+        if not consolidated:
+            # Preserve segment observations, but don't feed them into consolidated DCF metrics.
+            continue
+        period_class = classify_period(metric, start, end)
+        if period_class == "unknown_duration":
+            continue
+        normalized_id = stable_id(raw_id, metric, "sec-concept-map-v1", PIPELINE_VERSION)
+        connection.execute(
+            """INSERT OR IGNORE INTO dcf_normalized_facts
+               (normalized_fact_id, raw_fact_id, issuer_id, canonical_metric,
+                normalized_value, normalized_unit, period_class, fiscal_year,
+                fiscal_period, is_consolidated, transformation, transformation_note,
+                mapping_version, normalizer_version, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'identity',
+                       'Filing-level Inline XBRL; consolidated context; source fact retained.',
+                       'sec-concept-map-v1', ?, ?)""",
+            (normalized_id, raw_id, issuer_id, metric, float(fact["value"]),
+             canonical_unit(metric, unit), period_class, end[:4], "", PIPELINE_VERSION, utcnow()),
+        )
+    return ingested, review_count
+
+
+def download_primary_filing(session: requests.Session, issuer_id: str, cik: str,
+                            filing: dict[str, Any], archive_root: Path = ARCHIVE) -> dict[str, Any] | None:
+    form = filing.get("form", "")
+    if form not in FINANCIAL_FORMS:
+        return None
+    filing_year = int((filing.get("filingDate") or "0000")[:4] or 0)
+    if filing_year < datetime.now(timezone.utc).year - ANALYSIS_YEARS:
+        return None
+    document = filing.get("primaryDocument")
+    accession = filing.get("accessionNumber")
+    if not document or not accession:
+        return None
+    cik_path = str(int(cik))
+    accession_path = accession.replace("-", "")
+    url = ARCHIVES_URL.format(cik=cik_path, accession=accession_path, document=document)
+    response = sec_get(session, url)
+    payload = response.text
+    target = archive_root / cik / accession / document
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(payload, encoding="utf-8")
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    facts, contexts, units = parse_inline_xbrl(payload)
+    return {
+        "accession": accession, "url": url, "path": str(target), "sha256": digest,
+        "facts": facts, "contexts": contexts, "units": units,
+        "filing_date": filing.get("filingDate", ""), "form": form,
+    }
 
 
 def record_unmapped_concept(connection, issuer_id: str, accession: str | None,
