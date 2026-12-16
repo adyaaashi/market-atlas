@@ -318,14 +318,16 @@ class InlineXbrlParser(HTMLParser):
     def handle_data(self, data):
         if self._fact is not None:
             self._fact["text"] += data
+        elif self._unit_id and self._context_leaf == "measure":
+            text = data.strip()
+            if text:
+                self.units[self._unit_id] = text
         elif self._context_id and self._context_leaf:
             text = data.strip()
             if text:
                 context = self.contexts[self._context_id]
                 if isinstance(self._context_leaf, tuple):
                     context["dimensions"][self._context_leaf[1]] = text
-                elif self._context_leaf == "measure" and self._unit_id:
-                    self.units[self._unit_id] = text
                 else:
                     context[self._context_leaf] = text
 
