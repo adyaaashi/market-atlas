@@ -1341,7 +1341,7 @@ elif page == "Sector View":
         c1.metric("Mapped companies", selected_sector["company_count"])
         c2.metric("Subsectors", len(selected_sector["subsectors"]))
         c3.metric("Recorded connections", sum(selected_sector["relationship_counts"].values()))
-        c4.metric("Observed events", len(selected_sector["events"]))
+        c4.metric("Events and context leads", len(selected_sector["events"]))
         st.subheader("Sector structure")
         for sub in selected_sector["subsectors"]:
             with st.expander(f"{sub['name']} · {len(sub['company_ids'])} mapped companies"):
@@ -1359,13 +1359,27 @@ elif page == "Sector View":
                          use_container_width=True, hide_index=True)
         else:
             st.info("No recorded company-to-company relationships currently intersect this sector.")
-        st.subheader("Events affecting mapped companies")
+        st.subheader("Sector events and context leads")
         if selected_sector["events"]:
             for event in selected_sector["events"][:20]:
                 with st.expander(f"{event['title']} · {event['last_published']}"):
-                    st.caption(f"{event['event_type']} · {event['impact_direction']} · {event['evidence_count']} evidence record(s)")
+                    if event.get("event_status") == "context_only_review":
+                        st.caption(f"Context-only review lead · {event['event_type']} · keyword-tagged sector relevance")
+                    else:
+                        st.caption(f"Company-linked source event · {event['event_type']} · {event['impact_direction']} · {event['evidence_count']} evidence record(s)")
                     st.write(event["impact_summary"])
-                    st.write("Companies: " + event["company_names"])
+                    if event.get("company_names"):
+                        st.write("Companies: " + event["company_names"])
+                    else:
+                        st.caption("No tracked company is identified in this context-only source.")
+                    try:
+                        evidence_items = json.loads(event.get("evidence_items", "[]"))
+                    except (TypeError, ValueError):
+                        evidence_items = []
+                    for evidence_item in evidence_items:
+                        source_url = evidence_item.get("url", "")
+                        if source_url.startswith(("https://", "http://")):
+                            st.markdown(f"[Open source: {evidence_item.get('source', 'Publisher')}]({source_url})")
         else:
             st.info("No source-backed events have been mapped to this sector yet.")
         st.caption("Sector membership is curated taxonomy. Relationship counts are recorded links, not a measure of economic dependence. Event pathways are hypotheses unless supported by explicit relationship evidence.")
