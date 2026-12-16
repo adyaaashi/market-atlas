@@ -219,6 +219,29 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 st.caption((saved_result.get("errors") or ["Resolve required inputs."])[0])
             else:
                 st.info("Awaiting assumptions")
+    st.subheader("Model data readiness")
+    model_requirements = {
+        "fcff_wacc": ["revenue", "operating_income", "depreciation_and_amortization",
+                      "capital_expenditures", "cash_and_equivalents", "short_term_debt",
+                      "long_term_debt_current", "long_term_debt_noncurrent",
+                      "diluted_shares", "common_shares_outstanding"],
+        "fcfe_cost_equity": ["revenue", "net_income", "depreciation_and_amortization",
+                             "capital_expenditures", "diluted_shares"],
+        "owner_earnings": ["revenue", "net_income", "depreciation_and_amortization",
+                           "capital_expenditures", "diluted_shares"],
+    }
+    readiness_cols = st.columns(3)
+    for readiness_col, model_id in zip(readiness_cols, MODEL_LABELS):
+        missing_inputs = [metric for metric in model_requirements[model_id]
+                          if metric not in snapshot.get("metrics", {})]
+        with readiness_col:
+            if missing_inputs:
+                st.warning(f"{len(missing_inputs)} required inputs missing")
+                st.caption(", ".join(metric.replace("_", " ") for metric in missing_inputs))
+            else:
+                st.success("SEC base data available")
+    st.caption("This checks historical SEC inputs only. Each model still requires its own forecast assumptions and, for FCFF/WACC, market and capital-structure assumptions.")
+
     st.subheader("Historical input audit")
     st.caption(
         "Only selected, analysis-eligible SEC facts are shown. Annual flow metrics are kept separate from "
