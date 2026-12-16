@@ -46,11 +46,13 @@ RELATIONSHIP_QUERY_TEMPLATES = {
 }
 
 
-def build_relationship_query_plan(entity):
-    """Build company-specific, category-separated search queries."""
-    aliases = [str(entity.get("name", "")).strip()]
-    raw = entity.get("aliases", "") or ""
-    aliases.extend(part.strip() for part in raw.replace("|", ";").split(";") if part.strip())
+def build_relationship_query_plan(entity, alias_rows=None):
+    """Build company-specific, category-separated queries using the canonical alias registry."""
+    try:
+        from .entity_registry import aliases_for_entity
+    except ImportError:
+        from entity_registry import aliases_for_entity
+    aliases = aliases_for_entity(entity, alias_rows)
     aliases = list(dict.fromkeys(alias for alias in aliases if alias))
     identity = " OR ".join('"' + alias.replace('"', "") + '"' for alias in aliases[:4])
     return [
