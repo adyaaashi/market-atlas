@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -201,6 +201,41 @@ CREATE TABLE IF NOT EXISTS dcf_derived_facts (
     created_at TEXT NOT NULL,
     UNIQUE(issuer_id, canonical_metric, period_start, period_end,
            derivation_type, derivation_version)
+);
+"""
+
+
+SCHEMA += """
+CREATE TABLE IF NOT EXISTS dcf_review_queue (
+    review_id TEXT PRIMARY KEY,
+    issuer_id TEXT NOT NULL REFERENCES dcf_issuers(issuer_id),
+    accession TEXT REFERENCES dcf_filings(accession),
+    review_type TEXT NOT NULL,
+    canonical_metric TEXT,
+    taxonomy TEXT,
+    concept TEXT,
+    period_end TEXT,
+    candidate_value TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    priority INTEGER NOT NULL DEFAULT 50,
+    reason TEXT NOT NULL,
+    evidence_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(issuer_id, accession, review_type, taxonomy, concept, period_end)
+);
+
+CREATE TABLE IF NOT EXISTS dcf_refresh_runs (
+    run_id TEXT PRIMARY KEY,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    scope TEXT NOT NULL,
+    status TEXT NOT NULL,
+    issuers_attempted INTEGER NOT NULL DEFAULT 0,
+    filings_discovered INTEGER NOT NULL DEFAULT 0,
+    facts_ingested INTEGER NOT NULL DEFAULT 0,
+    review_items_created INTEGER NOT NULL DEFAULT 0,
+    errors_json TEXT NOT NULL DEFAULT '[]'
 );
 """
 
