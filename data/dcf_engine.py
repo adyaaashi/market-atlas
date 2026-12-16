@@ -83,7 +83,17 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
     """
     selected = []
     for row in facts or []:
-        if not _truth(row.get("selected_for_analysis")) or not _truth(row.get("analysis_eligible")):
+        # Older normalized datasets may predate explicit eligibility columns.
+        # Respect populated flags, but safely fall back to period/value checks
+        # when the columns are absent or blank.
+        selected_flag = str(row.get("selected_for_analysis", "")).strip()
+        eligible_flag = str(row.get("analysis_eligible", "")).strip()
+        quality_status = str(row.get("data_quality_status", "")).casefold()
+        if selected_flag and not _truth(selected_flag):
+            continue
+        if eligible_flag and not _truth(eligible_flag):
+            continue
+        if not selected_flag and "alternative" in quality_status:
             continue
         unit = str(row.get("normalized_unit") or row.get("unit") or "").strip().casefold()
         metric = str(row.get("metric", ""))
@@ -140,15 +150,21 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
                 **_source_record(row),
             }
 
-    annual_dates = [item[0] for item in annual_by_metric.values()]
-    base_period = max(annual_dates).isoformat() if annual_dates else ""
-    # Do not silently combine flow metrics from materially different fiscal years.
+    # Anchor to revenue where available. A strict 45-day window excluded
+    # legitimate issuer-reported annual facts when taxonomy tags use slightly
+    # different fiscal period ends. Keep a bounded 120-day alignment window
+    # and preserve each metric's actual period end for audit.
+    revenue_item = annual_by_metric.get("revenue")
+    base_period = revenue_item[0].isoformat() if revenue_item else ""
+    if not base_period:
+        annual_dates = [item[0] for item in annual_by_metric.values()]
+        base_period = max(annual_dates).isoformat() if annual_dates else ""
     if base_period:
         base_date = _date(base_period)
         for metric, item in list(metrics.items()):
             if metric in FLOW_METRICS:
                 metric_date = _date(item["period_end"])
-                if not metric_date or abs((metric_date - base_date).days) > 45:
+                if not metric_date or abs((metric_date - base_date).days) > 120:
                     metrics.pop(metric)
     return {
         "base_period": base_period,
