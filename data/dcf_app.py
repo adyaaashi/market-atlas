@@ -200,6 +200,25 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     c1.metric("Ticker", ticker or "Not mapped")
     c2.metric("Latest eligible annual period", snapshot.get("base_period") or "Unavailable")
     c3.metric("Eligible DCF metrics", len(snapshot.get("metrics", {})))
+
+    # Put the actual valuation outputs near the top of the page so users do
+    # not have to scroll past the historical audit and assumption editors.
+    st.subheader("Valuation comparison")
+    top_results = st.session_state.get("dcf_comparison_results", {})
+    top_cols = st.columns(3)
+    for top_col, model_id in zip(top_cols, MODEL_LABELS):
+        saved_item = top_results.get(model_id, {})
+        saved_result = saved_item.get("result", {}) if saved_item.get("company") == selected_name and saved_item.get("entity_id") == entity_id else {}
+        with top_col:
+            st.markdown(f"**{MODEL_LABELS[model_id]}**")
+            if saved_result.get("status") == "calculated":
+                st.metric("Implied value / share", f"${saved_result['value_per_share']:,.2f}")
+                st.caption(f"Equity value ${saved_result['equity_value']:,.0f}")
+            elif saved_result.get("status") == "blocked":
+                st.warning("Not calculated")
+                st.caption((saved_result.get("errors") or ["Resolve required inputs."])[0])
+            else:
+                st.info("Awaiting assumptions")
     st.subheader("Historical input audit")
     st.caption(
         "Only selected, analysis-eligible SEC facts are shown. Annual flow metrics are kept separate from "
@@ -211,8 +230,21 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     else:
         st.warning(
             "No eligible annual financial observations are available for this company. "
-            "Run the SEC financial-data collection before attempting a valuation."
+            "The eligibility diagnostic below shows whether SEC facts are missing, unclassified, "
+            "or excluded by the annual-period / unit checks."
         )
+        with st.expander("Why are no DCF metrics eligible?", expanded=True):
+            st.write(f"Raw normalized SEC observations for this company: {snapshot.get('raw_fact_count', 0)}")
+            st.write("Metric counts in the normalized dataset:")
+            st.json(snapshot.get("raw_metric_counts", {}))
+            st.write("Stored period classifications:")
+            st.json(snapshot.get("period_class_counts", {}))
+            if not ticker:
+                st.error("This company has no enabled SEC ticker/CIK mapping. Add or correct its mapping before refreshing SEC facts.")
+            elif not company_facts:
+                st.error("No SEC observations are stored for this company. Run the SEC refresh and verify the ticker/CIK mapping.")
+            else:
+                st.info("If facts exist but are unclassified, refresh the normalized financial dataset using the latest pipeline before recalculating.")
     historical_rows = []
     for period in snapshot.get("annual_history", []):
         values = {key: item.get("value") for key, item in period.items()
@@ -340,21 +372,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                         except Exception as save_error:
                             st.error(f"Could not save valuation: {save_error}")
 
-    st.subheader("Side-by-side results")
-    comparison_cols = st.columns(3)
-    for col, model in zip(comparison_cols, MODEL_LABELS):
-        item = comparison_results.get(model, {})
-        result = item.get("result", {}) if item.get("company") == selected_name and item.get("entity_id") == entity_id else {}
-        with col:
-            st.markdown(f"**{MODEL_LABELS[model]}**")
-            if result.get("status") == "calculated":
-                st.metric("Implied value / share", f"${result['value_per_share']:,.2f}")
-                st.caption(f"Equity value ${result['equity_value']:,.0f}")
-            elif result.get("status") == "blocked":
-                st.warning("Not calculated")
-                st.caption((result.get("errors") or ["Resolve required inputs."])[0])
-            else:
-                st.info("Enter assumptions and calculate this model.")
     st.caption("Compare per-share values only after reviewing model-specific assumptions and cash-flow definitions.")
 
     st.divider()
