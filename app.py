@@ -2050,14 +2050,19 @@ elif page == "Verified Relationships":
     st.markdown('<div class="atlas-kicker">Human-verified · evidence-backed network</div>', unsafe_allow_html=True)
     st.title("Verified Relationships")
     st.caption(
-        "Only relationships explicitly accepted by a reviewer and retained as current evidence are shown here. "
-        "Predicted links, taxonomy overlaps, and unreviewed candidates are excluded."
+        "Only documented relationships with linked source evidence are shown. Lifecycle status distinguishes "
+        "currently active evidence from stale, ended, disputed or unknown records. Research leads and unreviewed "
+        "candidates are excluded; non-current records remain visible here for audit but are not drawn in the current graph."
     )
-    verified = list(current_verified_relationships)
-    verified_cols = st.columns(3)
-    verified_cols[0].metric("Current verified relationships", len(verified))
-    verified_cols[1].metric("Relationship types represented", len({row.get("relationship_type") for row in verified}))
-    verified_cols[2].metric("Linked evidence records", sum(
+    verified = [
+        row for row in documented_relationships
+        if any(item.get("relationship_id") == row.get("relationship_id") for item in relationship_evidence)
+    ]
+    verified_cols = st.columns(4)
+    verified_cols[0].metric("Evidence-backed relationships", len(verified))
+    verified_cols[1].metric("Currently active", sum(lifecycle_status_by_id.get(row.get("relationship_id")) == "active_evidence" for row in verified))
+    verified_cols[2].metric("Relationship types represented", len({row.get("relationship_type") for row in verified}))
+    verified_cols[3].metric("Linked evidence records", sum(
         len([item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")])
         for row in verified
     ))
