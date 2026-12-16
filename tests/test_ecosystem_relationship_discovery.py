@@ -1,0 +1,36 @@
+import unittest
+
+from data.ecosystem_relationship_discovery import discover_ecosystem_relationships
+
+
+class EcosystemRelationshipDiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.entities = [
+            {"entity_id": "C009", "name": "Intel", "entity_type": "Company"},
+            {"entity_id": "T001", "name": "GPUs", "entity_type": "Technology"},
+            {"entity_id": "I001", "name": "Semiconductor industry", "entity_type": "Industry"},
+        ]
+
+    def test_explicit_company_to_technology_predicate_creates_review_candidate(self):
+        rows = discover_ecosystem_relationships(self.entities, [{
+            "title": "Intel product overview",
+            "full_text": "Intel develops GPUs for advanced computing.",
+            "url": "https://example.com/intel-gpu",
+            "published": "2026-12-15",
+        }])
+        self.assertTrue(rows)
+        self.assertEqual(rows[0]["source_id"], "C009")
+        self.assertEqual(rows[0]["target_id"], "T001")
+        self.assertEqual(rows[0]["relationship_scope"], "ecosystem_structural")
+
+    def test_co_mention_without_predicate_does_not_create_edge(self):
+        rows = discover_ecosystem_relationships(self.entities, [{
+            "title": "Intel and GPUs",
+            "full_text": "Intel reported results. GPUs remain important in computing.",
+            "url": "https://example.com/mentions",
+        }])
+        self.assertEqual(rows, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
