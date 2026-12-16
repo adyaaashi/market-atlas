@@ -9,7 +9,7 @@ from data.relationship_taxonomy import (
 
 
 class RelationshipTaxonomyTests(unittest.TestCase):
-    def test_all_legacy_labels_map_to_the_intended_canonical_type(self):
+    def test_committed_legacy_labels_map_to_canonical_types(self):
         cases = {
             "compute_partnership": "compute_or_cloud",
             "manufacturing_partner": "manufacturing_or_supply",
@@ -27,6 +27,10 @@ class RelationshipTaxonomyTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertEqual(normalize_relationship_type(kind), kind)
 
+    def test_structural_graph_types_remain_separate(self):
+        self.assertEqual(normalize_relationship_type("operates_in"), "operates_in")
+        self.assertEqual(normalize_relationship_type("belongs_to"), "belongs_to")
+
     def test_unknown_types_are_not_guessed(self):
         self.assertEqual(normalize_relationship_type("market_overlap"), "market_overlap")
         self.assertEqual(normalize_relationship_type("mystery_link"), "mystery_link")
@@ -38,16 +42,18 @@ class RelationshipTaxonomyTests(unittest.TestCase):
         self.assertEqual(normalized["relationship_type_original"], "compute_partnership")
         self.assertEqual(row["relationship_type"], "compute_partnership")
 
-    def test_audit_reports_aliases_and_unknown_types_separately(self):
+    def test_audit_reports_each_type_family_separately(self):
         report = audit_relationship_types([
             {"relationship_type": "compute_partnership"},
             {"relationship_type": "compute_or_cloud"},
+            {"relationship_type": "operates_in"},
             {"relationship_type": "market_overlap"},
         ])
         self.assertEqual(report["canonical_counts"]["compute_or_cloud"], 2)
+        self.assertEqual(report["structural_type_counts"], {"operates_in": 1})
         self.assertEqual(report["legacy_alias_counts"], {"compute_partnership": 1})
         self.assertEqual(report["unknown_type_counts"], {"market_overlap": 1})
-        self.assertEqual(report["total"], 3)
+        self.assertEqual(report["total"], 4)
 
 
 if __name__ == "__main__":
