@@ -193,12 +193,14 @@ def evaluate_candidate(candidate, entities, now=None):
     target_id = _text(candidate.get("target_id"))
     source_entity = by_id.get(source_id)
     target_entity = by_id.get(target_id)
-    excerpt = _text(candidate.get("evidence_excerpt"))
     items = _evidence_items(candidate)
+    excerpt = _text(candidate.get("evidence_excerpt")) or next(
+        (_text(item.get("excerpt")) for item in items if _text(item.get("excerpt"))), ""
+    )
     urls = [_text(item.get("url")) for item in items]
     valid_urls = [url for url in urls if url.startswith(("https://", "http://")) and _domain(url)]
     domains = {_domain(url) for url in valid_urls if _domain(url)}
-    primary_domain = _domain(candidate.get("article_url")) or next(iter(domains), "")
+    primary_domain = _domain(candidate.get("article_url")) or (sorted(domains)[0] if domains else "")
     tier, source_points = _source_tier(primary_domain)
     current_type = normalize_relationship_type(candidate.get("relationship_type", ""))
     suggested_type, classification_reason, detected_types = _classify_predicate(candidate, excerpt)
