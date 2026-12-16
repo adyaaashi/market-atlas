@@ -76,7 +76,7 @@ def _coverage_assessment(company, now):
         gaps.append(f"Source diversity: {company['accepted_source_domains']} accepted publisher domains; target is 3.")
     if age_days is None or age_days > 90:
         gaps.append("Freshness: no accepted source document within the last 90 days.")
-    missing_metrics = sorted(CORE_FINANCIAL_METRICS - company["financial_metrics"])
+    missing_metrics = sorted(CORE_FINANCIAL_METRICS - set(company["financial_metrics"]))
     if missing_metrics:
         gaps.append("Financial breadth: missing " + ", ".join(missing_metrics) + ".")
     if company["evidence_backed_relationships"] < 3:
