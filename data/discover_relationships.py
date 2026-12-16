@@ -661,7 +661,10 @@ def discover_relationships():
     # Repeated co-mentions form a separate research queue. They never enter
     # the relationship graph and never receive a fabricated relationship type.
     co_mention_leads = discover_co_mention_leads(
-        entities, articles, min_distinct_articles=2, min_distinct_domains=2
+        entities, articles, min_distinct_articles=2, min_distinct_domains=2,
+        pattern_compiler=compile_entity_patterns,
+        mention_detector=detect_mentions,
+        domain_resolver=source_domain,
     )
     lead_fields = [
         "source_id", "target_id", "source_name", "target_name", "lead_type",
