@@ -716,13 +716,12 @@ def discover_relationships():
     # Record company-by-relationship-category research coverage. Search logs
     # distinguish a completed search with no candidate from a category never searched.
     search_log = read_csv(DATA_DIR / "company_research_searches.csv")
-    searched_categories = defaultdict(set)
+    searched_categories = defaultdict(dict)
     for row in search_log:
-        if row.get("search_status") in {"completed", "completed_empty"}:
-            searched_categories[row.get("entity_id", "")].add(row.get("category", ""))
+        searched_categories[row.get("entity_id", "")][row.get("category", "")] = row.get("search_status", "not_searched")
     company_documents = read_csv(DATA_DIR / "company_research_documents.csv")
     coverage = build_relationship_coverage(entities, company_documents, result,
-        searched_categories={key: sorted(value) for key, value in searched_categories.items()})
+        searched_categories={key: dict(value) for key, value in searched_categories.items()})
     write_relationship_coverage(coverage, RELATIONSHIP_COVERAGE_FILE)
     write_csv(CANDIDATES_FILE, result)
     # Repeated co-mentions form a separate research queue. They never enter
