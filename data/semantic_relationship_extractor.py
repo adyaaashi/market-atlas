@@ -31,8 +31,9 @@ ROLE_PATTERNS = (
     ("strategic_partnership", re.compile(r"\b(?:partner(?:s|ed|ship)? with|collaborat(?:e|es|ed|ing) with|alliance with|agreement with|joint venture with)\b", re.I)),
     ("investment", re.compile(r"\b(?:invest(?:s|ed|ment) in|fund(?:s|ed|ing) in|backs?|backed by|stake in)\b", re.I)),
     ("licensing", re.compile(r"\b(?:licens(?:e|es|ed|ing)|royalt(?:y|ies))\b.{0,100}\b(?:to|from|with)\b", re.I)),
-    ("acquisition", re.compile(r"\b(?:acquir(?:e|es|ed|ing)|acquisition of|bought|purchased|merg(?:e|es|ed|er) with)\b", re.I)),
+    ("acquisition", re.compile(r"\b(?:(?:was|were|is|are)\\s+)?(?:acquired|purchased|bought)\\s+by\\b|\\b(?:acquir(?:e|es|ed|ing)|acquisition of|bought|purchased|merg(?:e|es|ed|er) with)\\b", re.I)),
     ("research_collaboration", re.compile(r"\b(?:joint research|research collaboration|co-develop(?:s|ed|ing)?|jointly develop(?:s|ed|ing)?)\b", re.I)),
+    ("technology_integration", re.compile(r"\\b(?:integrates? with|interoperates? with|compatible with)\\b", re.I)),
     ("competition", re.compile(r"\b(?:compet(?:e|es|ed|ing) with|direct competitor of|competitors? include|competitive landscape)\b", re.I)),
 )
 
