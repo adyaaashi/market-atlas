@@ -223,12 +223,26 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     [data-testid="stMetricLabel"],
     [data-testid="stMetricValue"],
     [data-testid="stMetricDelta"] {
-      color: #102A56 !important;
+      color: #DCEBE8 !important;
+    }
+    [data-testid="stAlert"] {
+      background: rgba(21, 57, 61, 0.82) !important;
+      border: 1px solid rgba(111, 157, 151, 0.42) !important;
+      border-radius: 12px !important;
+      color: #E2EFEC !important;
     }
     [data-testid="stAlert"] p,
     [data-testid="stAlert"] span,
-    [data-testid="stAlert"] label {
-      color: #102A56 !important;
+    [data-testid="stAlert"] label,
+    [data-testid="stAlert"] svg {
+      color: #E2EFEC !important;
+      fill: #E2EFEC !important;
+    }
+    [data-testid="stMetric"] {
+      background: rgba(16, 48, 53, 0.58);
+      border: 1px solid rgba(111, 157, 151, 0.30);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
     }
     </style>
     """, unsafe_allow_html=True)
