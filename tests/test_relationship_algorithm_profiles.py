@@ -70,6 +70,8 @@ class RelationshipAlgorithmProfileTests(unittest.TestCase):
             ("Microsoft sources chips from TSMC.", "C5", "C2"),
             ("NVIDIA licenses technology to Microsoft.", "C1", "C2"),
             ("Microsoft receives a license from NVIDIA.", "C1", "C2"),
+            ("OpenAI is a customer of Microsoft.", "C3", "C2"),
+            ("OpenAI deploys models from Microsoft.", "C3", "C2"),
         ]
         for sentence, expected_source, expected_target in cases:
             with self.subTest(sentence=sentence):
