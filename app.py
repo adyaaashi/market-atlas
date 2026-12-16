@@ -1313,6 +1313,21 @@ elif page == "Company View":
                         st.markdown(f"[Read original evidence]({candidate['article_url']})")
         else:
             st.info("No relationship candidates currently involve this company.")
+        st.subheader("Organizations awaiting registry resolution")
+        unresolved_for_company = [
+            row for row in load_csv(DATA_DIR / "unresolved_organizations.csv")
+            if row.get("focal_entity_id") == selected_company_node["entity_id"]
+        ]
+        if unresolved_for_company:
+            st.caption("These organizations were extracted from company-specific evidence before registry matching. They are not yet registered companies or confirmed graph nodes.")
+            for unresolved in unresolved_for_company:
+                with st.expander(unresolved.get("organization_name", "Unresolved organization")):
+                    st.write(unresolved.get("context", ""))
+                    st.caption(f"First observed in: {unresolved.get('first_seen_in', 'Source unavailable')} · {unresolved.get('published', 'Date unavailable')}")
+                    if unresolved.get("source_url", "").startswith(("https://", "http://")):
+                        st.markdown(f"[Open source evidence]({unresolved['source_url']})")
+        else:
+            st.info("No unmatched organizations have been extracted for this company yet. Run company-specific research from Source Intelligence.")
         st.subheader("Company events")
         if profile["events"]:
             for event in profile["events"][:20]:
