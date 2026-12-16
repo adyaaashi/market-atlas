@@ -436,7 +436,13 @@ def derive_quarterly_facts(path: str | Path, issuer_id: str,
             (issuer_id,),
         ).fetchall()
         groups = {}
+        reported_quarters = set()
         for row in rows:
+            if row["period_class"] == "quarter":
+                reported_quarters.add((
+                    row["canonical_metric"], row["normalized_unit"], row["fiscal_year"],
+                    row["period_start"], row["period_end"],
+                ))
             key = (row["canonical_metric"], row["normalized_unit"], row["fiscal_year"],
                    row["period_start"])
             groups.setdefault(key, []).append(dict(row))
@@ -461,6 +467,9 @@ def derive_quarterly_facts(path: str | Path, issuer_id: str,
                     quarter_start = previous_end + timedelta(days=1)
                     days = (current_end - quarter_start).days + 1
                     if not 80 <= days <= 100:
+                        continue
+                    if (metric, unit, fiscal_year, quarter_start.isoformat(),
+                            current_end.isoformat()) in reported_quarters:
                         continue
                     amount = float(current["normalized_value"]) - float(previous["normalized_value"])
                 except (TypeError, ValueError):
