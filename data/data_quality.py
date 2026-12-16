@@ -154,7 +154,7 @@ def build_data_quality_report(
                 if domain:
                     company["accepted_domain_set"].add(domain)
                     source_type = str(doc.get("source_type", "")).casefold()
-                    if source_type not in {"official_company", "regulatory"}:
+                    if source_type in {"independent_publisher", "news_aggregator", "news", "independent_discovery"}:
                         company["accepted_independent_domain_set"].add(domain)
                 if published:
                     pub = published.date().isoformat()
