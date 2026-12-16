@@ -565,6 +565,7 @@ def load_dcf_facts(path: str | Path, issuer_id: str) -> list[dict[str, Any]]:
             """SELECT n.normalized_fact_id AS fact_id,
                       n.canonical_metric AS metric,
                       n.normalized_value, n.normalized_unit,
+                      n.transformation_note AS normalization_note,
                       n.period_class, r.period_start, r.period_end,
                       r.filed_date AS filed, r.form, r.accession,
                       r.concept AS taxonomy_tag, r.source_url,
