@@ -68,7 +68,7 @@ def discover_from_sec_sections(entities, filings):
                                        "section": section["section"], "excerpt": match.group(0)[:900],
                                        "source_url": filing.get("filing_url") or filing.get("url", ""),
                                        "review_status": "needs_review_anonymous_counterparty"})
-            for claim in extract_paragraph_relationships(excerpt, entities):
+            for claim in extract_paragraph_relationships(excerpt, entities, issuer=issuer):
                 if claim["source_id"] != issuer_id and claim["target_id"] != issuer_id:
                     continue
                 kind = claim["relationship_type"]
