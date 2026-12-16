@@ -208,7 +208,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         "revenue", "operating_income", "net_income", "capital_expenditures",
         "depreciation_and_amortization", "cash_and_equivalents",
         "short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent",
-        "diluted_shares",
+        "diluted_shares", "common_shares_outstanding",
     }
     missing = sorted(required_core - set(snapshot.get("metrics", {})))
     if missing:
