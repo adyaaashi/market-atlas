@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS dcf_issuers (
     fiscal_year_end TEXT,
     reporting_basis TEXT,
     exchange TEXT,
+    source_payload_hash TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
