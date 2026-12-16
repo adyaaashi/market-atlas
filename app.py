@@ -315,11 +315,18 @@ def load_article_intelligence(fingerprint):
     return build_intelligence()
 
 
-try:
-    intelligence = load_article_intelligence(intelligence_fingerprint())
-except Exception as intelligence_error:
+# Article-level NLP scans the full collected-document corpus. It is only
+# needed on Source Intelligence, so do not run it while opening the map or
+# other pages. Streamlit reruns this script for every widget interaction.
+active_page_for_intelligence = st.session_state.get("atlas_navigation", "Market Map")
+if active_page_for_intelligence == "Source Intelligence":
+    try:
+        intelligence = load_article_intelligence(intelligence_fingerprint())
+    except Exception as intelligence_error:
+        intelligence = {"findings": [], "topics": [], "entity_topics": [], "summary": {}}
+        st.warning(f"Article intelligence is temporarily unavailable: {intelligence_error}")
+else:
     intelligence = {"findings": [], "topics": [], "entity_topics": [], "summary": {}}
-    st.warning(f"Article intelligence is temporarily unavailable: {intelligence_error}")
 
 findings_by_entity = {}
 for finding in intelligence.get("findings", []):
