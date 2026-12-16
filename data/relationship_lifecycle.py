@@ -75,7 +75,7 @@ def build_relationship_lifecycle(candidates,history_path=None,now=None,recorded_
         state,reason=classify_evidence_state(candidate,now); previous=latest.get(key,{}).get("new_status","")
         evidence_date=candidate.get("published",""); evidence_url=candidate.get("article_url","")
         first_observed=candidate.get("first_observed") or first_seen_by_key.get(key) or candidate.get("collected_at") or now.isoformat()
-        last_confirmed=candidate.get("last_confirmed") or (evidence_date if state not in {"ended","disputed","not_established"} else "")
+        last_confirmed=candidate.get("last_confirmed") or (evidence_date if state in {"active_evidence","review_due","stale"} else "")
         try:
             import json
             evidence_items=json.loads(candidate.get("evidence_items") or "[]")
