@@ -59,7 +59,7 @@ class CompanyCoverageTests(unittest.TestCase):
         self.assertEqual(company["accepted_documents"], 0)
         self.assertEqual(company["review_documents"], 1)
         self.assertEqual(company["accepted_source_domains"], 0)
-        self.assertIn("No accepted source document within the last 90 days.", company["coverage_gaps"])
+        self.assertTrue(any("no accepted source document within the last 90 days" in gap for gap in company["coverage_gaps"]))
         self.assertEqual(report["coverage_summary"]["none"], 1)
 
     def test_illustrative_and_unlinked_relationships_do_not_inflate_coverage(self):
