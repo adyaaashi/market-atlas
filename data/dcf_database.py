@@ -326,7 +326,7 @@ def table_counts(path: str | Path) -> dict[str, int]:
         }
 
 
-def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str = "selection-v1") -> int:
+def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str = "selection-v2") -> int:
     """Select one traceable annual/instant observation per metric and fiscal year.
 
     All alternatives remain in dcf_normalized_facts and are linked to the
@@ -357,8 +357,11 @@ def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str 
         groups = {}
         for row in rows:
             period = "FY" if row["period_class"] == "annual" else "INSTANT"
-            year = str(row["fiscal_year"] or (row["period_end"] or "")[:4])
-            if not year:
+            # SEC Company Facts' fy describes the filing year. Comparative
+            # observations can carry a later fy than their actual financial period.
+            # The period end is the reliable fiscal-year label for annual/instant facts.
+            year = str(row["period_end"] or "")[:4]
+            if len(year) != 4 or not year.isdigit():
                 continue
             key = (row["canonical_metric"], year, period)
             groups.setdefault(key, []).append(dict(row))
@@ -569,6 +572,7 @@ def load_dcf_facts(path: str | Path, issuer_id: str) -> list[dict[str, Any]]:
                  ON n.normalized_fact_id=s.normalized_fact_id
                JOIN dcf_raw_facts r ON r.raw_fact_id=n.raw_fact_id
                WHERE s.issuer_id=? AND s.selection_status='selected'
+                 AND s.rule_version='selection-v2'
                ORDER BY r.period_end, n.canonical_metric""",
             (issuer_id,),
         ).fetchall()
