@@ -24,6 +24,36 @@ class EventIntelligenceTests(unittest.TestCase):
         result=build_events(docs,[{"entity_id":"C1","name":"Company","entity_type":"Company"}],[])
         self.assertEqual(result[0]["event_type"],"capacity_or_expansion")
 
+    def test_unassigned_market_context_creates_sector_review_leads_not_company_exposure(self):
+        docs = [{
+            "filter_status": "needs_review", "coverage_scope": "market_context",
+            "entity_ids": "", "title": "Electricity demand rises as data centers expand",
+            "published": "2026-12-14", "source_name": "EIA",
+            "url": "https://eia.example/story",
+            "summary": "Electricity demand is increasing alongside data center construction.",
+        }]
+        subsectors = [
+            {"sector": "Energy and Power", "keywords": "electricity;power grid"},
+            {"sector": "AI and Computing", "keywords": "data center;cloud"},
+        ]
+        result = build_events(docs, [], subsectors)
+        self.assertEqual(len(result), 1)
+        event = result[0]
+        self.assertEqual(event["event_status"], "context_only_review")
+        self.assertEqual(event["company_ids"], "")
+        self.assertEqual(set(event["sector_names"].split("|")), {"AI and Computing", "Energy and Power"})
+        self.assertIn("no direct company exposure", event["impact_summary"])
+        self.assertIn("electricity", event["sector_match_terms"])
+
+    def test_unassigned_market_context_without_taxonomy_match_is_not_forced_into_a_sector(self):
+        docs = [{
+            "filter_status": "needs_review", "coverage_scope": "market_context",
+            "entity_ids": "", "title": "A general policy announcement",
+            "published": "2026-12-14", "url": "https://macro.example/story",
+        }]
+        result = build_events(docs, [], [{"sector": "Semiconductors", "keywords": "GPU;HBM"}])
+        self.assertEqual(result, [])
+
     def test_only_documented_relationships_support_exposure_pathways(self):
         docs=[{"filter_status":"accepted","entity_ids":"C1","title":"Company expands chip capacity","published":"2026-12-01","url":"https://a.example","signal_type":"capacity_or_expansion"}]
         entities=[{"entity_id":"C1","name":"Company A","entity_type":"Company"},{"entity_id":"C2","name":"Company B","entity_type":"Company"}]
