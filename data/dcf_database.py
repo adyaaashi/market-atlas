@@ -295,6 +295,7 @@ def table_counts(path: str | Path) -> dict[str, int]:
         "dcf_issuers", "dcf_filings", "dcf_filing_artifacts",
         "dcf_raw_facts", "dcf_metric_concepts", "dcf_normalized_facts",
         "dcf_fact_selections", "dcf_quality_checks", "dcf_derived_facts",
+        "dcf_review_queue", "dcf_refresh_runs", "dcf_issuer_resolution_queue",
     )
     with dcf_database(path) as connection:
         return {
