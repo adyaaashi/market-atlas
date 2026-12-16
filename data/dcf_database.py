@@ -541,8 +541,7 @@ def queue_missing_annual_metrics(connection: sqlite3.Connection, issuer_id: str)
                    (review_id, issuer_id, review_type, canonical_metric, period_end,
                     status, priority, reason, evidence_json, created_at, updated_at)
                    VALUES (?, ?, 'missing_annual_metric', ?, ?, 'open', 30,
-                           'No selected consolidated annual fact found for a fiscal year with revenue. '
-                           'Check alternate concepts, filing contexts and extraction status.',
+                           'No selected consolidated annual fact found for a fiscal year with revenue. Check alternate concepts, filing contexts and extraction status.',
                            '{}', ?, ?)""",
                 (review_id, issuer_id, metric, year, now, now),
             )
