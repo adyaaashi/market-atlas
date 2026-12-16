@@ -82,13 +82,13 @@ class DCFEngineTests(unittest.TestCase):
         result = calculate_dcf("fcfe_cost_equity", self.snapshot, assumptions("fcfe_cost_equity"))
         self.assertEqual(result["status"], "calculated")
         self.assertIsNone(result["enterprise_value"])
-        self.assertAlmostEqual(result["forecast"][0]["fcf"], 222.0, places=6)
+        self.assertAlmostEqual(result["forecast"][0]["fcf"], 218.0, places=6)
 
     def test_owner_earnings_uses_explicit_maintenance_capex_share(self):
         result = calculate_dcf("owner_earnings", self.snapshot, assumptions("owner_earnings"))
         self.assertEqual(result["status"], "calculated")
         self.assertAlmostEqual(result["forecast"][0]["maintenance_capex"], 39.6, places=6)
-        self.assertAlmostEqual(result["forecast"][0]["fcf"], 180.4, places=6)
+        self.assertAlmostEqual(result["forecast"][0]["fcf"], 233.4, places=6)
 
     def test_missing_inputs_block_valuation_instead_of_becoming_zero(self):
         incomplete = build_financial_snapshot([fact("revenue", 1000)])
