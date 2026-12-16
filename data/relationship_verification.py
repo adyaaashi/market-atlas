@@ -55,6 +55,23 @@ ENDED_RE = re.compile(
     r"wound down|discontinued|no longer)\b", re.I
 )
 
+STRUCTURAL_PREDICATES = {
+    "drives_demand": re.compile(r"\b(drives? demand for|increases? demand for)\b", re.I),
+    "produces": re.compile(r"\b(produces?|manufactures?|fabricates?|designs?)\b", re.I),
+    "belongs_to": re.compile(r"\b(belongs? to|part of|is a type of|falls within)\b", re.I),
+    "operates_in": re.compile(r"\b(operates? in|operates? within|serves? the)\b", re.I),
+    "supplies_equipment": re.compile(r"\b(supplies? equipment to|provides? equipment to)\b", re.I),
+    "provides_infrastructure": re.compile(r"\b(provides? infrastructure (?:for|to)|infrastructure provider for)\b", re.I),
+    "drives_investment": re.compile(r"\b(drives? investment in|spurs? investment in)\b", re.I),
+    "contributes_to": re.compile(r"\b(contributes? to|leads? to)\b", re.I),
+    "increases": re.compile(r"\b(increases?|raises?)\b", re.I),
+    "affects": re.compile(r"\b(affects?|impacts?)\b", re.I),
+    "develops": re.compile(r"\b(develops?|developed|designs?|builds?)\b", re.I),
+    "uses": re.compile(r"\b(uses?|deploys?|runs? on|adopts?)\b", re.I),
+    "supports": re.compile(r"\b(supports?|enables?)\b", re.I),
+    "integrates_with": re.compile(r"\b(integrates? with|integrated into|incorporates? into)\b", re.I),
+}
+
 
 def _text(value):
     return str(value or "").strip()
@@ -107,6 +124,12 @@ def _mentions_entity(text, entity):
 
 def _classify_predicate(candidate, excerpt):
     current = normalize_relationship_type(candidate.get("relationship_type", ""))
+    if current in STRUCTURAL_RELATIONSHIP_TYPES:
+        pattern = STRUCTURAL_PREDICATES.get(current)
+        match = pattern.search(excerpt or "") if pattern else None
+        if match:
+            return current, "The excerpt contains the structural predicate for this company-to-ecosystem edge.", [current]
+        return "unclassified", "The excerpt does not contain the structural predicate required for this edge.", []
     matches = []
     for kind, pattern, _direction, _weights in RULES:
         match = pattern.search(excerpt or "")
@@ -169,9 +192,6 @@ def _classify_predicate(candidate, excerpt):
         # types and can override the suggestion.
         selected = sorted(matches, key=lambda row: row[1])[0][0]
         reason = "Multiple relationship predicates were detected; the earliest is only a provisional classification."
-    elif current in STRUCTURAL_RELATIONSHIP_TYPES:
-        selected = current
-        reason = "This is a company-to-ecosystem structural predicate, not a direct company-to-company relationship."
     elif current == "market_overlap":
         selected = "investigative_lead"
         reason = "Shared sector or subsector membership is a research lead, not evidence of a direct relationship."
