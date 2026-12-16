@@ -208,6 +208,10 @@ def classify_claim(sentence, trigger):
     # must not erase an otherwise asserted company relationship.
     before = sentence[max(0, trigger["start"] - 100):trigger["start"]]
     after = sentence[trigger["end"]:trigger["end"] + 100]
+    # Coordinating contrastive clauses establish a hard scope boundary:
+    # "did not change X, but partnered with Y" contains an asserted partnership.
+    before = re.split(r"[,;:]?\\s+\\b(?:but|however|although|whereas)\\b\\s+", before, flags=re.I)[-1]
+    after = re.split(r"[,;:]?\\s+\\b(?:but|however|although|whereas)\\b\\s+", after, flags=re.I)[0]
     before_tokens = before.split()
     after_tokens = after.split()
     local_before = " ".join(before_tokens[-10:])
