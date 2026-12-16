@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import re
+from decimal import Decimal
 import time
 import uuid
 from html.parser import HTMLParser
@@ -336,12 +337,16 @@ class InlineXbrlParser(HTMLParser):
                 try:
                     negative_parentheses = raw_text.startswith("(") and raw_text.endswith(")")
                     numeric_text = raw_text.strip("()").replace(",", "")
-                    value = float(numeric_text)
+                    # Decimal avoids binary-float drift in scaled SEC values
+                    # (e.g. 129.039 × 10^6 must remain exactly 129039000).
+                    value = Decimal(numeric_text)
                     scale = int(self._fact.get("scale") or 0)
-                    value *= 10 ** scale
+                    value *= Decimal(10) ** scale
                     if self._fact.get("sign") == "-" or negative_parentheses:
                         value = -abs(value)
-                    self._fact["value"] = value
+                    self._fact["value"] = (
+                        int(value) if value == value.to_integral_value() else float(value)
+                    )
                 except (ValueError, OverflowError):
                     self._fact["value"] = None
             self.facts.append(self._fact)
