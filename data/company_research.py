@@ -13,11 +13,13 @@ try:
     from .relationship_algorithms import extract_relationships, score_relationship
     from .entity_registry import aliases_for_entity, resolve_entity_name
     from .relationship_source_acquisition import build_relationship_query_plan
+    from .relationship_ontology import direction_schema
 except ImportError:
     from article_text import enrich_articles_with_full_text
     from relationship_algorithms import extract_relationships, score_relationship
     from entity_registry import aliases_for_entity, resolve_entity_name
     from relationship_source_acquisition import build_relationship_query_plan
+    from relationship_ontology import direction_schema
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -27,7 +29,7 @@ UNRESOLVED_FILE = DATA / "unresolved_organizations.csv"
 SEARCH_LOG_FILE = DATA / "company_research_searches.csv"
 GDELT_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc"
 DOCUMENT_FIELDS = ["document_id","focal_entity_id","focal_company","source_name","source_type","trust_tier","title","published","url","domain","language","summary","full_text","collected_at","collection_method","research_category"]
-CANDIDATE_FIELDS = ["candidate_id","source_id","target_id","source_name","target_name","relationship_type","confidence","review_status","article_title","article_url","published","source_name_publication","matched_entities","discovery_reason","claim_status","relationship_scope","direction","evidence_excerpt","evidence_count","independent_source_count","source_domain","score_components","evidence_items","relationship_context","extraction_method","extraction_confidence","evidence_quality","corroboration_count","current_validity","valid_from","valid_to","first_observed","last_confirmed","source_ids"]
+CANDIDATE_FIELDS = ["candidate_id","source_id","target_id","source_name","target_name","relationship_type","confidence","review_status","article_title","article_url","published","source_name_publication","matched_entities","discovery_reason","claim_status","relationship_scope","direction","evidence_excerpt","evidence_count","independent_source_count","source_domain","score_components","evidence_items","relationship_context","extraction_method","extraction_confidence","evidence_quality","corroboration_count","current_validity","valid_from","valid_to","first_observed","last_confirmed","source_ids","direction_semantics"]
 UNRESOLVED_FIELDS = ["organization_id","focal_entity_id","focal_company","organization_name","first_seen_in","source_url","published","context","resolution_status","matched_entity_id"]
 ORG_SUFFIX = re.compile(r"\b(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|PLC|GmbH|Holdings|Technologies|Technology|Systems|Semiconductor|Networks|Telecom|University|Institute|Bank|Group|Labs|Laboratories|Foundation)\b", re.I)
 CAPITALIZED = re.compile(r"(?<![\w])(?:[A-Z][A-Za-z0-9&'.-]*(?:\s+(?:of|the|&|[A-Z][A-Za-z0-9&'.-]*)){0,4})")
@@ -250,7 +252,7 @@ def extract_company_claims(entity,documents,registry):
                 # focal research merges with pair-first evidence deterministically.
                 if claim.get("direction_type")=="undirected" and source["entity_id"]>target["entity_id"]:
                     source,target=target,source
-                claims.append({"candidate_id":"CR"+_id(entity["entity_id"],other["entity_id"],claim["type"],doc.get("url"),sentence)[:14].upper(),"source_id":source["entity_id"],"target_id":target["entity_id"],"source_name":source["name"],"target_name":target["name"],"relationship_type":claim["type"],"confidence":str(score),"review_status":"Needs review - unresolved organization" if not other.get("registered") else "Needs review - company-specific evidence","article_title":doc.get("title",""),"article_url":doc.get("url",""),"published":doc.get("published",""),"source_name_publication":doc.get("source_name",""),"matched_entities":entity["name"]+"; "+other["name"],"discovery_reason":"Company-specific search; explicit relationship predicate in a sentence naming the focal company and extracted organization. Human review required.","claim_status":status,"relationship_scope":"direct","direction":claim.get("direction","undetermined"),"evidence_excerpt":sentence[:900],"evidence_count":"1","independent_source_count":"0","source_domain":domain,"score_components":json.dumps(score_parts,sort_keys=True),"evidence_items":json.dumps([{"title":doc.get("title",""),"url":doc.get("url",""),"published":doc.get("published",""),"publisher":doc.get("source_name",""),"excerpt":sentence[:900],"domain":domain,"source_kind":source_kind}],ensure_ascii=False)})
+                claims.append({"candidate_id":"CR"+_id(entity["entity_id"],other["entity_id"],claim["type"],doc.get("url"),sentence)[:14].upper(),"source_id":source["entity_id"],"target_id":target["entity_id"],"source_name":source["name"],"target_name":target["name"],"relationship_type":claim["type"],"confidence":str(score),"review_status":"Needs review - unresolved organization" if not other.get("registered") else "Needs review - company-specific evidence","article_title":doc.get("title",""),"article_url":doc.get("url",""),"published":doc.get("published",""),"source_name_publication":doc.get("source_name",""),"matched_entities":entity["name"]+"; "+other["name"],"discovery_reason":"Company-specific search; explicit relationship predicate in a sentence naming the focal company and extracted organization. Human review required.","claim_status":status,"relationship_scope":"direct","direction":claim.get("direction","undetermined"),"direction_semantics":direction_schema(claim["type"]),"evidence_excerpt":sentence[:900],"evidence_count":"1","independent_source_count":"0","source_domain":domain,"score_components":json.dumps(score_parts,sort_keys=True),"evidence_items":json.dumps([{"title":doc.get("title",""),"url":doc.get("url",""),"published":doc.get("published",""),"publisher":doc.get("source_name",""),"excerpt":sentence[:900],"domain":domain,"source_kind":source_kind}],ensure_ascii=False)})
     return claims,list(unresolved.values())
 
 def research_company(entity,registry_entities,max_records=100,session=None):
