@@ -170,7 +170,8 @@ def analyze_company_network(nodes, relationships):
     return {
         "metrics": metrics,
         "company_count": count,
-        "verified_edge_count": edge_count,\n        "typed_verified_relationship_count": typed_edge_count,
+        "verified_edge_count": edge_count,
+        "typed_verified_relationship_count": typed_edge_count,
         "isolated_company_count": sum(1 for node in ids if not adjacency[node]),
         "community_count": len(communities),
     }
