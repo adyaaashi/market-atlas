@@ -53,7 +53,10 @@ def aliases_for_entity(entity, alias_rows=None):
             values.add(row["alias"].strip())
     for field in ("aliases", "subsidiaries", "brands", "business_units"):
         raw = entity.get(field, "") or ""
-        values.update(part.strip() for part in re.split(r"[;|,]", raw) if part.strip())
+        if isinstance(raw, (list, tuple, set)):
+            values.update(str(part).strip() for part in raw if str(part).strip())
+        else:
+            values.update(part.strip() for part in re.split(r"[;|,]", raw) if part.strip())
     return sorted((value for value in values if value), key=lambda value: (-len(value), value.casefold()))
 
 
