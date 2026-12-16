@@ -143,7 +143,8 @@ def extract_company_claims(entity,documents,registry):
         for sentence in re.split(r"(?<=[.!?])\s+",corpus):
             if not focal_re.search(sentence) or not RELATION_CONTEXT.search(sentence): continue
             # Stage 1 extracts organization spans without registry constraints.
-            # Stage 2 resolves those spans against canonical entities.\n            mentions=resolve_organization_mentions(extract_organization_mentions(sentence),registry)
+            # Stage 2 resolves those spans against canonical entities.
+            mentions=resolve_organization_mentions(extract_organization_mentions(sentence),registry)
             if not any(m["entity_id"]==entity["entity_id"] for m in mentions):
                 m=focal_re.search(sentence); mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":m.start(),"end":m.end(),"surface":m.group(0),"registered":True})
                 mentions.sort(key=lambda x:x["start"])
