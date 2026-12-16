@@ -109,6 +109,8 @@ CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
 CO_MENTION_LEADS_FILE = DATA_DIR / "co_mention_leads.csv"
 LINK_PREDICTION_LEADS_FILE = DATA_DIR / "relationship_link_prediction_leads.csv"
 COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
+RELATIONSHIP_COVERAGE_FILE = DATA_DIR / "relationship_coverage.csv"
+REVIEW_DECISIONS_FILE = DATA_DIR / "relationship_review_decisions.csv"
 sys.path.insert(0, str(DATA_DIR))
 from relationship_lifecycle import build_relationship_lifecycle
 from event_intelligence import build_events
@@ -121,6 +123,8 @@ from network_analysis import analyze_company_network
 from relationship_analytics import rank_entity_matches
 from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
+from relationship_promotion import apply_review_decision, persist_review_decision, validate_candidate_for_acceptance
+from ecosystem_graph import build_ecosystem_graph, graph_coverage_summary
 
 COLORS = {
     "Company": "#27B89A",
@@ -370,7 +374,7 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "About"],
+        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "Relationship Review", "Ecosystem Graph", "Relationship Coverage", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
@@ -1800,6 +1804,134 @@ elif page == "Stock Similarity":
             )
         elif stock_result:
             st.info("Change the company or period and run the comparison again.")
+
+elif page == "Relationship Review":
+    st.markdown('<div class="atlas-kicker">Human verification queue</div>', unsafe_allow_html=True)
+    st.title("Relationship Review")
+    st.caption("Candidates are not facts. Accepting a candidate is an explicit human action that promotes its cited evidence into the canonical relationship graph.")
+    decisions = {row.get("candidate_id"): row for row in load_csv(REVIEW_DECISIONS_FILE)}
+    pending = [row for row in discovered_candidates
+               if decisions.get(row.get("candidate_id", ""), {}).get("decision") not in {"accepted", "rejected", "superseded"}]
+    review_cols = st.columns(3)
+    review_cols[0].metric("Awaiting review", len(pending))
+    review_cols[1].metric("Accepted", sum(row.get("decision") == "accepted" for row in decisions.values()))
+    review_cols[2].metric("Rejected", sum(row.get("decision") == "rejected" for row in decisions.values()))
+    if not pending:
+        st.info("No unreviewed relationship candidates are currently available.")
+    else:
+        options = {
+            f"{row.get('source_name', row.get('source_id'))} → {row.get('target_name', row.get('target_id'))} · {row.get('relationship_type')} · {row.get('candidate_id')}": row
+            for row in pending
+        }
+        selected_label = st.selectbox("Select a candidate", list(options), key="relationship_review_candidate")
+        candidate = options[selected_label]
+        st.subheader(f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}")
+        st.write(f"**Relationship type:** {candidate.get('relationship_type', 'Unclassified')}")
+        st.write(f"**Claim status:** {candidate.get('claim_status', 'Unknown')} · **Direction:** {candidate.get('direction', 'Unspecified')}")
+        st.write(candidate.get("discovery_reason", "No discovery explanation supplied."))
+        if candidate.get("evidence_excerpt"):
+            st.markdown("**Evidence excerpt**")
+            st.write("> " + candidate["evidence_excerpt"])
+        if candidate.get("article_url", "").startswith(("https://", "http://")):
+            st.markdown(f"[Open original source]({candidate['article_url']})")
+        validation_errors = validate_candidate_for_acceptance(candidate, nodes)
+        if validation_errors:
+            st.warning("This candidate cannot be accepted yet:")
+            for error in validation_errors:
+                st.write("• " + error)
+        reason = st.text_area("Review note (optional)", key="relationship_review_note")
+        accept_col, reject_col = st.columns(2)
+        with accept_col:
+            if st.button("Accept as documented relationship", type="primary",
+                         disabled=bool(validation_errors), key="accept_relationship_candidate"):
+                try:
+                    result = apply_review_decision(candidate, "accepted", nodes,
+                        valid_relationships, relationship_evidence, reason=reason)
+                    persist_review_decision(result, DATA_DIR)
+                    st.success("Accepted relationship and supporting evidence saved to the canonical graph.")
+                    st.rerun()
+                except Exception as error:
+                    st.error(f"Could not accept this candidate: {error}")
+        with reject_col:
+            if st.button("Reject candidate", key="reject_relationship_candidate"):
+                result = apply_review_decision(candidate, "rejected", nodes,
+                    valid_relationships, relationship_evidence, reason=reason)
+                persist_review_decision(result, DATA_DIR)
+                st.success("Candidate rejection recorded. No graph edge was created.")
+                st.rerun()
+
+elif page == "Ecosystem Graph":
+    st.markdown('<div class="atlas-kicker">Companies, technologies and infrastructure</div>', unsafe_allow_html=True)
+    st.title("Ecosystem Graph")
+    st.caption("A separate multi-entity view. Only documented or verified relationships are shown; illustrative sector links and predicted leads are excluded.")
+    ecosystem = build_ecosystem_graph(nodes, valid_relationships)
+    summary = graph_coverage_summary(ecosystem)
+    graph_cols = st.columns(3)
+    graph_cols[0].metric("Registered entities", summary["nodes"])
+    graph_cols[1].metric("Evidence-backed edges", summary["edges"])
+    graph_cols[2].metric("Isolated entities", len(ecosystem["isolated_entity_ids"]))
+    if not ecosystem["edges"]:
+        st.info("No evidence-backed multi-entity edges are currently available. This is a coverage gap, not proof that the entities have no real-world relationships.")
+    else:
+        positions = {}
+        type_order = ["Company", "Technology", "Industry", "Market Driver", "Event"]
+        for entity_type in type_order:
+            group = [node for node in ecosystem["nodes"] if node.get("entity_type") == entity_type]
+            for index, node in enumerate(group):
+                positions[node["id"]] = (type_order.index(entity_type) * 2.4,
+                    index - (len(group) - 1) / 2)
+        edge_x, edge_y = [], []
+        for edge in ecosystem["edges"]:
+            x1, y1 = positions[edge["source_id"]]
+            x2, y2 = positions[edge["target_id"]]
+            edge_x.extend([x1, x2, None]); edge_y.extend([y1, y2, None])
+        figure = go.Figure()
+        figure.add_trace(go.Scatter(x=edge_x, y=edge_y, mode="lines",
+            line={"width": 1.5}, hoverinfo="skip", name="Verified relationships"))
+        for entity_type in type_order:
+            group = [node for node in ecosystem["nodes"] if node.get("entity_type") == entity_type]
+            if not group:
+                continue
+            figure.add_trace(go.Scatter(
+                x=[positions[node["id"]][0] for node in group],
+                y=[positions[node["id"]][1] for node in group],
+                mode="markers+text", text=[node["label"] for node in group],
+                textposition="top center", name=entity_type,
+                customdata=[[node["id"], node.get("subsector", ""), node.get("degree", 0)] for node in group],
+                hovertemplate="%{text}<br>ID: %{customdata[0]}<br>Subsector: %{customdata[1]}<br>Verified degree: %{customdata[2]}<extra></extra>",
+                marker={"size": 16},
+            ))
+        figure.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(7,26,34,.55)", xaxis={"visible": False}, yaxis={"visible": False},
+            legend={"orientation": "h"}, margin={"l": 20, "r": 20, "t": 35, "b": 20},
+            height=650, hovermode="closest")
+        st.plotly_chart(figure, use_container_width=True)
+        st.dataframe([{
+            "From": next(node["label"] for node in ecosystem["nodes"] if node["id"] == edge["source_id"]),
+            "Relationship": edge["relationship_type"],
+            "To": next(node["label"] for node in ecosystem["nodes"] if node["id"] == edge["target_id"]),
+            "Scope": edge["relationship_scope"], "Evidence": edge["evidence_status"],
+            "Source": edge["source_url"],
+        } for edge in ecosystem["edges"]], use_container_width=True, hide_index=True)
+    st.caption("The graph does not manufacture product nodes. A product or technology appears as a connected node only after it is registered and an evidence-backed edge is accepted.")
+
+elif page == "Relationship Coverage":
+    st.markdown('<div class="atlas-kicker">Where evidence exists — and where it does not</div>', unsafe_allow_html=True)
+    st.title("Relationship Coverage")
+    st.caption("Coverage describes what Market Atlas has searched and extracted. An empty category is not evidence that no real-world relationship exists.")
+    coverage_rows = load_csv(RELATIONSHIP_COVERAGE_FILE)
+    if not coverage_rows:
+        st.info("No relationship coverage report has been generated yet. Run relationship discovery after company-specific research searches.")
+    else:
+        counts = {status: sum(row.get("search_status") == status for row in coverage_rows)
+                  for status in ("evidence_found", "searched_no_candidate", "not_searched")}
+        coverage_cols = st.columns(3)
+        coverage_cols[0].metric("Categories with candidates", counts["evidence_found"])
+        coverage_cols[1].metric("Searched, no candidate", counts["searched_no_candidate"])
+        coverage_cols[2].metric("Not searched", counts["not_searched"])
+        selected_company = st.selectbox("Company", ["All companies"] + sorted({row.get("company", "") for row in coverage_rows}), key="relationship_coverage_company")
+        filtered_coverage = coverage_rows if selected_company == "All companies" else [row for row in coverage_rows if row.get("company") == selected_company]
+        st.dataframe(filtered_coverage, use_container_width=True, hide_index=True)
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
