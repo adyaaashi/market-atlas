@@ -335,7 +335,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 editor_frame, hide_index=True, use_container_width=True, num_rows="fixed",
                 disabled=["Key", "Parameter", "Year", "Unit"],
                 column_order=["Parameter", "Year", "Value", "Unit", "Source name", "Source URL", "Source date", "Rationale"],
-                key=f"dcf_assumptions_{model}_{years}",
+                key=f"dcf_assumptions_{entity_id}_{model}_{years}",
             )
             assumptions, assumption_sources, metadata_errors = _parse_editor(model, edited, years)
             if st.button("Calculate " + MODEL_LABELS[model], type="primary", key=f"dcf_calculate_{model}"):
