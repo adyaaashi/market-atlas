@@ -338,6 +338,8 @@ def evaluate_candidate(candidate, entities, now=None):
         recommendation = "investigative_lead"
     elif hard_failures:
         recommendation = "blocked"
+    elif not has_predicate:
+        recommendation = "insufficient_evidence"
     elif score >= 85 and not any(
         check["check"] == "Claim is affirmative" and not check["passed"] for check in checks
     ):
