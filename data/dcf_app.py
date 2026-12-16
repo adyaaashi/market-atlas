@@ -204,6 +204,28 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             "No eligible annual financial observations are available for this company. "
             "Run the SEC financial-data collection before attempting a valuation."
         )
+    historical_rows = []
+    for period in snapshot.get("annual_history", []):
+        values = {key: item.get("value") for key, item in period.items()
+                  if isinstance(item, dict) and "value" in item}
+        revenue = values.get("revenue")
+        historical_rows.append({
+            "Fiscal period": period["period_end"],
+            "Revenue (USD)": revenue,
+            "Operating income (USD)": values.get("operating_income"),
+            "Net income (USD)": values.get("net_income"),
+            "Operating cash flow (USD)": values.get("operating_cash_flow"),
+            "Capital expenditure (USD)": values.get("capital_expenditures"),
+            "D&A (USD)": values.get("depreciation_and_amortization"),
+            "EBIT margin": (values["operating_income"] / revenue if revenue else None),
+            "Net margin": (values["net_income"] / revenue if revenue else None),
+            "Capex / revenue": (values["capital_expenditures"] / revenue if revenue else None),
+            "D&A / revenue": (values["depreciation_and_amortization"] / revenue if revenue else None),
+        })
+    if historical_rows:
+        st.subheader("Historical operating record")
+        st.caption("Selected annual SEC observations. Ratios are calculated from values in the same fiscal period; use this history to ground forecasts, not as an automatic forecast.")
+        st.dataframe(list(reversed(historical_rows[-6:])), use_container_width=True, hide_index=True)
     required_core = {
         "revenue", "operating_income", "net_income", "capital_expenditures",
         "depreciation_and_amortization", "cash_and_equivalents",
