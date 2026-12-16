@@ -861,6 +861,7 @@ def queue_unresolved_issuer(connection, issuer: dict[str, str]) -> None:
            VALUES (?, ?, ?, 'open', ?, ?, ?)
            ON CONFLICT(entity_id) DO UPDATE SET
              company_name=excluded.company_name, ticker=excluded.ticker,
+             status='open', candidate_cik=NULL, evidence_json='{}',
              reason=excluded.reason, updated_at=excluded.updated_at""",
         (issuer["entity_id"], issuer["name"], issuer.get("ticker", ""),
          "No verified SEC CIK in the company ticker registry; issuer identity requires resolution.",
