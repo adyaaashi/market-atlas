@@ -86,7 +86,7 @@ def discover_from_sec_sections(entities, filings):
                     "article_title": f"{issuer.get('name', issuer_id)} {form} {section['section']} disclosure",
                     "article_url": filing.get("filing_url") or filing.get("url", ""),
                     "published": filing.get("filing_date") or filing.get("published", ""),
-                    "source_name_publication": "SEC EDGAR",
+                    "source_name_publication": f"SEC EDGAR — {issuer.get('name', issuer_id)}",
                     "matched_entities": claim["source_name"] + "; " + claim["target_name"],
                     "discovery_reason": "Section-aware extraction from issuer filing; analyst review required.",
                     "source_domain": "sec.gov",
