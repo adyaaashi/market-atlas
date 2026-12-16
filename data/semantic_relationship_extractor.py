@@ -125,7 +125,7 @@ def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None
             # SEC filings frequently use issuer-first-person language. Resolve
             # it only when the caller explicitly supplies the filing issuer.
             if issuer and issuer.get("entity_id") and issuer["entity_id"] not in {row["entity_id"] for row in mentions}:
-                issuer_reference = re.search(r"\\b(?:we|us|our|ourselves|the company|the group|the issuer)\\b", sentence, re.I)
+                issuer_reference = re.search(r"\b(?:we|us|our|ourselves|the company|the group|the issuer)\b", sentence, re.I)
                 if issuer_reference:
                     mentions.append({"entity_id": issuer["entity_id"],
                         "name": issuer.get("name", issuer["entity_id"]),
