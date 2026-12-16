@@ -40,6 +40,24 @@ class CompanyCenteredResearchTests(unittest.TestCase):
         self.assertEqual(session.get.call_args.kwargs["params"]["maxrecords"], 40)
         self.assertIn('"NVIDIA"', session.get.call_args.kwargs["params"]["query"])
 
+    def test_hybrid_extractor_finds_supplier_relationship_in_company_corpus(self):
+        intel = {"entity_id": "C009", "name": "Intel", "entity_type": "Company"}
+        microsoft = {"entity_id": "C002", "name": "Microsoft", "entity_type": "Company"}
+        document = {
+            "document_id": "DOC1", "focal_entity_id": "C009", "focal_company": "Intel",
+            "title": "Infrastructure capacity announcement",
+            "summary": "",
+            "full_text": "Intel will provide Xeon processor capacity to support Microsoft's infrastructure requirements.",
+            "url": "https://example.com/intel-microsoft",
+            "published": "2026-12-15", "source_name": "Example News",
+            "collection_method": "gdelt_relationship_category",
+        }
+        claims, unresolved = research.extract_company_claims(intel, [document], [intel, microsoft])
+        supply = [row for row in claims if row["relationship_type"] == "manufacturing_or_supply"]
+        self.assertTrue(supply)
+        self.assertEqual((supply[0]["source_id"], supply[0]["target_id"]), ("C009", "C002"))
+        self.assertEqual(unresolved, [])
+
     def test_unknown_organization_is_extracted_before_registry_resolution(self):
         document = {
             "title": "NVIDIA partners with CoreWeave to expand GPU cloud capacity.",
