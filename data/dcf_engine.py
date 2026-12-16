@@ -1,0 +1,382 @@
+"""Auditable discounted-cash-flow valuation methods for Market Atlas.
+
+All monetary inputs are USD. Rates are decimal fractions (0.10 = 10%).
+The engine intentionally refuses to manufacture missing historical inputs.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+METHODOLOGY_VERSION = "1.0.0"
+MODEL_LABELS = {
+    "fcff_wacc": "Unlevered FCFF · WACC / Gordon growth",
+    "fcfe_cost_equity": "Levered FCFE · Cost of equity / Gordon growth",
+    "owner_earnings": "Owner earnings · Equity cash-flow valuation",
+}
+FLOW_METRICS = {
+    "revenue", "operating_income", "net_income", "operating_cash_flow",
+    "capital_expenditures", "depreciation_and_amortization", "interest_expense",
+    "income_tax_expense", "pretax_income",
+}
+BALANCE_METRICS = {
+    "cash_and_equivalents", "total_assets", "current_assets",
+    "current_liabilities", "short_term_debt", "long_term_debt_current",
+    "long_term_debt_noncurrent", "common_shares_outstanding",
+}
+SHARE_METRICS = {"diluted_shares"}
+REQUIRED_BY_MODEL = {
+    "fcff_wacc": ("revenue", "operating_income", "depreciation_and_amortization", "capital_expenditures"),
+    "fcfe_cost_equity": ("revenue", "net_income", "depreciation_and_amortization", "capital_expenditures"),
+    "owner_earnings": ("revenue", "net_income", "depreciation_and_amortization", "capital_expenditures"),
+}
+
+
+def _truth(value: Any) -> bool:
+    return str(value or "").strip().casefold() in {"true", "1", "yes"}
+
+
+def _number(value: Any) -> float | None:
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def _date(value: Any):
+    from datetime import date
+    try:
+        return date.fromisoformat(str(value or "")[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def _stable_id(*parts: Any) -> str:
+    raw = "|".join(str(part or "") for part in parts)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]
+
+
+def _source_record(row: dict[str, Any]) -> dict[str, str]:
+    return {
+        "fact_id": str(row.get("fact_id", "")),
+        "source_url": str(row.get("source_url", "")),
+        "filed": str(row.get("filed", "")),
+        "form": str(row.get("form", "")),
+        "accession": str(row.get("accession", "")),
+        "taxonomy_tag": str(row.get("taxonomy_tag", "")),
+        "observation_type": str(row.get("observation_type", "reported")),
+        "derivation_method": str(row.get("derivation_method", "reported_as_filed")),
+    }
+
+
+def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Select latest eligible annual flows and latest eligible instant balances.
+
+    No currency conversion, annualization, or silent substitution is performed.
+    Every selected item retains its SEC fact ID and filing URL.
+    """
+    selected = []
+    for row in facts or []:
+        if not _truth(row.get("selected_for_analysis")) or not _truth(row.get("analysis_eligible")):
+            continue
+        unit = str(row.get("normalized_unit") or row.get("unit") or "").strip().casefold()
+        metric = str(row.get("metric", ""))
+        if metric in FLOW_METRICS and unit not in {"usd", "us dollars"}:
+            continue
+        if metric in BALANCE_METRICS and unit not in {"usd", "us dollars"}:
+            continue
+        if metric in SHARE_METRICS and unit not in {"shares", "share"}:
+            continue
+        value = _number(row.get("normalized_value", row.get("value")))
+        end = _date(row.get("normalized_period_end") or row.get("period_end"))
+        if value is None or end is None:
+            continue
+        selected.append((row, value, end))
+
+    annual_by_metric: dict[str, tuple] = {}
+    instant_by_metric: dict[str, tuple] = {}
+    share_by_metric: dict[str, tuple] = {}
+    for row, value, end in selected:
+        metric = str(row.get("metric", ""))
+        period_class = str(row.get("period_class", "")).casefold()
+        observation_type = str(row.get("observation_type", "reported")).casefold()
+        candidate = (end, value, row)
+        if metric in FLOW_METRICS and period_class == "annual" and observation_type == "reported":
+            if metric not in annual_by_metric or end > annual_by_metric[metric][0]:
+                annual_by_metric[metric] = candidate
+        elif metric in BALANCE_METRICS and period_class == "point_in_time":
+            if metric not in instant_by_metric or end > instant_by_metric[metric][0]:
+                instant_by_metric[metric] = candidate
+        elif metric in SHARE_METRICS and period_class in {"annual", "point_in_time"}:
+            if metric not in share_by_metric or end > share_by_metric[metric][0]:
+                share_by_metric[metric] = candidate
+
+    metrics = {}
+    for group in (annual_by_metric, instant_by_metric, share_by_metric):
+        for metric, (end, value, row) in group.items():
+            metrics[metric] = {
+                "value": value, "period_end": end.isoformat(),
+                "unit": row.get("normalized_unit") or row.get("unit", ""),
+                **_source_record(row),
+            }
+
+    annual_dates = [item[0] for item in annual_by_metric.values()]
+    base_period = max(annual_dates).isoformat() if annual_dates else ""
+    # Do not silently combine flow metrics from materially different fiscal years.
+    if base_period:
+        base_date = _date(base_period)
+        for metric, item in list(metrics.items()):
+            if metric in FLOW_METRICS:
+                metric_date = _date(item["period_end"])
+                if not metric_date or abs((metric_date - base_date).days) > 45:
+                    metrics.pop(metric)
+    return {
+        "base_period": base_period,
+        "metrics": metrics,
+        "available_metrics": sorted(metrics),
+        "missing_core_metrics": [],
+    }
+
+
+def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict[str, Any]) -> list[str]:
+    errors = []
+    if model not in MODEL_LABELS:
+        return ["Unknown valuation model."]
+    metrics = snapshot.get("metrics", {})
+    for metric in REQUIRED_BY_MODEL[model]:
+        if metric not in metrics:
+            errors.append(f"Missing eligible SEC historical input: {metric.replace('_', ' ')}.")
+    if not snapshot.get("base_period"):
+        errors.append("No eligible annual SEC financial period is available.")
+    years = assumptions.get("forecast_years", 5)
+    if not isinstance(years, int) or not 1 <= years <= 10:
+        errors.append("Forecast horizon must be an integer from 1 to 10.")
+        years = 5
+    rates = assumptions.get("forecast", [])
+    if len(rates) != years:
+        errors.append(f"Provide exactly {years} annual forecast rows.")
+    for index, row in enumerate(rates[:years], start=1):
+        required = ["revenue_growth", "tax_rate"]
+        if model == "fcff_wacc":
+            required += ["ebit_margin", "da_pct_revenue", "capex_pct_revenue", "nwc_pct_revenue"]
+        elif model == "fcfe_cost_equity":
+            required += ["net_income_margin", "da_pct_revenue", "capex_pct_revenue",
+                         "nwc_pct_revenue", "net_borrowing_pct_revenue"]
+        else:
+            required += ["net_income_margin", "da_pct_revenue", "total_capex_pct_revenue",
+                         "maintenance_capex_share", "nwc_pct_revenue"]
+        for key in required:
+            value = _number(row.get(key))
+            if value is None:
+                errors.append(f"Year {index}: {key.replace('_', ' ')} is required.")
+            elif key in {"tax_rate", "maintenance_capex_share"} and not 0 <= value <= 1:
+                errors.append(f"Year {index}: {key.replace('_', ' ')} must be between 0% and 100%.")
+            elif key.endswith("_pct_revenue") and not -2 <= value <= 2:
+                errors.append(f"Year {index}: {key.replace('_', ' ')} is outside the supported -200% to 200% range.")
+    discount_key = "wacc" if model == "fcff_wacc" else "cost_of_equity"
+    discount_rate = _number(assumptions.get(discount_key))
+    terminal_growth = _number(assumptions.get("terminal_growth"))
+    if discount_rate is None or not 0 < discount_rate < 1:
+        errors.append(f"{discount_key.replace('_', ' ').upper()} must be entered as a decimal between 0 and 1.")
+    if terminal_growth is None or not -0.05 <= terminal_growth <= 0.10:
+        errors.append("Terminal growth must be entered as a decimal between -5% and 10%.")
+    elif discount_rate is not None and terminal_growth >= discount_rate:
+        errors.append("Terminal growth must be lower than the discount rate.")
+    if model == "fcff_wacc":
+        for metric in ("cash_and_equivalents", "short_term_debt",
+                       "long_term_debt_current", "long_term_debt_noncurrent", "diluted_shares"):
+            if metric not in metrics:
+                errors.append(f"Missing eligible SEC input needed for equity bridge or per-share value: {metric.replace('_', ' ')}.")
+    if model in {"fcfe_cost_equity", "owner_earnings"} and "diluted_shares" not in metrics:
+        errors.append("Missing eligible diluted weighted-average share count; per-share value cannot be calculated.")
+    if model == "owner_earnings" and "cash_and_equivalents" not in metrics:
+        errors.append("Missing eligible cash balance; equity value bridge cannot be completed.")
+    if model == "owner_earnings":
+        for metric in ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent"):
+            if metric not in metrics:
+                errors.append(f"Missing eligible debt input for equity bridge: {metric.replace('_', ' ')}.")
+    return errors
+
+
+def _pv(value: float, rate: float, year: int) -> float:
+    return value / ((1.0 + rate) ** year)
+
+
+def _build_forecast(model: str, snapshot: dict[str, Any], assumptions: dict[str, Any]) -> list[dict[str, Any]]:
+    m = snapshot["metrics"]
+    base_revenue = m["revenue"]["value"]
+    base_da = m["depreciation_and_amortization"]["value"]
+    base_capex = m["capital_expenditures"]["value"]
+    base_net_income = m.get("net_income", {}).get("value")
+    base_ebit = m.get("operating_income", {}).get("value")
+    previous_revenue = base_revenue
+    rows = []
+    for year, a in enumerate(assumptions["forecast"], start=1):
+        revenue = previous_revenue * (1 + a["revenue_growth"])
+        delta_nwc = (revenue - previous_revenue) * a["nwc_pct_revenue"]
+        da = revenue * a["da_pct_revenue"]
+        capex_pct = a.get("capex_pct_revenue", a.get("total_capex_pct_revenue"))
+        capex = revenue * capex_pct
+        tax_rate = a["tax_rate"]
+        row = {"year": year, "revenue": revenue, "revenue_growth": a["revenue_growth"],
+               "da": da, "capex": capex, "delta_nwc": delta_nwc,
+               "tax_rate": tax_rate}
+        if model == "fcff_wacc":
+            ebit = revenue * a["ebit_margin"]
+            nopat = ebit * (1 - tax_rate)
+            fcff = nopat + da - capex - delta_nwc
+            row.update({"ebit": ebit, "ebit_margin": a["ebit_margin"], "nopat": nopat,
+                        "fcf": fcff, "formula": "EBIT × (1 − tax rate) + D&A − capital expenditure − change in NWC"})
+        elif model == "fcfe_cost_equity":
+            net_income = revenue * a["net_income_margin"]
+            net_borrowing = revenue * a["net_borrowing_pct_revenue"]
+            fcfe = net_income + da - capex - delta_nwc + net_borrowing
+            row.update({"net_income": net_income, "net_income_margin": a["net_income_margin"],
+                        "net_borrowing": net_borrowing, "fcf": fcfe,
+                        "formula": "Net income + D&A − capital expenditure − change in NWC + net borrowing"})
+        else:
+            net_income = revenue * a["net_income_margin"]
+            maintenance_capex = capex * a["maintenance_capex_share"]
+            owner_earnings = net_income + da - maintenance_capex - delta_nwc
+            row.update({"net_income": net_income, "net_income_margin": a["net_income_margin"],
+                        "maintenance_capex": maintenance_capex,
+                        "maintenance_capex_share": a["maintenance_capex_share"],
+                        "fcf": owner_earnings,
+                        "formula": "Net income + D&A − estimated maintenance capex − change in NWC"})
+        rows.append(row)
+        previous_revenue = revenue
+    return rows
+
+
+def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, Any]) -> dict[str, Any]:
+    """Calculate one DCF only when required reported data and assumptions exist."""
+    errors = validate_assumptions(model, snapshot, assumptions)
+    if errors:
+        return {"status": "blocked", "errors": errors, "model": model,
+                "model_label": MODEL_LABELS.get(model, model)}
+    forecast = _build_forecast(model, snapshot, assumptions)
+    discount_key = "wacc" if model == "fcff_wacc" else "cost_of_equity"
+    discount_rate = float(assumptions[discount_key])
+    terminal_growth = float(assumptions["terminal_growth"])
+    terminal_cash_flow = forecast[-1]["fcf"] * (1 + terminal_growth)
+    terminal_value = terminal_cash_flow / (discount_rate - terminal_growth)
+    pv_forecast = sum(_pv(row["fcf"], discount_rate, row["year"]) for row in forecast)
+    pv_terminal = _pv(terminal_value, discount_rate, len(forecast))
+    total_value = pv_forecast + pv_terminal
+    m = snapshot["metrics"]
+    cash = m.get("cash_and_equivalents", {}).get("value", 0.0)
+    debt_metrics = ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent")
+    debt = sum(m.get(metric, {}).get("value", 0.0) for metric in debt_metrics)
+    shares = m["diluted_shares"]["value"]
+    if shares <= 0:
+        return {"status": "blocked", "errors": ["Diluted weighted-average shares must be positive."],
+                "model": model, "model_label": MODEL_LABELS[model]}
+    if model == "fcff_wacc":
+        enterprise_value = total_value
+        equity_value = enterprise_value + cash - debt
+        valuation_basis = "Enterprise value discounted from unlevered free cash flow; bridge adds cash and subtracts reported debt."
+    else:
+        enterprise_value = None
+        equity_value = total_value
+        if model == "owner_earnings":
+            # Owner earnings is an equity cash-flow measure, so bridge is not
+            # mathematically required; cash and debt are shown as context only.
+            valuation_basis = "Equity value discounted directly from owner earnings; no enterprise-value bridge is applied."
+        else:
+            valuation_basis = "Equity value discounted directly from levered free cash flow to equity; no enterprise-value bridge is applied."
+    per_share = equity_value / shares
+    calculation_trace = [
+        {"step": "PV of explicit forecast", "formula": "Σ FCF_t / (1 + discount rate)^t",
+         "value": pv_forecast, "unit": "USD", "inputs": f"{len(forecast)} annual cash flows; {discount_rate:.6f} discount rate"},
+        {"step": "Terminal value", "formula": "FCF_n × (1 + g) / (discount rate − g)",
+         "value": terminal_value, "unit": "USD", "inputs": f"terminal FCF {forecast[-1]['fcf']:.2f}; g {terminal_growth:.6f}"},
+        {"step": "PV of terminal value", "formula": "Terminal value / (1 + discount rate)^n",
+         "value": pv_terminal, "unit": "USD", "inputs": f"terminal value {terminal_value:.2f}; n {len(forecast)}"},
+    ]
+    if model == "fcff_wacc":
+        calculation_trace.extend([
+            {"step": "Enterprise value", "formula": "PV explicit FCFF + PV terminal value",
+             "value": enterprise_value, "unit": "USD", "inputs": "Unlevered FCFF discounted at WACC"},
+            {"step": "Equity value", "formula": "Enterprise value + cash − total debt",
+             "value": equity_value, "unit": "USD", "inputs": f"cash {cash:.2f}; total debt {debt:.2f}"},
+        ])
+    else:
+        calculation_trace.append({"step": "Equity value", "formula": "PV explicit equity cash flows + PV terminal value",
+                                 "value": equity_value, "unit": "USD", "inputs": valuation_basis})
+    return {
+        "status": "calculated", "model": model, "model_label": MODEL_LABELS[model],
+        "base_period": snapshot["base_period"], "currency": "USD",
+        "forecast": forecast, "discount_rate": discount_rate,
+        "terminal_growth": terminal_growth, "pv_forecast": pv_forecast,
+        "terminal_value": terminal_value, "pv_terminal": pv_terminal,
+        "enterprise_value": enterprise_value, "equity_value": equity_value,
+        "cash": cash, "total_debt": debt, "diluted_shares": shares,
+        "value_per_share": per_share, "valuation_basis": valuation_basis,
+        "calculation_trace": calculation_trace,
+        "source_fact_ids": sorted({item.get("fact_id", "") for item in m.values() if item.get("fact_id")}),
+        "methodology_version": METHODOLOGY_VERSION,
+    }
+
+
+def save_valuation_run(path: str | Path, company: str, entity_id: str, ticker: str,
+                       result: dict[str, Any], assumptions: dict[str, Any],
+                       assumption_sources: dict[str, dict[str, str]]) -> dict[str, str]:
+    """Append an immutable valuation snapshot and its exact input provenance."""
+    if result.get("status") != "calculated":
+        raise ValueError("Only a successfully calculated valuation can be saved.")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    run_id = _stable_id(company, entity_id, result["model"], datetime.now(timezone.utc).isoformat())
+    created_at = datetime.now(timezone.utc).isoformat()
+    run_row = {
+        "run_id": run_id, "created_at": created_at, "company": company,
+        "entity_id": entity_id, "ticker": ticker, "model": result["model"],
+        "model_label": result["model_label"], "methodology_version": METHODOLOGY_VERSION,
+        "base_period": result["base_period"], "currency": result["currency"],
+        "assumptions_json": json.dumps(assumptions, sort_keys=True),
+        "assumption_sources_json": json.dumps(assumption_sources, sort_keys=True),
+        "source_fact_ids_json": json.dumps(result["source_fact_ids"]),
+        "result_json": json.dumps(result, sort_keys=True),
+    }
+    fields = list(run_row)
+    existing = []
+    if path.exists():
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            existing = list(reader)
+            fields = list(reader.fieldnames or fields)
+            for key in run_row:
+                if key not in fields:
+                    fields.append(key)
+    existing.append(run_row)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    with temp.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(existing)
+    temp.replace(path)
+    return {"run_id": run_id, "created_at": created_at}
+
+
+def build_input_audit_rows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    for metric, item in sorted(snapshot.get("metrics", {}).items()):
+        rows.append({
+            "Metric": metric.replace("_", " ").title(),
+            "Reported value": item["value"],
+            "Unit": item["unit"],
+            "Period end": item["period_end"],
+            "Filing date": item["filed"],
+            "Form": item["form"],
+            "Fact ID": item["fact_id"],
+            "Taxonomy tag": item.get("taxonomy_tag", ""),
+            "Source": item["source_url"],
+            "Derivation": item["derivation_method"],
+        })
+    return rows
