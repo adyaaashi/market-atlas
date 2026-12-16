@@ -104,10 +104,10 @@ def extract_organization_mentions(sentence):
         if len(name)<2 or name.casefold() in stop_names or name.upper().rstrip("S") in {"GPU","CPU","AI","ML","API","LLM","SAAS","PAAS","IAAS"} or len(name.split())>5:
             continue
         tokens=name.split()
-        distinctive=bool(re.search(r"[a-z][A-Z]",name) or re.search(r"\\b[A-Z]{2,}\\b",name))
+        distinctive=bool(re.search(r"[a-z][A-Z]",name) or re.search(r"\b[A-Z]{2,}\b",name))
         proper_phrase=len(tokens)>=2 and all(token[0].isupper() for token in tokens if token not in {"of","the"})
         near_predicate=any(abs(match.start()-position)<=65 for position in relation_positions)
-        listed_with_entity=bool(re.search(r"(?:\\band|,)\\s*$",sentence[:match.start()],re.I))
+        listed_with_entity=bool(re.search(r"(?:\band|,)\s*$",sentence[:match.start()],re.I))
         if distinctive or proper_phrase or near_predicate or listed_with_entity:
             possible.append((match.start(),match.start()+len(name),name))
     mentions=[]; occupied=[]
@@ -157,7 +157,7 @@ def extract_company_claims(entity,documents,registry):
     for doc in enriched:
         corpus="\n".join(x for x in (doc.get("title",""),doc.get("summary",""),doc.get("full_text","")) if x)
         previous_company_ids=set()
-        for sentence in re.split(r"(?<=[.!?])\\s+",corpus):
+        for sentence in re.split(r"(?<=[.!?])\s+",corpus):
             if not sentence.strip(): continue
             # Stage 1 extracts organization spans without registry constraints.
             # Stage 2 resolves those spans against canonical entities.
@@ -168,7 +168,7 @@ def extract_company_claims(entity,documents,registry):
                 # sentence named that company and no other organization, and
                 # this sentence names one other organization plus an anaphor.
                 distinct_ids={m["entity_id"] for m in mentions}
-                anaphor=re.search(r"\\b(?:it|its|they|their|we|our|us|ourselves|the company|the group|the issuer)\\b",sentence,re.I)
+                anaphor=re.search(r"\b(?:it|its|they|their|we|our|us|ourselves|the company|the group|the issuer)\b",sentence,re.I)
                 if previous_company_ids=={entity["entity_id"]} and len(distinct_ids)==1 and anaphor:
                     mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":anaphor.start(),"end":anaphor.end(),"surface":anaphor.group(0),"registered":True,"contextual_reference":True})
                     mentions.sort(key=lambda row:row["start"])
