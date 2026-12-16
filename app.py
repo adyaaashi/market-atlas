@@ -362,9 +362,14 @@ collected_documents = load_csv(DATA_DIR / "collected_documents.csv")
 # Focal-company research is a separate acquisition corpus, but its documents
 # are also surfaced in company profiles and explicitly remain Needs review.
 company_research_documents = load_csv(DATA_DIR / "company_research_documents.csv")
-known_document_urls = {row.get("url", "") for row in collected_documents if row.get("url")}
+known_company_document_keys = {
+    (entity_id, row.get("url", ""))
+    for row in collected_documents if row.get("url")
+    for entity_id in (row.get("entity_ids", "") or "").split("|")
+}
 for research_doc in company_research_documents:
-    if research_doc.get("url") and research_doc["url"] in known_document_urls:
+    research_key = (research_doc.get("focal_entity_id", ""), research_doc.get("url", ""))
+    if research_doc.get("url") and research_key in known_company_document_keys:
         continue
     collected_documents.append({
         "document_id": research_doc.get("document_id", ""),
@@ -384,7 +389,7 @@ for research_doc in company_research_documents:
         "relevance_score": "",
     })
     if research_doc.get("url"):
-        known_document_urls.add(research_doc["url"])
+        known_company_document_keys.add(research_key)
 normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
 relationship_lifecycle_candidates = [
     row for row in discovered_candidates
