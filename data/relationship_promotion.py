@@ -99,7 +99,16 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
                 "relationship_id": "", "validation_errors": errors}
     items = _evidence_items(candidate)
     description = candidate.get("discovery_reason") or candidate.get("evidence_excerpt", "")
-    relation = next((row for row in relationships if row.get("relationship_id") == relationship_id), None)
+    symmetric = kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}
+    endpoint_key = tuple(sorted((source, target))) if symmetric else (source, target)
+    relation = next((row for row in relationships
+        if row.get("relationship_type") == kind and
+        (tuple(sorted((row.get("source_id", ""), row.get("target_id", ""))) if symmetric
+         else (row.get("source_id", ""), row.get("target_id", ""))) == endpoint_key), None)
+    if relation is not None:
+        relationship_id = relation.get("relationship_id") or relationship_id
+        relation["evidence_status"] = "Documented"
+        relation["description"] = relation.get("description") or description
     if relation is None:
         relation = {
             "relationship_id": relationship_id, "source_id": source, "target_id": target,
