@@ -58,7 +58,7 @@ def discover_from_sec_sections(entities, filings):
         if not issuer or not text:
             continue
         form = (filing.get("form") or filing.get("form_type") or "").upper()
-        if form and form not in {"10-K", "20-F", "10-K/A", "20-F/A", "40-F", "10-Q", "6-K"}:
+        if form and form not in {"10-K", "20-F", "10-K/A", "20-F/A", "40-F", "10-Q", "10-Q/A", "6-K", "8-K", "8-K/A"}:
             continue
         for section in classify_filing_sections(text):
             excerpt = section["text"]
