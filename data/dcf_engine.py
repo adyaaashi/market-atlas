@@ -106,7 +106,7 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
         if not period_class and period_end:
             if metric in BALANCE_METRICS or (metric in SHARE_METRICS and not period_start):
                 period_class = "point_in_time"
-            elif metric in FLOW_METRICS and period_start:
+            elif (metric in FLOW_METRICS or metric in SHARE_METRICS) and period_start:
                 duration = (period_end - period_start).days + 1
                 if 330 <= duration <= 400:
                     period_class = "annual"
