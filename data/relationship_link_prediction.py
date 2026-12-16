@@ -69,7 +69,11 @@ def rank_investigative_links(entities, relationships, co_mention_leads,
         for row in entities or []
         if row.get("entity_type", "").casefold() == "company" and row.get("entity_id")
     }
-    neighbors, confirmed_pairs = _build_graph(relationships)
+    company_relationships = [
+        row for row in (relationships or [])
+        if row.get("source_id") in company_ids and row.get("target_id") in company_ids
+    ]
+    neighbors, confirmed_pairs = _build_graph(company_relationships)
     co_mentions = {}
     for lead in co_mention_leads or []:
         pair = tuple(sorted((lead.get("source_id", ""), lead.get("target_id", ""))))
