@@ -453,6 +453,14 @@ lifecycle_records = build_relationship_lifecycle(
 )
 lifecycle_candidates = [row for row in lifecycle_records if row.get("record_kind") == "candidate"]
 lifecycle_recorded = [row for row in lifecycle_records if row.get("record_kind") == "recorded_relationship"]
+lifecycle_status_by_id = {
+    row.get("relationship_id"): row.get("lifecycle_status")
+    for row in lifecycle_recorded if row.get("relationship_id")
+}
+current_verified_relationships = [
+    row for row in documented_relationships
+    if lifecycle_status_by_id.get(row.get("relationship_id")) == "active_evidence"
+]
 signal_rows = load_csv(DATA_DIR / "intelligence_signals.csv")
 source_state_rows = load_csv(DATA_DIR / "source_state.csv")
 collection_run_rows = load_csv(DATA_DIR / "collection_runs.csv")
