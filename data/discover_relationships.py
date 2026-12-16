@@ -203,15 +203,28 @@ def select_pair(mentions, trigger):
 
 
 def classify_claim(sentence, trigger):
-    before = sentence[max(0, trigger["start"] - 55):trigger["start"]]
-    after = sentence[trigger["end"]:trigger["end"] + 55]
-    if ENDED_RELATIONSHIP_RE.search(sentence) and not re.search(r"\b(?:not|never|denied|did not)\s+(?:\w+\s+){0,2}(?:end|terminate|expire|cancel|dissolve)\b", sentence, re.I):
+    # Keep lifecycle and negation cues local to the relationship predicate.
+    # A sentence may contain multiple clauses; a "not" in an unrelated clause
+    # must not erase an otherwise asserted company relationship.
+    before = sentence[max(0, trigger["start"] - 100):trigger["start"]]
+    after = sentence[trigger["end"]:trigger["end"] + 100]
+    before_tokens = before.split()
+    after_tokens = after.split()
+    local_before = " ".join(before_tokens[-10:])
+    local_after = " ".join(after_tokens[:10])
+    local_context = local_before + " " + trigger.get("trigger", "") + " " + local_after
+    ended = ENDED_RELATIONSHIP_RE.search(local_context)
+    negated_ending = re.search(
+        r"\b(?:not|never|denied|did not)\s+(?:\w+\s+){0,2}(?:end|terminate|expire|cancel|dissolve)\b",
+        local_context, re.I,
+    )
+    if ended and not negated_ending:
         return "ended"
-    if NEGATION_RE.search(before) or re.match(r"\s*(?:not|never|no longer)\b", after, re.I):
+    if NEGATION_RE.search(local_before) or re.match(r"\s*(?:not|never|no longer)\b", local_after, re.I):
         return "negated"
-    if UNCERTAINTY_RE.search(sentence):
+    if UNCERTAINTY_RE.search(local_context):
         return "uncertain"
-    if FUTURE_RE.search(sentence):
+    if FUTURE_RE.search(local_context):
         return "planned"
     return "asserted"
 
