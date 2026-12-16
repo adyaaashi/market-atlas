@@ -263,6 +263,11 @@ valid_relationships = [
     if r.get("source_id") in node_lookup and r.get("target_id") in node_lookup
 ]
 documented_relationships = [r for r in valid_relationships if r.get("evidence_status", "").casefold() in {"documented", "verified"}]
+current_verified_relationships = [
+    r for r in documented_relationships
+    if (r.get("claim_status") or "asserted").casefold() not in {"planned", "uncertain", "ended", "disputed", "rejected", "not_established"}
+    and not r.get("valid_to")
+]
 
 # Optional data files.
 articles = load_csv(NEWS_FILE)
@@ -488,7 +493,7 @@ if page == "Market Map":
         selected_status = st.selectbox("Evidence", statuses, key="map_evidence_filter")
     with filter_cols[2]:
         company_ids = {n["entity_id"] for n in nodes if n.get("entity_type") == "Company"}
-        company_relationships = [r for r in valid_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
+        company_relationships = [r for r in current_verified_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
         relationship_types = ["All relationship types"] + sorted({r.get("relationship_type", "Other") for r in company_relationships})
         selected_relationship_type = st.selectbox("Relationship", relationship_types, key="map_relationship_filter")
     with filter_cols[3]:
@@ -1871,7 +1876,7 @@ elif page == "Ecosystem Graph":
     st.markdown('<div class="atlas-kicker">Companies, technologies and infrastructure</div>', unsafe_allow_html=True)
     st.title("Ecosystem Graph")
     st.caption("A separate multi-entity view. Only documented or verified relationships are shown; illustrative sector links and predicted leads are excluded.")
-    ecosystem = build_ecosystem_graph(nodes, valid_relationships)
+    ecosystem = build_ecosystem_graph(nodes, current_verified_relationships)
     summary = graph_coverage_summary(ecosystem)
     graph_cols = st.columns(3)
     graph_cols[0].metric("Registered entities", summary["nodes"])
@@ -1922,7 +1927,7 @@ elif page == "Ecosystem Graph":
         } for edge in ecosystem["edges"]], use_container_width=True, hide_index=True)
     st.caption("The graph does not manufacture product nodes. A product or technology appears as a connected node only after it is registered and an evidence-backed edge is accepted.")
     st.subheader("Structural similarity research leads")
-    embeddings = build_random_walk_embeddings(nodes, valid_relationships)
+    embeddings = build_random_walk_embeddings(nodes, current_verified_relationships)
     embedding_leads = rank_embedding_similarity(embeddings, top_n=20)
     lead_names = {node["entity_id"]: node["name"] for node in nodes}
     if embedding_leads:
@@ -1935,7 +1940,7 @@ elif page == "Ecosystem Graph":
         } for row in embedding_leads], use_container_width=True, hide_index=True)
     else:
         st.info("The verified graph is currently too sparse to produce positive embedding-similarity leads.")
-    bipartite = analyze_company_technology_bipartite(nodes, valid_relationships)
+    bipartite = analyze_company_technology_bipartite(nodes, current_verified_relationships)
     st.subheader("Company ↔ technology structure")
     st.metric("Verified company–technology links", bipartite["verified_bipartite_edge_count"])
     if bipartite["shared_technology_leads"]:
