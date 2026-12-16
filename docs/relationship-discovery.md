@@ -22,7 +22,7 @@ relationships.
 | Licensing | Grant/license to, license from, licensing agreement | Licensor → licensee |
 | Competition | Explicit competitor/rival/competes-with disclosures | Symmetric; taxonomy overlap alone is insufficient |
 
-Each profile has its own trigger vocabulary, role handling, review-score weights,
+Each relationship type has a dedicated detector function and role resolver, plus its own trigger vocabulary, review-score weights,
 and relationship-specific positive/negative evidence adjustments. The
 relationship-specific adjustment rewards evidence such as completed deals,
 production deployments, long-term supply agreements, exclusive licenses, or
