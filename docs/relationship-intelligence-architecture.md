@@ -43,7 +43,7 @@ The section parser is intentionally conservative and depends on recognizable hea
 
 ### 5. Ecosystem graph
 
-The module data/ecosystem_graph.py creates a separate graph projection from canonical entities and documented/verified edges. It supports Company, Technology, Industry, Event and other entity types. The existing company-only graph is not replaced.
+The module data/ecosystem_graph.py creates a separate graph projection from canonical entities and documented/verified current edges. Planned, uncertain, disputed, ended or explicitly valid-to-expired claims remain in the evidence/lifecycle records but are not drawn as current edges. It supports Company, Technology, Industry, Event and other entity types. The existing company-only graph is not replaced.
 
 Only records marked documented, verified, accepted or confirmed are included. Illustrative sector links and graph predictions are excluded. The separate module data/ecosystem_relationship_discovery.py extracts explicit company-to-technology, company-to-industry, event-to-company and similar structural predicates into data/ecosystem_relationship_candidates.csv. These candidates use registered entity IDs and remain review-only. The Relationship Review page can promote them after a human checks the source and direction. The graph module does not invent product nodes; product entities must be registered and each edge must have evidence before it is shown.
 
@@ -76,7 +76,7 @@ The module data/relationship_ontology.py defines source and target roles for all
 
 ### 9. Human-controlled promotion
 
-The module data/relationship_promotion.py validates canonical company endpoints and requires a source URL plus supporting excerpt before acceptance. A human decision is required. Acceptance writes a stable canonical relationship ID and evidence rows; rejection records a decision without creating an edge. Existing relationships are updated rather than duplicated when the same pair and type is reviewed again.
+The module data/relationship_promotion.py validates canonical endpoints and requires a source URL plus supporting excerpt before acceptance. A human decision is required. Acceptance writes a stable canonical relationship ID and evidence rows; rejection records a decision without creating an edge. Existing relationships are updated rather than duplicated when the same pair and type is reviewed again.
 
 The application exposes this process in Relationship Review. The candidate store remains separate from the canonical graph.
 
