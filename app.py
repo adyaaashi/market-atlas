@@ -410,7 +410,8 @@ source_state_rows = load_csv(DATA_DIR / "source_state.csv")
 collection_run_rows = load_csv(DATA_DIR / "collection_runs.csv")
 data_quality = build_data_quality_report(
     collected_documents, nodes, source_state_rows, collection_run_rows,
-    normalized_financials
+    normalized_financials, relationships=valid_relationships,
+    relationship_candidates=discovered_candidates
 )
 event_documents = list(collected_documents)
 for signal in signal_rows:
@@ -1063,6 +1064,35 @@ elif page == "Source Intelligence":
         if data_quality["companies_without_documents"]:
             st.warning("No collected documents currently match: " +
                        ", ".join(data_quality["companies_without_documents"]))
+
+    with st.expander("Relationship taxonomy and classification quality"):
+        recorded_audit = data_quality["relationship_type_audit"]
+        candidate_audit = data_quality["candidate_type_audit"]
+        canonical_rows = [
+            {"Canonical relationship": kind, "Recorded rows": count}
+            for kind, count in recorded_audit["canonical_counts"].items()
+        ]
+        st.dataframe(canonical_rows, use_container_width=True, hide_index=True)
+        st.caption(
+            "Structural entity-graph predicates, neutral market-overlap leads, "
+            "and unknown labels are counted separately; none are silently treated "
+            "as one of the ten direct company relationship types."
+        )
+        audit_cols = st.columns(4)
+        audit_cols[0].metric("Structural predicates", sum(recorded_audit["structural_type_counts"].values()))
+        audit_cols[1].metric("Legacy labels", sum(recorded_audit["legacy_alias_counts"].values()))
+        audit_cols[2].metric("Unknown recorded labels", sum(recorded_audit["unknown_type_counts"].values()))
+        audit_cols[3].metric("Market-overlap leads", sum(candidate_audit["investigative_lead_counts"].values()))
+        if recorded_audit["legacy_alias_counts"] or recorded_audit["unknown_type_counts"]:
+            st.warning(
+                "Relationship registry labels need review: "
+                + str({
+                    "legacy_aliases": recorded_audit["legacy_alias_counts"],
+                    "unknown": recorded_audit["unknown_type_counts"],
+                })
+            )
+        if candidate_audit["unknown_type_counts"]:
+            st.warning("Unknown candidate labels: " + str(candidate_audit["unknown_type_counts"]))
 
     company_nodes = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
