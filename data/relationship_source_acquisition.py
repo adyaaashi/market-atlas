@@ -17,6 +17,25 @@ def _read(path):
         return list(csv.DictReader(handle))
 
 
+SOURCE_CHANNELS = {
+    "annual_and_sec_filings": "Annual reports and SEC issuer filings",
+    "official_company_announcements": "Company investor-relations releases and official newsrooms",
+    "product_and_technical_documentation": "Product, developer, and technical documentation",
+    "government_and_regulatory_filings": "Government procurement and regulatory disclosures",
+    "industry_publications": "Independent industry and technology publications",
+    "financial_disclosures": "Earnings releases, customer concentration, and financial statements",
+}
+
+RELATIONSHIP_SOURCE_MAP = {
+    "customers_and_deployments": ["annual_and_sec_filings", "government_and_regulatory_filings", "financial_disclosures", "industry_publications"],
+    "suppliers_and_manufacturing": ["annual_and_sec_filings", "official_company_announcements", "financial_disclosures", "industry_publications"],
+    "strategic_partnerships": ["official_company_announcements", "industry_publications", "annual_and_sec_filings"],
+    "technology_integrations": ["product_and_technical_documentation", "official_company_announcements", "industry_publications"],
+    "investments_and_ownership": ["annual_and_sec_filings", "financial_disclosures", "official_company_announcements"],
+    "competition_and_segments": ["annual_and_sec_filings", "industry_publications", "financial_disclosures"],
+}
+
+
 RELATIONSHIP_QUERY_TEMPLATES = {
     "customers_and_deployments": '("major customer" OR "customer relationship" OR "selected by" OR deployment OR "purchase order")',
     "suppliers_and_manufacturing": '("critical supplier" OR "key supplier" OR "supply agreement" OR "manufacturing partner" OR "contract manufacturer" OR "sources from")',
@@ -37,7 +56,8 @@ def build_relationship_query_plan(entity):
     return [
         {"entity_id": entity.get("entity_id", ""), "company": entity.get("name", ""),
          "category": category, "query": "(" + identity + ") " + template,
-         "relationship_types": category}
+         "relationship_types": category,
+         "recommended_source_channels": [SOURCE_CHANNELS[key] for key in RELATIONSHIP_SOURCE_MAP.get(category, [])]}
         for category, template in RELATIONSHIP_QUERY_TEMPLATES.items()
         if identity
     ]
@@ -83,6 +103,7 @@ def build_relationship_coverage(entities, documents, candidates, searched_catego
             output.append({"entity_id": entity_id, "company": entity.get("name", entity_id),
                            "category": category, "documents_found": document_count,
                            "candidates_found": candidate_count, "search_status": status,
+                           "recommended_source_channels": "; ".join(SOURCE_CHANNELS[key] for key in RELATIONSHIP_SOURCE_MAP.get(category, [])),
                            "interpretation": "No candidate found is not evidence that no real relationship exists."})
     return output
 
@@ -107,7 +128,7 @@ def _category_for_type(kind):
 def write_relationship_coverage(rows, path=None):
     path = Path(path) if path else DATA_DIR / "relationship_coverage.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["entity_id", "company", "category", "documents_found", "candidates_found", "search_status", "interpretation"]
+    fields = ["entity_id", "company", "category", "documents_found", "candidates_found", "search_status", "recommended_source_channels", "interpretation"]
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
