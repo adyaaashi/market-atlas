@@ -429,24 +429,30 @@ def derive_quarterly_facts(path: str | Path, issuer_id: str,
     with dcf_database(path) as connection:
         rows = connection.execute(
             """SELECT n.normalized_fact_id, n.canonical_metric, n.normalized_value,
-                      n.normalized_unit, n.fiscal_year, n.period_class,
+                      n.normalized_unit, n.period_class,
                       r.period_start, r.period_end
                FROM dcf_normalized_facts n
                JOIN dcf_raw_facts r USING (raw_fact_id)
                WHERE n.issuer_id=? AND n.period_class IN
                      ('quarter','six_month_ytd','nine_month_ytd','annual')
-               ORDER BY n.canonical_metric, n.fiscal_year, r.period_end""",
+               ORDER BY n.canonical_metric, r.period_end""",
             (issuer_id,),
         ).fetchall()
+        # Derived quarter rows are reproducible from the preserved normalized
+        # observations, so replace the issuer's prior materialization on rebuild.
+        connection.execute("DELETE FROM dcf_derived_facts WHERE issuer_id=?", (issuer_id,))
         groups = {}
         reported_quarters = set()
         for row in rows:
+            # As with annual selections, use the observation's period end rather
+            # than SEC Company Facts' filing-year metadata.
+            fiscal_year = str(row["period_end"] or "")[:4]
             if row["period_class"] == "quarter":
                 reported_quarters.add((
-                    row["canonical_metric"], row["normalized_unit"], row["fiscal_year"],
+                    row["canonical_metric"], row["normalized_unit"], fiscal_year,
                     row["period_start"], row["period_end"],
                 ))
-            key = (row["canonical_metric"], row["normalized_unit"], row["fiscal_year"],
+            key = (row["canonical_metric"], row["normalized_unit"], fiscal_year,
                    row["period_start"])
             groups.setdefault(key, []).append(dict(row))
         created = 0
