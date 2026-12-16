@@ -39,7 +39,6 @@ class NetworkAnalysisTests(unittest.TestCase):
         self.assertGreater(metrics["C"]["betweenness_centrality"], 0)
         self.assertEqual(metrics["A"]["betweenness_centrality"], 0)
 
-
     def test_direction_and_relationship_type_diversity_are_preserved(self):
         nodes = NODES[:3]
         relationships = [
@@ -55,7 +54,8 @@ class NetworkAnalysisTests(unittest.TestCase):
         self.assertEqual(metrics["B"]["relationship_type_count"], 2)
         self.assertGreater(metrics["B"]["relationship_type_diversity"], 0)
         self.assertEqual(result["typed_verified_relationship_count"], 3)
-\n    def test_network_metrics_are_bounded_and_company_only(self):
+
+    def test_network_metrics_are_bounded_and_company_only(self):
         result = analyze_company_network(NODES, [])
         self.assertEqual(result["company_count"], 4)
         for metric in result["metrics"].values():
