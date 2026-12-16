@@ -359,6 +359,32 @@ page = st.session_state.atlas_navigation
 # Build the two analytical views from the same source-backed data contracts.
 subsector_rows = load_csv(DATA_DIR / "subsectors.csv")
 collected_documents = load_csv(DATA_DIR / "collected_documents.csv")
+# Focal-company research is a separate acquisition corpus, but its documents
+# are also surfaced in company profiles and explicitly remain Needs review.
+company_research_documents = load_csv(DATA_DIR / "company_research_documents.csv")
+known_document_urls = {row.get("url", "") for row in collected_documents if row.get("url")}
+for research_doc in company_research_documents:
+    if research_doc.get("url") and research_doc["url"] in known_document_urls:
+        continue
+    collected_documents.append({
+        "document_id": research_doc.get("document_id", ""),
+        "entity_ids": research_doc.get("focal_entity_id", ""),
+        "entity_names": research_doc.get("focal_company", ""),
+        "title": research_doc.get("title", ""),
+        "published": research_doc.get("published", ""),
+        "url": research_doc.get("url", ""),
+        "domain": research_doc.get("domain", ""),
+        "source_name": research_doc.get("source_name", ""),
+        "source_type": research_doc.get("source_type", "independent_discovery"),
+        "trust_tier": research_doc.get("trust_tier", "medium"),
+        "summary": research_doc.get("summary") or research_doc.get("full_text", "")[:1200],
+        "filter_status": "needs_review",
+        "filter_reasons": "company_specific_research_requires_review",
+        "quality_score": "",
+        "relevance_score": "",
+    })
+    if research_doc.get("url"):
+        known_document_urls.add(research_doc["url"])
 normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
 relationship_lifecycle_candidates = [
     row for row in discovered_candidates
