@@ -370,7 +370,7 @@ if "atlas_navigation" not in st.session_state:
     st.session_state.atlas_navigation = "Market Map"
 if st.session_state.atlas_navigation == "Relationship Review":
     st.session_state.atlas_navigation = "Relationship Research Queue"
-if st.session_state.atlas_navigation in {"Sector View", "Company View"}:
+if st.session_state.atlas_navigation == "Sector View":
     st.session_state.atlas_navigation = "Market Map"
 
 compass_svg = """
@@ -1699,9 +1699,22 @@ elif page == "Company Explorer":
     if not company_options:
         st.info("No companies are registered.")
     else:
-        selected_company_name = st.selectbox("Select a company",
-                                             [n["name"] for n in company_options],
-                                             key="company_view_selector")
+        explorer_query = st.text_input(
+            "Search companies",
+            placeholder="Type a company name or ticker (for example, AMD)",
+            key="company_explorer_search",
+        )
+        explorer_tickers = load_csv(DATA_DIR / "company_tickers.csv")
+        matching_companies = match_company_search(explorer_query, company_options, explorer_tickers)
+        explorer_options = matching_companies if explorer_query else company_options
+        if explorer_query and not explorer_options:
+            st.info("No registered company matches that name or ticker.")
+            explorer_options = company_options
+        selected_company_name = st.selectbox(
+            "Company profile",
+            [n["name"] for n in explorer_options],
+            key="company_view_selector",
+        )
         selected_company_node = next(n for n in company_options if n["name"] == selected_company_name)
         profile = build_company_view(selected_company_node["entity_id"], nodes, subsector_rows,
                                      valid_relationships, lifecycle_candidates, event_rows,
@@ -1864,6 +1877,22 @@ elif page == "Company Explorer":
                 st.caption(f"Coverage tier: {company_coverage.get('coverage_tier', 'unclassified')}")
                 for gap in company_coverage.get("coverage_gaps", []):
                     st.write("• " + gap)
+
+        with st.expander("Browse the wider entity registry"):
+            registry_query = st.text_input("Search companies, technologies and industries", key="company_explorer_registry_query")
+            registry_types = ["All types"] + sorted({node.get("entity_type", "Unknown") for node in nodes})
+            registry_type = st.selectbox("Registry type", registry_types, key="company_explorer_registry_type")
+            registry_rows = [
+                node for node in nodes
+                if (registry_type == "All types" or node.get("entity_type") == registry_type)
+                and (not registry_query or registry_query.casefold() in node.get("name", "").casefold()
+                     or registry_query.casefold() in node.get("description", "").casefold())
+            ]
+            st.dataframe([{
+                "Entity": node.get("name", ""),
+                "Type": node.get("entity_type", ""),
+                "Description": node.get("description", ""),
+            } for node in registry_rows], use_container_width=True, hide_index=True)
 
 elif page == "Stock Similarity":
     st.markdown('<div class="atlas-kicker">Market behavior, measured</div>', unsafe_allow_html=True)
