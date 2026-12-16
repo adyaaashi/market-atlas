@@ -305,6 +305,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     f"{archive_result['filing_documents_retrieved']:,} filing documents archived; "
                     f"{archive_result['facts_ingested']:,} raw facts ingested; "
                     f"{archive_result['selected_fact_periods']:,} fact periods selected; "
+                    f"{archive_result['derived_quarters']:,} standalone quarters derived; "
                     f"{archive_result['review_items_created']:,} items queued for review."
                 )
                 if archive_result["errors"]:
