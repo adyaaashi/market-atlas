@@ -185,19 +185,28 @@ RELATIONSHIP_DETECTORS = (
     _detect_competition,
 )
 
-def extract_relationship(sentence, mentions):
-    """Run each relationship algorithm independently and select its best claim."""
+def extract_relationships(sentence, mentions):
+    """Return every independently supported relationship type in this sentence.
+
+    Previously the ten detectors competed to return one closest trigger. This
+    discarded valid additional claims (for example, an investment and a cloud
+    agreement) when they appeared in the same sentence.
+    """
     if len({mention["entity_id"] for mention in mentions}) < 2:
-        return None
-    candidates = [
-        result for detector in RELATIONSHIP_DETECTORS
-        if (result := detector(sentence, mentions)) is not None
-    ]
-    if not candidates:
-        return None
-    selected = min(candidates, key=lambda result: result["_selection_rank"])
-    selected.pop("_selection_rank", None)
-    return selected
+        return []
+    candidates = []
+    for detector in RELATIONSHIP_DETECTORS:
+        result = detector(sentence, mentions)
+        if result is not None:
+            result.pop("_selection_rank", None)
+            candidates.append(result)
+    return candidates
+
+
+def extract_relationship(sentence, mentions):
+    """Backward-compatible single-result wrapper for older callers."""
+    candidates = extract_relationships(sentence, mentions)
+    return candidates[0] if candidates else None
 
 def _relationship_adjustment(kind, text):
     text = (text or "").casefold()

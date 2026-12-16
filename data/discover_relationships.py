@@ -11,9 +11,9 @@ import json
 import re
 from collections import defaultdict
 try:
-    from .relationship_algorithms import extract_relationship, score_relationship
+    from .relationship_algorithms import extract_relationships, score_relationship
 except ImportError:  # Support direct execution as a script.
-    from relationship_algorithms import extract_relationship, score_relationship
+    from relationship_algorithms import extract_relationships, score_relationship
 
 try:
     from .relationship_inference import discover_market_overlap_candidates
@@ -27,6 +27,11 @@ except ImportError:  # Support direct execution as a script.
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+
+try:
+    from .article_text import enrich_articles_with_full_text
+except ImportError:
+    from article_text import enrich_articles_with_full_text
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -287,6 +292,7 @@ def discover_from_records(entities, articles):
         regions = [
             ("headline", (article.get("title") or "").strip()),
             ("summary", (article.get("summary") or "").strip()),
+            ("full_text", (article.get("full_text") or article.get("article_text") or article.get("content") or "").strip()),
         ]
         article_key = article.get("article_id") or article.get("url", "")
         for region_name, region_text in regions:
@@ -314,56 +320,56 @@ def discover_from_records(entities, articles):
                         distinct.add(issuer_id)
                 if len(distinct) < 2:
                     continue
-                claim = extract_relationship(sentence, mentions)
-                if claim is None:
+                claims = extract_relationships(sentence, mentions)
+                if not claims:
                     continue
-                trigger = {
-                    "start": claim["trigger"]["start"],
-                    "end": claim["trigger"]["end"],
-                    "strength": 1.0,
-                    "trigger": claim["trigger"]["text"],
-                }
-                claim_status = classify_claim(sentence, trigger)
-                if claim_status == "negated":
-                    continue
-                source_entity, target_entity = claim["source"], claim["target"]
-                source_id, target_id = source_entity["entity_id"], target_entity["entity_id"]
-                # Canonicalize symmetric edges so reversed wording does not duplicate them.
-                if claim.get("direction_type") == "undirected" and source_id > target_id:
-                    source_entity, target_entity = target_entity, source_entity
-                    source_id, target_id = target_id, source_id
-                if source_id == target_id:
-                    continue
-                source_node, target_node = entity_lookup[source_id], entity_lookup[target_id]
-                domain = source_domain(article.get("url", ""))
-                source_score, source_kind = source_quality(domain)
-                context_quality = 1.0 if region_name == "headline" else 0.82
-                recency = recency_score(article.get("published", ""))
-                score_inputs = {
-                    "language": 1.0,
-                    "role_clarity": claim["role_clarity"],
-                    "context_quality": context_quality,
-                    "source_score": source_score,
-                    "corroboration": 0.0,
-                    "recency": recency,
-                }
-                score, components = score_candidate(
-                    score_inputs["language"], score_inputs["role_clarity"],
-                    score_inputs["context_quality"], score_inputs["source_score"],
-                    score_inputs["corroboration"], score_inputs["recency"],
-                    claim["type"], sentence,
-                )
-                raw.append({
-                    "source_id": source_id, "target_id": target_id,
-                    "source_name": source_node.get("name", ""),
-                    "target_name": target_node.get("name", ""),
-                    "relationship_type": claim["type"], "score": score,
-                    "components": components, "score_inputs": score_inputs, "claim_status": claim_status,
-                    "direction": claim["direction"], "domain": domain,
-                    "source_kind": source_kind, "article": article,
-                    "excerpt": sentence[:900], "trigger": claim["trigger"]["text"],
-                    "region": region_name,
-                })
+                for claim in claims:
+                    trigger = {
+                        "start": claim["trigger"]["start"],
+                        "end": claim["trigger"]["end"],
+                        "strength": 1.0,
+                        "trigger": claim["trigger"]["text"],
+                    }
+                    claim_status = classify_claim(sentence, trigger)
+                    if claim_status == "negated":
+                        continue
+                    source_entity, target_entity = claim["source"], claim["target"]
+                    source_id, target_id = source_entity["entity_id"], target_entity["entity_id"]
+                    if claim.get("direction_type") == "undirected" and source_id > target_id:
+                        source_entity, target_entity = target_entity, source_entity
+                        source_id, target_id = target_id, source_id
+                    if source_id == target_id:
+                        continue
+                    source_node, target_node = entity_lookup[source_id], entity_lookup[target_id]
+                    domain = source_domain(article.get("url", ""))
+                    source_score, source_kind = source_quality(domain)
+                    context_quality = {"headline": 1.0, "summary": 0.82, "full_text": 0.88}.get(region_name, 0.75)
+                    recency = recency_score(article.get("published", ""))
+                    score_inputs = {
+                        "language": 1.0,
+                        "role_clarity": claim["role_clarity"],
+                        "context_quality": context_quality,
+                        "source_score": source_score,
+                        "corroboration": 0.0,
+                        "recency": recency,
+                    }
+                    score, components = score_candidate(
+                        score_inputs["language"], score_inputs["role_clarity"],
+                        score_inputs["context_quality"], score_inputs["source_score"],
+                        score_inputs["corroboration"], score_inputs["recency"],
+                        claim["type"], sentence,
+                    )
+                    raw.append({
+                        "source_id": source_id, "target_id": target_id,
+                        "source_name": source_node.get("name", ""),
+                        "target_name": target_node.get("name", ""),
+                        "relationship_type": claim["type"], "score": score,
+                        "components": components, "score_inputs": score_inputs, "claim_status": claim_status,
+                        "direction": claim["direction"], "domain": domain,
+                        "source_kind": source_kind, "article": article,
+                        "excerpt": sentence[:900], "trigger": claim["trigger"]["text"],
+                        "region": region_name,
+                    })
 
     # Aggregate evidence by directed relationship. One article can contribute
     # only once, and repeated URLs/domains do not inflate corroboration.
@@ -467,6 +473,9 @@ def discover_relationships():
     else:
         articles = read_csv(NEWS_FILE)
     entities = read_csv(ENTITIES_FILE)
+    # RSS/GDELT summaries are discovery leads, not complete evidence. Enrich
+    # recent documents from canonical URLs and cache extracted article bodies.
+    articles = enrich_articles_with_full_text(articles, limit=80)
     article_candidates = discover_from_records(entities, articles)
     filings = read_csv(SEC_FILINGS_FILE)
     # SEC annual-report text is a primary-source corpus for every relationship
