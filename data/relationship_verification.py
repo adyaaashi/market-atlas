@@ -112,6 +112,52 @@ def _classify_predicate(candidate, excerpt):
         match = pattern.search(excerpt or "")
         if match:
             matches.append((kind, match.start(), match.group(0)))
+
+    # Some well-formed source sentences express the relationship across the
+    # whole clause ("A and B announced a strategic partnership") rather than
+    # using the narrower "... partnership with ..." trigger. Permit these
+    # patterns only when both canonical company names occur in the excerpt.
+    both_entities_named = (
+        _mentions_entity(excerpt, {"name": candidate.get("source_name", "")})
+        and _mentions_entity(excerpt, {"name": candidate.get("target_name", "")})
+    )
+    supplemental = {
+        "strategic_partnership": re.compile(
+            r"\\b(strategic partnership|partnership|joint venture|strategic alliance)\\b", re.I
+        ),
+        "research_collaboration": re.compile(
+            r"\\b(research collaboration|joint research|jointly develop|co-develop|co-authored|joint lab)\\b", re.I
+        ),
+        "competition": re.compile(
+            r"\\b(direct competitor|main competitor|principal competitor|competes? with|competing against)\\b", re.I
+        ),
+        "investment": re.compile(
+            r"\\b(lead investor|equity investment|investment in|invested in|funding round|equity stake)\\b", re.I
+        ),
+        "acquisition": re.compile(
+            r"\\b(acquired|acquisition of|acquisition by|merger with|merger agreement)\\b", re.I
+        ),
+        "manufacturing_or_supply": re.compile(
+            r"\\b(supplier to|supply agreement|manufactures? for|manufacturing partner|produces? for)\\b", re.I
+        ),
+        "compute_or_cloud": re.compile(
+            r"\\b(cloud capacity for|compute capacity for|cloud provider for|infrastructure provider for)\\b", re.I
+        ),
+        "customer_or_deployment": re.compile(
+            r"\\b(customer of|selected as (?:a )?provider|deployed .* from|adopted .* from)\\b", re.I
+        ),
+        "technology_integration": re.compile(
+            r"\\b(integration with|integrated into|interoperable with|technology integration)\\b", re.I
+        ),
+        "licensing": re.compile(
+            r"\\b(licensing agreement|license agreement|licensed to|license from)\\b", re.I
+        ),
+    }
+    if both_entities_named:
+        for kind, pattern in supplemental.items():
+            match = pattern.search(excerpt or "")
+            if match and not any(row[0] == kind for row in matches):
+                matches.append((kind, match.start(), match.group(0)))
     if current in CANONICAL_RELATIONSHIP_TYPES and any(row[0] == current for row in matches):
         selected = current
         reason = "The evidence excerpt contains a predicate matching the existing relationship type."
