@@ -114,11 +114,12 @@ class RelationshipVerificationTests(unittest.TestCase):
             "article_url": "https://www.nvidia.com/news",
             "published": "2026-06-01",
             "evidence_excerpt": "NVIDIA and GPUs are both discussed in this article.",
+            "independent_source_count": "3",
         }
         result = evaluate_candidate(row, entities, now=self.now)
         self.assertEqual(result["suggested_type"], "unclassified")
         self.assertEqual(result["detected_predicates"], [])
-        self.assertNotEqual(result["recommendation"], "strong_candidate_for_human_review")
+        self.assertEqual(result["recommendation"], "insufficient_evidence")
 
     def test_score_is_explicitly_not_probability(self):
         result = evaluate_candidate(self.candidate(), self.entities, now=self.now)
