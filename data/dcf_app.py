@@ -364,6 +364,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                               COUNT(*) AS selected_periods
                        FROM dcf_fact_selections
                        WHERE issuer_id=? AND selection_status='selected'
+                         AND rule_version='selection-v2'
                        GROUP BY canonical_metric ORDER BY canonical_metric""",
                     (entity_id,),
                 ).fetchall()
