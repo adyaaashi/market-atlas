@@ -82,18 +82,20 @@ def extract_organization_mentions(sentence):
         spans=list(CAPITALIZED.finditer(prefix))
         if spans:
             m=spans[-1]
-            possible.append((boundary+m.start(),boundary+m.end(),m.group(0)))
+            name=m.group(0).strip().rstrip(".,;:")
+            possible.append((boundary+m.start(),boundary+m.start()+len(name),name))
     relation_positions=[m.start() for m in RELATION_CONTEXT.finditer(sentence)]
     for match in CAPITALIZED.finditer(sentence):
-        name=match.group(0).strip()
-        if len(name)<2 or name in STOP or len(name.split())>5:
+        name=match.group(0).strip().rstrip(".,;:")
+        stop_names={value.casefold() for value in STOP}
+        if len(name)<2 or name.casefold() in stop_names or name.upper().rstrip("S") in {"GPU","CPU","AI","ML","API","LLM","SAAS","PAAS","IAAS"} or len(name.split())>5:
             continue
         tokens=name.split()
         distinctive=bool(re.search(r"[a-z][A-Z]",name) or re.search(r"\\b[A-Z]{2,}\\b",name))
         proper_phrase=len(tokens)>=2 and all(token[0].isupper() for token in tokens if token not in {"of","the"})
         near_predicate=any(abs(match.start()-position)<=65 for position in relation_positions)
         if distinctive or proper_phrase or near_predicate:
-            possible.append((match.start(),match.end(),name))
+            possible.append((match.start(),match.start()+len(name),name))
     mentions=[]; occupied=[]
     for start,end,name in sorted(possible,key=lambda item:(item[0],-(item[1]-item[0]))):
         if any(start<right and end>left for left,right in occupied):
