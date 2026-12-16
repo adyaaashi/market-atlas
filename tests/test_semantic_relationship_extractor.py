@@ -31,7 +31,7 @@ class SemanticRelationshipExtractorTests(unittest.TestCase):
     def test_legacy_customer_detector_uses_provider_to_customer_direction(self):
         mentions = [
             {"entity_id": "C002", "name": "Microsoft", "start": 0, "end": 9},
-            {"entity_id": "C009", "name": "Intel", "start": 29, "end": 34},
+            {"entity_id": "C009", "name": "Intel", "start": 32, "end": 37},
         ]
         claims = extract_relationships("Microsoft becomes a customer of Intel.", mentions)
         claim = next(row for row in claims if row["type"] == "customer_or_deployment")
