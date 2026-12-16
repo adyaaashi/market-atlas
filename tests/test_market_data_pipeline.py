@@ -28,6 +28,17 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual([row["title"] for row in rows], ["Newest", "Middle"])
         self.assertEqual({row["coverage_scope"] for row in rows}, {"market_context"})
 
+    def test_source_selection_can_limit_collection_to_requested_enabled_feeds(self):
+        sources = [
+            {"source_id": "S014", "name": "Federal Reserve"},
+            {"source_id": "S016", "name": "EIA"},
+            {"source_id": "S_GDELT", "name": "GDELT"},
+        ]
+        selected = p.select_sources_by_id(sources, ["S014", "S016"])
+        self.assertEqual([row["source_id"] for row in selected], ["S014", "S016"])
+        with self.assertRaisesRegex(ValueError, "Unknown or disabled"):
+            p.select_sources_by_id(sources, ["S999"])
+
     def test_alias_detection(self):
         self.assertEqual(
             {x["entity_id"] for x in p.identify_entities("Microsoft and NVIDIA announced a platform", self.entities)},
