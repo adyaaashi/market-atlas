@@ -34,6 +34,29 @@ class DataQualityTests(unittest.TestCase):
         self.assertEqual(report["companies_with_financials"],1)
         self.assertEqual(report["collection_runs"]["failure_rate"],50.0)
 
+    def test_relationship_taxonomy_quality_is_reported_without_mixing_leads(self):
+        report = build_data_quality_report(
+            [],
+            [{"entity_id": "C1", "name": "Company A", "entity_type": "Company"}],
+            relationships=[
+                {"relationship_type": "strategic_partnership"},
+                {"relationship_type": "compute_partnership"},
+                {"relationship_type": "operates_in"},
+            ],
+            relationship_candidates=[
+                {"relationship_type": "market_overlap"},
+                {"relationship_type": "competition"},
+            ],
+        )
+        recorded = report["relationship_type_audit"]
+        candidates = report["candidate_type_audit"]
+        self.assertEqual(recorded["canonical_counts"]["strategic_partnership"], 2)
+        self.assertEqual(recorded["legacy_alias_counts"], {"compute_partnership": 1})
+        self.assertEqual(recorded["structural_type_counts"], {"operates_in": 1})
+        self.assertEqual(candidates["investigative_lead_counts"], {"market_overlap": 1})
+        self.assertEqual(candidates["canonical_counts"]["competition"], 1)
+        self.assertEqual(candidates["unknown_type_counts"], {})
+
     def test_companies_without_any_source_coverage_are_explicit(self):
         report=build_data_quality_report([],[
             {"entity_id":"C1","name":"Company A","entity_type":"Company"},
