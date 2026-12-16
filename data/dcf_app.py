@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -118,6 +119,11 @@ def _parse_editor(model: str, edited: pd.DataFrame, years: int):
             metadata_errors.append(f"{row.get('Parameter', key)}: add a valid source URL, or mark it as 'Analyst assumption'.")
         if source_name.casefold() != "analyst assumption" and not source_date:
             metadata_errors.append(f"{row.get('Parameter', key)}: add the date of the cited source.")
+        elif source_date:
+            try:
+                date.fromisoformat(source_date[:10])
+            except ValueError:
+                metadata_errors.append(f"{row.get('Parameter', key)}: source date must use YYYY-MM-DD format.")
         if not rationale:
             metadata_errors.append(f"{row.get('Parameter', key)}: explain the source or reasoning.")
         source_key = f"{key}|{int(year_value)}" if str(year_value).strip() else key
