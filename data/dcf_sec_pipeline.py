@@ -40,7 +40,8 @@ DATABASE_PATH = DATA / "dcf" / "financial_data.sqlite"
 ANALYSIS_YEARS = 10
 PIPELINE_VERSION = "1.0.0"
 FINANCIAL_FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A",
-                   "40-F", "40-F/A", "6-K", "6-K/A"}
+                   "40-F", "40-F/A", "6-K", "6-K/A", "10-KT", "10-KT/A",
+                   "10-QT", "10-QT/A"}
 TRACKED_FORMS = FINANCIAL_FORMS | {
     "8-K", "8-K/A", "S-1", "S-1/A", "F-1", "F-1/A",
     "10-KT", "10-KT/A", "10-QT", "10-QT/A", "NT 10-K", "NT 10-Q",
@@ -466,12 +467,13 @@ def ingest_inline_filing(connection, issuer_id: str, accession: str, filing_url:
 
 
 def download_primary_filing(session: requests.Session, issuer_id: str, cik: str,
-                            filing: dict[str, Any], archive_root: Path = ARCHIVE) -> dict[str, Any] | None:
+                            filing: dict[str, Any], archive_root: Path = ARCHIVE,
+                            analysis_years: int = ANALYSIS_YEARS) -> dict[str, Any] | None:
     form = filing.get("form", "")
     if form not in FINANCIAL_FORMS:
         return None
     filing_year = int((filing.get("filingDate") or "0000")[:4] or 0)
-    if filing_year < datetime.now(timezone.utc).year - ANALYSIS_YEARS:
+    if filing_year < datetime.now(timezone.utc).year - analysis_years:
         return None
     document = filing.get("primaryDocument")
     accession = filing.get("accessionNumber")
@@ -715,7 +717,9 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
             if int((filing.get("filingDate") or "0000")[:4] or 0) < cutoff_year:
                 continue
             try:
-                archived = download_primary_filing(session, issuer["entity_id"], cik, filing)
+                archived = download_primary_filing(
+                    session, issuer["entity_id"], cik, filing, analysis_years=analysis_years
+                )
                 if not archived:
                     continue
                 inline_facts, inline_reviews = ingest_inline_filing(
