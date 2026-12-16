@@ -1004,6 +1004,37 @@ elif page == "Source Intelligence":
     )
     source_companies = ["All companies"] + [node["name"] for node in company_nodes]
     selected_company = st.selectbox("Company", source_companies, key="source_intel_company")
+    if selected_company != "All companies":
+        selected_company_node = next(node for node in company_nodes if node["name"] == selected_company)
+        research_col, research_info_col = st.columns([1, 2])
+        with research_col:
+            if st.button("Search this company now", key="run_company_specific_research"):
+                try:
+                    from company_research import research_company
+                    with st.spinner(f"Searching sources specifically for {selected_company} and extracting its organization relationships..."):
+                        research_result = research_company(selected_company_node, company_nodes, max_records=100)
+                    st.session_state["company_research_result"] = {
+                        "company": selected_company,
+                        "searched": research_result["searched"],
+                        "stored": research_result["stored"],
+                        "claims": research_result["claims"],
+                        "unresolved": research_result["unresolved_organizations"],
+                    }
+                    from discover_relationships import discover_relationships
+                    discover_relationships()
+                    st.rerun()
+                except Exception as research_error:
+                    st.error(f"Company-specific research failed: {research_error}")
+        with research_info_col:
+            st.caption("Runs a targeted one-company news search, enriches the resulting documents, extracts explicit relationship claims, and keeps organizations missing from the registry in a separate resolution queue.")
+    previous_company_research = st.session_state.get("company_research_result")
+    if previous_company_research and previous_company_research.get("company") == selected_company:
+        st.success(
+            f"Company search completed: {previous_company_research['searched']} results found, "
+            f"{previous_company_research['stored']} documents retained, "
+            f"{previous_company_research['claims']} relationship claims extracted, "
+            f"{previous_company_research['unresolved']} organizations awaiting registry resolution."
+        )
     source_names = ["All sources"] + sorted({f.get("source_name", "") for f in intelligence.get("findings", []) if f.get("source_name")})
     selected_source = st.selectbox("Publication", source_names, key="source_intel_source")
     finding_types = ["All finding types"] + sorted({f.get("finding_type", "") for f in intelligence.get("findings", []) if f.get("finding_type")})
