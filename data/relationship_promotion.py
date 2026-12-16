@@ -139,8 +139,11 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
         relation["source_entity_type"] = entity_by_id.get(source, {}).get("entity_type", "")
         relation["target_entity_type"] = entity_by_id.get(target, {}).get("entity_type", "")
         relation["claim_status"] = candidate.get("claim_status", relation.get("claim_status", "asserted"))
-        relation["valid_from"] = candidate.get("valid_from", relation.get("valid_from", ""))
-        relation["valid_to"] = candidate.get("valid_to", relation.get("valid_to", ""))
+        relation["valid_from"] = candidate.get("valid_from") or relation.get("valid_from", "")
+        relation["valid_to"] = candidate.get("valid_to") or relation.get("valid_to", "")
+        relation["extraction_confidence"] = candidate.get("extraction_confidence", relation.get("extraction_confidence", ""))
+        relation["evidence_quality"] = candidate.get("evidence_quality", relation.get("evidence_quality", "unrated"))
+        relation["current_validity"] = candidate.get("current_validity", relation.get("current_validity", "unverified"))
     if relation is None:
         relation = {
             "relationship_id": relationship_id, "source_id": source, "target_id": target,
@@ -160,6 +163,10 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
             "valid_to": candidate.get("valid_to", ""),
             "first_observed": candidate.get("first_observed") or now,
             "last_confirmed": candidate.get("published", "") if (candidate.get("claim_status") or "").casefold() in {"asserted", "active", "confirmed"} else "",
+            "extraction_confidence": candidate.get("extraction_confidence", ""),
+            "evidence_quality": candidate.get("evidence_quality", "unrated"),
+            "corroboration_count": candidate.get("corroboration_count", candidate.get("independent_source_count", "0")),
+            "current_validity": candidate.get("current_validity", "unverified"),
             "source_ids": "",
         }
         relationships.append(relation)
@@ -176,6 +183,8 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
             "source_url": item.get("url", candidate.get("article_url", "")),
             "evidence_summary": item.get("excerpt", candidate.get("evidence_excerpt", "")),
             "evidence_type": item.get("evidence_type", "primary_or_secondary_source"),
+            "source_domain": item.get("domain", item.get("source_domain", "")),
+            "source_kind": item.get("source_kind", ""),
         })
         known.add(identity)
     confirmed_dates = [item.get("published", "") for item in items
@@ -183,7 +192,9 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
     relation["last_confirmed"] = max([relation.get("last_confirmed", "")] + confirmed_dates)
     relation["source_entity_type"] = entity_by_id.get(source, {}).get("entity_type", "")
     relation["target_entity_type"] = entity_by_id.get(target, {}).get("entity_type", "")
-    relation["source_ids"] = json.dumps(sorted({row.get("source_url", "") for row in evidence if row.get("relationship_id") == relationship_id and row.get("source_url")}), ensure_ascii=False)
+    linked_evidence = [row for row in evidence if row.get("relationship_id") == relationship_id]
+    relation["source_ids"] = json.dumps(sorted({row.get("source_url", "") for row in linked_evidence if row.get("source_url")}), ensure_ascii=False)
+    relation["corroboration_count"] = str(len({row.get("source_domain") or row.get("source_url", "") for row in linked_evidence if row.get("source_domain") or row.get("source_url")}))
     return {"decision": review, "relationships": relationships, "evidence": evidence,
             "relationship_id": relationship_id, "validation_errors": []}
 
@@ -204,9 +215,10 @@ def persist_review_decision(result, data_dir=None):
             "evidence_status", "relationship_scope", "direction", "claim_status",
             "valid_from", "valid_to", "first_observed", "last_confirmed", "source_ids",
             "direction_semantics", "source_entity_type", "target_entity_type", "source_url",
+            "extraction_confidence", "evidence_quality", "corroboration_count", "current_validity",
         ])
         _write(evidence_path, result["evidence"], [
             "relationship_id", "source_title", "source_name", "publication_date",
-            "source_url", "evidence_summary", "evidence_type",
+            "source_url", "evidence_summary", "evidence_type", "source_domain", "source_kind",
         ])
     return result
