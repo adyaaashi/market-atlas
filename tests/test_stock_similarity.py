@@ -33,10 +33,10 @@ class NasdaqPriceParsingTests(unittest.TestCase):
 
 class StockSimilarityTests(unittest.TestCase):
     def test_identical_return_paths_score_one_hundred(self):
-        target = [(str(i), value) for i, value in enumerate(
+        target = [(f"{i:02d}", value) for i, value in enumerate(
             [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
         )]
-        candidate = [(str(i), value * 3) for i, value in enumerate(
+        candidate = [(f"{i:02d}", value * 3) for i, value in enumerate(
             [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
         )]
         result = compare_price_series(target, candidate, minimum_observations=10)
@@ -47,16 +47,16 @@ class StockSimilarityTests(unittest.TestCase):
         target_values = [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
         candidate_values = [100]
         for previous, current in zip(target_values, target_values[1:]):
-            candidate_values.append(candidate_values[-1] * (previous / current))
+            candidate_values.append(candidate_values[-1] * (1 - ((current / previous) - 1)))
         target = [(str(i), value) for i, value in enumerate(target_values)]
-        candidate = [(str(i), value) for i, value in enumerate(candidate_values)]
+        candidate = [(f"{i:02d}", value) for i, value in enumerate(candidate_values)]
         result = compare_price_series(target, candidate, minimum_observations=10)
         self.assertIsNotNone(result)
         self.assertLess(result["correlation"], -0.99)
 
     def test_insufficient_overlap_is_not_ranked(self):
-        target = [(str(i), 100 + i) for i in range(8)]
-        candidate = [(str(i), 200 + i) for i in range(8)]
+        target = [(f"{i:02d}", 100 + i) for i in range(8)]
+        candidate = [(f"{i:02d}", 200 + i) for i in range(8)]
         self.assertIsNone(compare_price_series(target, candidate, minimum_observations=10))
 
     def test_ranker_excludes_target_and_orders_by_return_correlation(self):
@@ -75,9 +75,9 @@ class StockSimilarityTests(unittest.TestCase):
         for previous, current in zip(base, base[1:]):
             opposite.append(opposite[-1] * previous / current)
         data = {
-            "AAA": [(str(i), value) for i, value in enumerate(base)],
+            "AAA": [(f"{i:02d}", value) for i, value in enumerate(base)],
             "BBB": [(str(i), value * 2) for i, value in enumerate(base)],
-            "CCC": [(str(i), value) for i, value in enumerate(opposite)],
+            "CCC": [(f"{i:02d}", value) for i, value in enumerate(opposite)],
         }
 
         def loader(symbol, period, session=None, today=None):
