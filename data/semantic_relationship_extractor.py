@@ -145,13 +145,22 @@ def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None
                     left, right = _pair_around_trigger(mentions, trigger)
                     if not left or not right:
                         continue
-                    if any(existing.get("type") == kind and
+                    resolved_kind = kind
+                    if kind == "compute_or_cloud" and re.search(r"\\bprovid(?:e|es|ed|ing)\\b", trigger.group(0), re.I) and re.search(r"\\b(?:processor|chip|semiconductor|component|memory|xeon|gaudi|epyc|hbm|dram|nand)\\b", sentence, re.I):
+                        resolved_kind = "manufacturing_or_supply"
+                    if any(existing.get("type") == resolved_kind and
                            {existing.get("source", {}).get("entity_id"), existing.get("target", {}).get("entity_id")} == {left["entity_id"], right["entity_id"]}
                            for existing in claims):
                         continue
-                    source, target, direction, role_method = _orient(kind, sentence, left, right, trigger)
+                    source, target, direction, role_method = _orient(resolved_kind, sentence, left, right, trigger)
+                    if resolved_kind in {"manufacturing_or_supply", "compute_or_cloud", "customer_or_deployment"}:
+                        pass
+                    if direction == "undirected" or resolved_kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}:
+                        if source["entity_id"] > target["entity_id"]:
+                            source, target = target, source
+                        direction = "undirected"
                     claims.append({
-                        "type": kind, "source": source, "target": target,
+                        "type": resolved_kind, "source": source, "target": target,
                         "direction": direction, "direction_type": "undirected" if direction == "undirected" else "directed",
                         "role_clarity": 0.78, "trigger": {"start": trigger.start(), "end": trigger.end(), "text": trigger.group(0)},
                         "role_method": role_method,
@@ -161,6 +170,10 @@ def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None
                 if not source.get("entity_id") or not target.get("entity_id") or source["entity_id"] == target["entity_id"]:
                     continue
                 kind = claim.get("type", "")
+                if claim.get("direction_type") == "undirected" or kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}:
+                    if source["entity_id"] > target["entity_id"]:
+                        source, target = target, source
+                    claim["direction"] = "undirected"
                 trigger = claim.get("trigger", {})
                 phrase = str(trigger.get("text", ""))
                 # Negation is checked in a bounded window around the predicate,
