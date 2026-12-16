@@ -238,6 +238,77 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         "Three distinct equity / enterprise valuation frameworks, built from eligible SEC observations. "
         "This is an analytical research tool, not an investment recommendation."
     )
+    archive_db_path = data_dir / "dcf" / "financial_data.sqlite"
+    with st.expander("SEC financial archive · coverage and review", expanded=False):
+        st.caption(
+            "Dedicated DCF archive. This is separate from the Market Atlas news pipeline. "
+            "It preserves filing history and raw SEC facts, then normalizes a 10-year analytical window."
+        )
+        if archive_db_path.exists():
+            try:
+                try:
+                    from .dcf_database import table_counts, dcf_database
+                except ImportError:
+                    from dcf_database import table_counts, dcf_database
+                archive_counts = table_counts(archive_db_path)
+                count_cols = st.columns(4)
+                for col, label, key in zip(
+                    count_cols,
+                    ["Issuers", "Filings", "Raw facts", "Normalized facts"],
+                    ["dcf_issuers", "dcf_filings", "dcf_raw_facts", "dcf_normalized_facts"],
+                ):
+                    col.metric(label, f"{archive_counts.get(key, 0):,}")
+                review_cols = st.columns(2)
+                review_cols[0].metric("Unresolved concept reviews", f"{archive_counts.get('dcf_review_queue', 0):,}")
+                review_cols[1].metric("Issuer identity reviews", f"{archive_counts.get('dcf_issuer_resolution_queue', 0):,}")
+                with dcf_database(archive_db_path) as archive_connection:
+                    open_reviews = archive_connection.execute(
+                        "SELECT company_name, ticker, reason FROM dcf_issuer_resolution_queue WHERE status='open' ORDER BY company_name"
+                    ).fetchall()
+                    if open_reviews:
+                        st.markdown("**Companies needing SEC issuer identification**")
+                        st.dataframe([dict(row) for row in open_reviews], use_container_width=True, hide_index=True)
+                    concept_reviews = archive_connection.execute(
+                        """SELECT i.legal_name AS company, q.taxonomy, q.concept, q.period_end,
+                                  q.candidate_value, q.reason
+                           FROM dcf_review_queue q JOIN dcf_issuers i USING (issuer_id)
+                           WHERE q.status='open' ORDER BY i.legal_name, q.priority LIMIT 100"""
+                    ).fetchall()
+                    if concept_reviews:
+                        with st.expander("Open concept-mapping review items"):
+                            st.dataframe([dict(row) for row in concept_reviews], use_container_width=True, hide_index=True)
+            except Exception as archive_error:
+                st.warning(f"Could not read the DCF archive yet: {archive_error}")
+        else:
+            st.info("The dedicated SEC archive has not been initialized yet.")
+        if st.button("Build / refresh complete SEC financial archive", type="primary", key="dcf_archive_refresh"):
+            try:
+                try:
+                    from .dcf_sec_pipeline import refresh_all
+                except ImportError:
+                    from dcf_sec_pipeline import refresh_all
+                with st.spinner(
+                    "Discovering filing histories and ingesting SEC Company Facts for every Market Atlas company. "
+                    "This may take several minutes."
+                ):
+                    archive_result = refresh_all(archive_db_path, analysis_years=10)
+                st.success(
+                    f"Archive refresh finished: {archive_result['companies_refreshed']} companies refreshed; "
+                    f"{archive_result['filings_discovered']:,} filings discovered; "
+                    f"{archive_result['facts_ingested']:,} raw facts ingested; "
+                    f"{archive_result['review_items_created']:,} concepts queued for review."
+                )
+                if archive_result["errors"]:
+                    st.warning(f"{len(archive_result['errors'])} issuer refreshes need investigation.")
+                    st.dataframe(archive_result["errors"], use_container_width=True, hide_index=True)
+                st.rerun()
+            except Exception as archive_error:
+                st.error(f"SEC archive refresh could not complete: {archive_error}")
+                if "SEC_USER_AGENT" in str(archive_error):
+                    st.info(
+                        "Configure SEC_USER_AGENT with a real contact string before running SEC acquisition."
+                    )
+    st.divider()
     companies = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
         key=lambda item: item.get("name", "").casefold(),
@@ -319,7 +390,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         "Starting-case values are estimates, not recommendations. Review the assumptions below; "
         "the FCFF/WACC model also needs a current publicly sourced share price to calculate market-value WACC."
     )
-    if st.button("Refresh SEC financial data for all mapped companies", key="dcf_refresh_sec"):
+    if st.button("Refresh legacy SEC CSV dataset", key="dcf_refresh_sec"):
         try:
             from market_data_pipeline import run_pipeline
             with st.spinner("Collecting updated SEC XBRL facts. This can take several minutes."):
