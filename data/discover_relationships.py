@@ -282,10 +282,80 @@ def sec_filing_records(filings):
             "url": url,
             "published": filing.get("filing_date") or filing.get("published") or "",
             "source_name": f"SEC EDGAR — {issuer}" if issuer else "SEC EDGAR",
+            "entity_id": filing.get("entity_id") or filing.get("company_entity_id") or "",
             "issuer_entity_id": filing.get("entity_id") or filing.get("company_entity_id") or "",
             "issuer_name": issuer,
+            "source_type": "regulatory",
+            "collection_method": "sec_issuer_filing",
+            "form": form,
         })
     return records
+
+
+def discover_semantic_from_records(entities, documents):
+    """Run the hybrid role-aware extractor over article and issuer-filing text."""
+    entity_by_id = {row.get("entity_id"): row for row in entities or []}
+    output = []
+    for document in documents or []:
+        text = "\\n".join(str(document.get(field) or "") for field in
+                           ("title", "summary", "full_text", "text", "content"))
+        if not text.strip():
+            continue
+        issuer_id = document.get("issuer_entity_id") or document.get("entity_id") or ""
+        issuer = entity_by_id.get(issuer_id) if document.get("collection_method") == "sec_issuer_filing" else None
+        for claim in extract_paragraph_relationships(text, entities, issuer=issuer):
+            source_id, target_id = claim.get("source_id", ""), claim.get("target_id", "")
+            if not source_id or not target_id or source_id == target_id:
+                continue
+            source = entity_by_id.get(source_id, {})
+            target = entity_by_id.get(target_id, {})
+            excerpt = claim.get("evidence_excerpt", "")
+            url = document.get("url") or document.get("filing_url") or ""
+            domain = source_domain(url)
+            source_score, source_kind = source_quality(domain)
+            score, score_parts = score_relationship(
+                claim["relationship_type"], 1.0,
+                claim.get("extraction_confidence", 0.7), 0.9,
+                source_score, 0.0, recency_score(document.get("published", "")), excerpt,
+            )
+            candidate_key = (source_id, target_id, claim["relationship_type"], url, excerpt)
+            candidate_id = "SEM" + hashlib.sha256("|".join(candidate_key).encode("utf-8")).hexdigest()[:14].upper()
+            evidence_item = {
+                "title": document.get("title", ""), "url": url,
+                "published": document.get("published", ""),
+                "publisher": document.get("source_name", ""),
+                "excerpt": excerpt, "domain": domain, "source_kind": source_kind,
+            }
+            output.append({
+                "candidate_id": candidate_id, "source_id": source_id, "target_id": target_id,
+                "source_name": source.get("name", claim.get("source_name", source_id)),
+                "target_name": target.get("name", claim.get("target_name", target_id)),
+                "relationship_type": claim["relationship_type"], "confidence": str(score),
+                "review_status": "Needs review - hybrid semantic extraction",
+                "article_title": document.get("title", ""), "article_url": url,
+                "published": document.get("published", ""),
+                "source_name_publication": document.get("source_name", ""),
+                "matched_entities": claim.get("source_name", source_id) + "; " + claim.get("target_name", target_id),
+                "discovery_reason": "Role-aware semantic predicate extracted from a source passage; human verification required.",
+                "claim_status": claim.get("claim_status", "asserted"),
+                "relationship_scope": claim.get("relationship_scope", "direct"),
+                "direction": claim.get("direction", "undetermined"),
+                "direction_semantics": json.dumps(direction_schema(claim["relationship_type"]), sort_keys=True),
+                "evidence_excerpt": excerpt, "evidence_count": "1",
+                "independent_source_count": "0", "source_domain": domain,
+                "score_components": json.dumps(score_parts, sort_keys=True),
+                "evidence_items": json.dumps([evidence_item], ensure_ascii=False),
+                "relationship_context": claim.get("relationship_context", ""),
+                "product_context": claim.get("product_context", ""),
+                "extraction_method": claim.get("extraction_method", "hybrid_rules_v1"),
+                "extraction_confidence": str(claim.get("extraction_confidence", 0.7)),
+                "evidence_quality": str(source_score), "corroboration_count": "0",
+                "current_validity": claim.get("claim_status", "unknown"),
+                "valid_from": "", "valid_to": "", "first_observed": "",
+                "last_confirmed": document.get("published", "") if claim.get("claim_status") == "asserted" else "",
+                "source_ids": json.dumps([url] if url else []),
+            })
+    return output
 
 
 def recency_score(published):
@@ -636,7 +706,9 @@ def discover_relationships():
     # SEC annual-report text is a primary-source corpus for every relationship
     # profile, not only competitor extraction. Reuse the independent
     # relationship-specific predicates and retain filing-level provenance.
-    sec_narrative_candidates = discover_from_records(entities, sec_filing_records(filings))
+    sec_records = sec_filing_records(filings)
+    sec_narrative_candidates = discover_from_records(entities, sec_records)
+    semantic_candidates = discover_semantic_from_records(entities, articles + sec_records)
     sec_patterns = compile_entity_patterns(entities)
     sec_competitor_candidates = discover_from_sec_filings(
         entities,
@@ -652,7 +724,7 @@ def discover_relationships():
     # Merge article and issuer-filing evidence for the same symmetric competitor
     # edge rather than emitting duplicate candidate rows.
     merged = {}
-    for candidate in article_candidates + sec_narrative_candidates + sec_competitor_candidates + sec_section_candidates:
+    for candidate in article_candidates + semantic_candidates + sec_narrative_candidates + sec_competitor_candidates + sec_section_candidates:
         key = (candidate["source_id"], candidate["target_id"], candidate["relationship_type"])
         if key not in merged:
             merged[key] = candidate
@@ -673,9 +745,13 @@ def discover_relationships():
         )
         # Keep the SEC candidate as the primary record when available because
         # issuer-disclosed evidence is more direct than article extraction.
-        primary = candidate if candidate.get("candidate_id", "").startswith("SEC") else existing
+        primary = candidate if candidate.get("candidate_id", "").startswith(("SEC", "SEM")) else existing
         primary["evidence_items"] = json.dumps(evidence, ensure_ascii=False)
         primary["evidence_count"] = str(len(evidence))
+        if candidate.get("extraction_method") == "hybrid_rules_v1":
+            primary.setdefault("extraction_method", candidate.get("extraction_method"))
+            primary.setdefault("extraction_confidence", candidate.get("extraction_confidence"))
+            primary.setdefault("relationship_context", candidate.get("relationship_context"))
         merged[key] = primary
     # Merge claims from independent company-centered searches. These records may
     # retain unresolved endpoints; they remain review-only until entity resolution.
