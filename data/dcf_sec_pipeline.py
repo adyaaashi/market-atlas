@@ -526,6 +526,12 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
     review_count = 0
     cutoff_year = datetime.now(timezone.utc).year - analysis_years
     namespaces = facts_payload.get("facts", {})
+    financial_name_pattern = re.compile(
+        r"revenue|sales|income|profit|cash|debt|asset|liabil|expense|depreci|amort|"
+        r"capital|share|equity|tax|interest|receivable|inventory|goodwill|lease|"
+        r"dividend|repurchase|segment|research|development|costof",
+        re.I,
+    )
     for taxonomy, concepts in namespaces.items():
         for concept, detail in concepts.items():
             metric = TAG_TO_METRIC.get(concept) or custom_metric_candidate(concept)
@@ -548,26 +554,16 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
                         "frame": frame, "form": form,
                         "filed": filed, "accn": accession,
                     }
-                    if metric is None:
-                        # Ignore non-financial DEI metadata, but queue custom
-                        # company concepts and potentially relevant GAAP concepts.
-                        if taxonomy != "dei" and re.search(
-                            r"revenue|sales|income|profit|cash|debt|asset|liabil|expense|"
-                            r"depreci|amort|capital|share|equity|tax|interest|receivable|"
-                            r"inventory|goodwill|lease|dividend|repurchase|segment",
-                            concept, re.I
-                        ):
-                            if record_unmapped_concept(
-                                connection, issuer_id, accession, taxonomy, concept,
-                                end, value, context
-                            ):
-                                review_count += 1
+                    # Preserve every non-DEI company-fact observation first,
+                    # including unmapped concepts and facts outside the DCF window.
+                    if taxonomy == "dei":
                         continue
-                    # Preserve all observations in raw storage, including older
-                    # facts; the analysis window controls normalized selections only.
                     raw_id = stable_id(cik, accession, taxonomy, concept, unit,
                                        start, end, value, context)
-                    raw_payload = dict(observation)
+                    try:
+                        numeric_value = float(value)
+                    except (TypeError, ValueError):
+                        numeric_value = None
                     connection.execute(
                         """INSERT OR IGNORE INTO dcf_raw_facts
                            (raw_fact_id, issuer_id, accession, taxonomy, concept, unit,
@@ -578,23 +574,44 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}',
                                    'companyfacts', ?, ?, ?, ?)""",
                         (raw_id, issuer_id, accession, taxonomy, concept, unit, str(value),
-                         float(value) if isinstance(value, (int, float)) else None,
-                         json.dumps(context, sort_keys=True), start, end, filed, form,
-                         fy, fp, frame,
+                         numeric_value, json.dumps(context, sort_keys=True), start, end,
+                         filed, form, fy, fp, frame,
                          f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/"
-                         f"{(accession or '').replace('-', '')}/{''}" if accession else "",
-                         concept, json.dumps(raw_payload, sort_keys=True), utcnow()),
+                         f"{(accession or '').replace('-', '')}/" if accession else "",
+                         concept, json.dumps(dict(observation), sort_keys=True), utcnow()),
                     )
                     ingested += connection.execute("SELECT changes()").fetchone()[0]
+
+                    if metric is None:
+                        if financial_name_pattern.search(concept):
+                            if record_unmapped_concept(
+                                connection, issuer_id, accession, taxonomy, concept,
+                                end, value, context
+                            ):
+                                review_count += 1
+                        continue
+
+                    if taxonomy != "us-gaap":
+                        connection.execute(
+                            """INSERT OR IGNORE INTO dcf_metric_concepts
+                               (canonical_metric, taxonomy, concept, issuer_id, unit_family,
+                                priority, mapping_version, mapping_notes)
+                               VALUES (?, ?, ?, ?, ?, 20, 'sec-concept-map-v1',
+                                       'Conservative candidate mapping from standardized non-US-GAAP taxonomy.')""",
+                            (metric, taxonomy, concept, issuer_id,
+                             "shares" if metric in SHARE_METRICS else
+                             "currency_per_share" if metric in PER_SHARE_METRICS else "currency"),
+                        )
                     if int(end[:4]) < cutoff_year:
                         continue
                     period_class = classify_period(metric, start, end)
                     if period_class == "unknown_duration":
                         continue
                     normalized_unit = canonical_unit(metric, unit)
-                    normalized_value = float(value)
-                    # CapEx is commonly reported as a negative cash outflow; keep
-                    # the reported sign here and let the valuation adapter interpret it.
+                    try:
+                        normalized_value = float(value)
+                    except (TypeError, ValueError):
+                        continue
                     norm_id = stable_id(raw_id, metric, "sec-concept-map-v1", PIPELINE_VERSION)
                     connection.execute(
                         """INSERT OR IGNORE INTO dcf_normalized_facts
