@@ -1,19 +1,54 @@
 # Market Atlas
 
-An independent project exploring the relationship between global events, industries, and financial markets.
+Market Atlas is an independent research and software project for exploring how public companies, industry structure, financial disclosures, and market developments connect.
 
-Market Atlas aims to make it easier to understand how events happening around the world connect to the companies, industries, and markets we interact with.
+It combines a company-and-sector knowledge graph with source acquisition, evidence review, financial-data normalization, event intelligence, and historical stock-return comparison.
 
-The idea is to bring together information about companies, industries, commodities, and current events in one place, while exploring what these developments could mean for different parts of the economy.
+## Core capabilities
 
-## What I'm Building
+- **Company and sector maps:** Explore tracked companies, curated subsectors, and their recorded relationships without mixing company nodes and sector nodes.
+- **Relationship intelligence:** Discover candidates across ten relationship types: acquisitions, strategic partnerships, investments, manufacturing and supply, compute and cloud, customers and deployments, technology integrations, research collaborations, licensing, and competition.
+- **Evidence provenance:** Keep source excerpts, publishers, publication dates, URLs, review status, and relationship explanations attached to claims. Investigative leads are not silently promoted to confirmed relationships.
+- **Company research:** Combine broad news collection, company-focused searches, and SEC issuer filings to identify explicit company-to-company claims and unresolved organizations.
+- **Market-context intelligence:** Retain selected macroeconomic, monetary-policy, energy, and statistical releases even when they do not name a tracked company. Curated keyword matches can create sector-level review leads without inventing direct company exposure.
+- **Financial analysis:** Preserve SEC filing observations and normalize selected financial metrics, reporting periods, duplicates, conflicts, and derived standalone quarters.
+- **Stock similarity:** Compare tracked companies' historical return patterns over selectable periods. This is a measure of historical co-movement, not business similarity or a forecast.
+- **Research coverage scoring:** Rank company profiles by source depth, independent publisher diversity, freshness, core financial metric breadth, and documented relationships with linked evidence.
 
-- A searchable database of companies and industries.
-- Connections between companies, products, and sectors.
-- Coverage of economic, political, and technological developments.
-- Analysis of how major events could affect specific industries and companies.
+## Evidence standards
 
-## Development
+Market Atlas distinguishes among:
+- **Documented relationships:** Recorded company-to-company links with linked source evidence.
+- **Illustrative graph structure:** Curated context that helps organize the ecosystem but is not a verified commercial relationship.
+- **Discovered candidates:** Relationship claims that require review.
+- **Market-overlap and sector-context leads:** Investigative starting points, not confirmed relationships or proof of company impact.
 
-This project is currently in its early stages. I'm working on defining its structure and building the first version.
+A company appearing in an article, sharing a subsector, or matching a keyword does not by itself establish a business relationship. A missing evidence record means the system has not established the claim; it does not prove that the relationship does not exist.
 
+## Run locally
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Collect source data:
+
+```bash
+python data/market_data_pipeline.py --max-companies 30 --max-articles 100
+```
+
+Use `--skip-sec` to run news collectors without SEC collection.
+
+Launch the application:
+
+```bash
+streamlit run app.py
+```
+
+## Current limitations
+
+Market Atlas is a research prototype, not a production financial terminal. Source coverage depends on public feeds, GDELT availability, SEC issuer mappings, and the limits of the configured collectors. RSS feed health and live source yield must be monitored. Relationship extraction uses deterministic rules and requires human review. Financial coverage is limited to selected metrics and mapped issuers. Stock similarity uses public Nasdaq quote-page endpoints and a limited tracked ticker universe; it is not a licensed, guaranteed-complete market-data service.
+
+The coverage score measures the completeness of available evidence, not the quality of a company or the likelihood of an investment outcome.
