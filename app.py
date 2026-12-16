@@ -296,7 +296,8 @@ relationship_evidence = load_csv(EVIDENCE_FILE)
 discovered_candidates = load_csv(CANDIDATES_FILE)
 discovered_candidates = [normalize_relationship_record(row) for row in discovered_candidates]
 co_mention_leads = load_csv(CO_MENTION_LEADS_FILE)
-link_prediction_leads = load_csv(LINK_PREDICTION_LEADS_FILE)competition_rejections = load_csv(COMPETITION_REJECTIONS_FILE)
+link_prediction_leads = load_csv(LINK_PREDICTION_LEADS_FILE)
+competition_rejections = load_csv(COMPETITION_REJECTIONS_FILE)
 ecosystem_candidates = load_csv(DATA_DIR / "ecosystem_relationship_candidates.csv")
 def intelligence_fingerprint():
     watched_files = [
