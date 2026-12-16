@@ -79,6 +79,46 @@ class RelationshipVerificationTests(unittest.TestCase):
         result = evaluate_candidate(row, self.entities, now=self.now)
         self.assertNotEqual(result["recommendation"], "strong_candidate_for_human_review")
 
+    def test_structural_relationship_requires_its_own_predicate(self):
+        technology = {"entity_id": "T001", "name": "GPUs", "entity_type": "Technology"}
+        entities = self.entities + [technology]
+        row = {
+            "candidate_id": "TEST-ECO-1",
+            "source_id": "C001",
+            "target_id": "T001",
+            "source_name": "NVIDIA",
+            "target_name": "GPUs",
+            "relationship_type": "develops",
+            "relationship_scope": "ecosystem_structural",
+            "claim_status": "asserted",
+            "article_url": "https://www.nvidia.com/news",
+            "published": "2026-06-01",
+            "evidence_excerpt": "NVIDIA develops GPUs for data center systems.",
+        }
+        result = evaluate_candidate(row, entities, now=self.now)
+        self.assertEqual(result["suggested_type"], "develops")
+        self.assertEqual(result["detected_predicates"], ["develops"])
+
+    def test_structural_candidate_without_predicate_is_unclassified(self):
+        technology = {"entity_id": "T001", "name": "GPUs", "entity_type": "Technology"}
+        entities = self.entities + [technology]
+        row = {
+            "candidate_id": "TEST-ECO-2",
+            "source_id": "C001",
+            "target_id": "T001",
+            "source_name": "NVIDIA",
+            "target_name": "GPUs",
+            "relationship_type": "develops",
+            "relationship_scope": "ecosystem_structural",
+            "claim_status": "asserted",
+            "article_url": "https://www.nvidia.com/news",
+            "published": "2026-06-01",
+            "evidence_excerpt": "NVIDIA and GPUs are both discussed in this article.",
+        }
+        result = evaluate_candidate(row, entities, now=self.now)
+        self.assertEqual(result["suggested_type"], "unclassified")
+        self.assertEqual(result["detected_predicates"], [])
+
     def test_score_is_explicitly_not_probability(self):
         result = evaluate_candidate(self.candidate(), self.entities, now=self.now)
         self.assertIn("not a probability", result["score_label"])
