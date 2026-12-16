@@ -147,6 +147,11 @@ def research_company(entity,registry_entities,max_records=100,session=None):
             current["collected_at"]=row["collected_at"]
         else: by_url[row["url"]]=row
     company_docs=[r for r in by_url.values() if r.get("focal_entity_id")==entity.get("entity_id")]
+    # Persist fetched article bodies, not merely the GDELT snippets. The cache
+    # prevents repeat downloads and the CSV remains the auditable research corpus.
+    company_docs=enrich_articles_with_full_text(company_docs,limit=min(100,len(company_docs)))
+    for row in company_docs:
+        by_url[row.get("url")]=row
     _write(DOCUMENTS_FILE,DOCUMENT_FIELDS,list(by_url.values()))
     new_claims,unmatched=extract_company_claims(entity,company_docs,registry_entities)
     old_claims={r.get("candidate_id"):r for r in _read(CANDIDATES_FILE) if r.get("candidate_id")}
