@@ -36,7 +36,7 @@ class EcosystemRelationshipDiscoveryTests(unittest.TestCase):
 
     def test_sec_issuer_first_person_can_link_company_to_technology(self):
         rows = discover_ecosystem_relationships(self.entities, [{
-            "entity_id": "C009", "source_type": "regulatory",
+            "entity_id": "C009", "source_type": "regulatory", "form": "10-K",
             "text": "We develop GPUs for advanced computing.",
             "url": "https://www.sec.gov/filing",
         }])
