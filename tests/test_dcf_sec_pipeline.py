@@ -178,11 +178,11 @@ def test_backfill_combines_matching_depreciation_and_amortization(tmp_path):
                     value_text, numeric_value, context_id, period_start, period_end,
                     filed_date, form, fiscal_year, fiscal_period, dimensions_json,
                     source_kind, source_url, source_location, raw_payload_json, ingested_at)
-                   VALUES (?, 'C003', ?, 'us-gaap', ?, 'USD', ?, ?, 'FY2025',
+                   VALUES (?, 'C003', ?, 'us-gaap', ?, 'USD', ?, ?, ?,
                            '2025-01-01', '2025-12-31', '2026-02-05', '10-K',
                            '2025', 'FY', '{}', 'companyfacts', 'https://www.sec.gov/example',
                            '', '{}', 'now')""",
-                (fact_id, accession, concept, str(value), value),
+                (fact_id, accession, concept, str(value), value, "FY2025_DEP" if concept == "Depreciation" else "FY2025_AMORT"),
             )
 
     result = rebuild_normalizations_from_archive(database_path)
