@@ -331,6 +331,50 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     company = next(item for item in companies if item["name"] == selected_name)
     entity_id = company["entity_id"]
     ticker = ticker_by_id.get(entity_id, "")
+    if archive_db_path.exists():
+        try:
+            try:
+                from .dcf_database import dcf_database
+            except ImportError:
+                from dcf_database import dcf_database
+            with dcf_database(archive_db_path) as coverage_connection:
+                filing_coverage = coverage_connection.execute(
+                    """SELECT COUNT(*) AS filings,
+                              SUM(CASE WHEN retrieval_status='retrieved' THEN 1 ELSE 0 END) AS retrieved,
+                              MIN(report_period_end) AS earliest_period,
+                              MAX(report_period_end) AS latest_period
+                       FROM dcf_filings WHERE issuer_id=?""",
+                    (entity_id,),
+                ).fetchone()
+                metric_coverage = coverage_connection.execute(
+                    """SELECT canonical_metric, COUNT(DISTINCT fiscal_year) AS years_covered,
+                              MIN(fiscal_year) AS first_year, MAX(fiscal_year) AS latest_year,
+                              COUNT(*) AS selected_periods
+                       FROM dcf_fact_selections
+                       WHERE issuer_id=? AND selection_status='selected'
+                       GROUP BY canonical_metric ORDER BY canonical_metric""",
+                    (entity_id,),
+                ).fetchall()
+                open_concept_count = coverage_connection.execute(
+                    "SELECT COUNT(*) FROM dcf_review_queue WHERE issuer_id=? AND status='open'",
+                    (entity_id,),
+                ).fetchone()[0]
+            with st.expander(f"{selected_name} · financial-data coverage", expanded=False):
+                coverage_cols = st.columns(4)
+                coverage_cols[0].metric("Filings catalogued", f"{filing_coverage['filings'] or 0:,}")
+                coverage_cols[1].metric("Documents retrieved", f"{filing_coverage['retrieved'] or 0:,}")
+                coverage_cols[2].metric("Selected fact periods", f"{sum(row['selected_periods'] for row in metric_coverage):,}")
+                coverage_cols[3].metric("Open concept reviews", f"{open_concept_count:,}")
+                st.caption(
+                    f"Filing period coverage: {filing_coverage['earliest_period'] or '—'} "
+                    f"through {filing_coverage['latest_period'] or '—'}."
+                )
+                if metric_coverage:
+                    st.dataframe([dict(row) for row in metric_coverage], use_container_width=True, hide_index=True)
+                else:
+                    st.info("No selected SQLite financial facts exist for this company yet.")
+        except Exception as coverage_error:
+            st.caption(f"Company-level archive coverage is not available yet: {coverage_error}")
     company_facts = [row for row in normalized_financials if row.get("entity_id") == entity_id]
     financial_data_source = "legacy normalized CSV"
     if archive_db_path.exists():
