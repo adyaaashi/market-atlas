@@ -17,11 +17,15 @@ performance of tracked public companies.
 - The comparison uses Pearson correlation of percentage returns, not nominal
   share prices. This avoids treating different share-price scales as different
   performance patterns.
+- The composite performance-similarity score rewards positive return
+  correlation and penalizes large differences in return volatility. The raw
+  correlation and relative volatility are also shown separately.
 - The chart rebases both series to 100 at the first common observation.
 - A minimum number of overlapping return observations is required for each
   period. Insufficient history is omitted instead of assigned an invented score.
 - A negative correlation means the securities tended to move in opposite
-  directions over the selected historical window.
+  directions over the selected historical window; it receives no positive
+  similarity score.
 - Correlation is a descriptive statistic, not a prediction or a measure of
   business similarity.
 
