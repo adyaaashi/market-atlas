@@ -67,7 +67,7 @@ The system then suggests a relationship classification based on the explicit pre
 - Accepting a candidate writes a canonical relationship record and linked evidence records.
 - Repeated acceptance of the same pair/type adds evidence to the existing relationship rather than creating a duplicate.
 
-Open **Verified Relationships** to see only currently verified, human-accepted relationships, with classifications, direction, lifecycle dates, explanations and source excerpts/links. The existing **Ecosystem Graph** also uses current verified relationships only.
+Open **Verified Relationships** to see documented relationships with linked evidence, including records whose lifecycle state is stale, ended, disputed or unknown. The table distinguishes those states from currently active evidence and provides classifications, direction, explanations and source excerpts/links. The existing **Ecosystem Graph** and current company map use current verified relationships only.
 
 The current verifier is deterministic and local. It checks recorded excerpts and metadata; it does not independently crawl every source URL or prove the contents of a linked page. Acceptance remains a human decision.
 
