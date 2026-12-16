@@ -111,6 +111,7 @@ from event_intelligence import build_events
 from market_views import build_sector_view, build_company_view
 from financial_analysis import build_financial_profile
 from data_quality import build_data_quality_report
+from relationship_taxonomy import normalize_relationship_record
 from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
 from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
@@ -205,7 +206,7 @@ def safe_text(value, fallback="Not provided"):
 
 try:
     nodes = load_csv(ENTITIES_FILE)
-    relationships = load_csv(RELATIONSHIPS_FILE)
+    relationships = [normalize_relationship_record(row) for row in load_csv(RELATIONSHIPS_FILE)]
 except (OSError, csv.Error) as error:
     st.error(f"Market Atlas could not read its database: {error}")
     st.stop()
@@ -246,6 +247,7 @@ try:
     discovered_candidates = discover_relationships()
 except Exception as discovery_error:
     discovered_candidates = load_csv(CANDIDATES_FILE)
+discovered_candidates = [normalize_relationship_record(row) for row in discovered_candidates]
     st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
 def intelligence_fingerprint():
     watched_files = [
