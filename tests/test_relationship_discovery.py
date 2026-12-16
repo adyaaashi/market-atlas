@@ -85,7 +85,7 @@ class RelationshipDiscoveryTests(unittest.TestCase):
 
 
     def test_distinct_reporting_with_different_context_can_corroborate(self):
-        rows = discover_from_records(self.entities, [
+        rows = discover_from_records(ENTITIES, [
             {
                 "article_id": "independent-1",
                 "title": "Microsoft announced a multi-year partnership with OpenAI to expand AI cloud capacity.",
