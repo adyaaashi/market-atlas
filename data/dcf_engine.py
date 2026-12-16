@@ -97,6 +97,19 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
             continue
         unit = str(row.get("normalized_unit") or row.get("unit") or "").strip().casefold()
         metric = str(row.get("metric", ""))
+        period_class = str(row.get("period_class", "")).strip().casefold()
+        period_start = _date(row.get("normalized_period_start") or row.get("period_start"))
+        period_end = _date(row.get("normalized_period_end") or row.get("period_end"))
+        # Backward compatibility: infer a period class only when the stored
+        # normalizer did not provide one. This recovers legacy datasets without
+        # relaxing explicitly classified quarter/YTD observations.
+        if not period_class and period_end:
+            if metric in BALANCE_METRICS or (metric in SHARE_METRICS and not period_start):
+                period_class = "point_in_time"
+            elif metric in FLOW_METRICS and period_start:
+                duration = (period_end - period_start).days + 1
+                if 330 <= duration <= 400:
+                    period_class = "annual"
         if metric in FLOW_METRICS and unit not in {"usd", "us dollars"}:
             continue
         if metric in BALANCE_METRICS and unit not in {"usd", "us dollars"}:
@@ -115,7 +128,6 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
     annual_history: dict[str, dict[str, Any]] = {}
     for row, value, end in selected:
         metric = str(row.get("metric", ""))
-        period_class = str(row.get("period_class", "")).casefold()
         observation_type = str(row.get("observation_type", "reported")).casefold()
         reported_value = value
         if metric == "capital_expenditures":
@@ -150,10 +162,9 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
                 **_source_record(row),
             }
 
-    # Anchor to revenue where available. A strict 45-day window excluded
-    # legitimate issuer-reported annual facts when taxonomy tags use slightly
-    # different fiscal period ends. Keep a bounded 120-day alignment window
-    # and preserve each metric's actual period end for audit.
+    # Anchor to revenue and keep flow metrics aligned to the same fiscal year.
+    # Do not widen the window merely to increase coverage: mismatched fiscal
+    # periods would create a misleading DCF base year.
     revenue_item = annual_by_metric.get("revenue")
     base_period = revenue_item[0].isoformat() if revenue_item else ""
     if not base_period:
@@ -164,7 +175,7 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
         for metric, item in list(metrics.items()):
             if metric in FLOW_METRICS:
                 metric_date = _date(item["period_end"])
-                if not metric_date or abs((metric_date - base_date).days) > 120:
+                if not metric_date or abs((metric_date - base_date).days) > 45:
                     metrics.pop(metric)
     return {
         "base_period": base_period,
@@ -175,6 +186,15 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
         ],
         "available_metrics": sorted(metrics),
         "missing_core_metrics": [],
+        "raw_fact_count": len(facts or []),
+        "raw_metric_counts": {
+            metric: sum(1 for row in (facts or []) if str(row.get("metric", "")) == metric)
+            for metric in sorted({str(row.get("metric", "")) for row in (facts or []) if row.get("metric")})
+        },
+        "period_class_counts": {
+            period: sum(1 for row in (facts or []) if str(row.get("period_class", "") or "unclassified") == period)
+            for period in sorted({str(row.get("period_class", "") or "unclassified") for row in (facts or [])})
+        },
     }
 
 
