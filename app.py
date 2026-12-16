@@ -1881,7 +1881,7 @@ elif page == "Ecosystem Graph":
         st.info("No evidence-backed multi-entity edges are currently available. This is a coverage gap, not proof that the entities have no real-world relationships.")
     else:
         positions = {}
-        type_order = ["Company", "Technology", "Industry", "Market Driver", "Event"]
+        type_order = ["Company", "Technology", "Product", "Industry", "Market Driver", "Event"]
         for entity_type in type_order:
             group = [node for node in ecosystem["nodes"] if node.get("entity_type") == entity_type]
             for index, node in enumerate(group):
