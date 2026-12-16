@@ -18,7 +18,11 @@ def analyze_company_network(nodes, relationships):
     }
     ids = sorted(companies)
     adjacency = {entity_id: set() for entity_id in ids}
+    outgoing = {entity_id: set() for entity_id in ids}
+    incoming = {entity_id: set() for entity_id in ids}
+    relationship_types = {entity_id: Counter() for entity_id in ids}
     edge_count = 0
+    typed_edge_count = 0
     for relationship in relationships or []:
         if (relationship.get("evidence_status", "") or "").casefold() not in VERIFIED_STATES:
             continue
@@ -28,6 +32,20 @@ def analyze_company_network(nodes, relationships):
                 edge_count += 1
             adjacency[source].add(target)
             adjacency[target].add(source)
+            kind = (relationship.get("relationship_type") or "unknown").casefold()
+            relationship_types[source][kind] += 1
+            relationship_types[target][kind] += 1
+            typed_edge_count += 1
+            # Competition is symmetric. All other relationship types retain
+            # their recorded source -> target direction for role analysis.
+            if kind == "competition":
+                outgoing[source].add(target)
+                outgoing[target].add(source)
+                incoming[source].add(target)
+                incoming[target].add(source)
+            else:
+                outgoing[source].add(target)
+                incoming[target].add(source)
 
     count = len(ids)
     denominator = max(1, count - 1)
@@ -127,9 +145,22 @@ def analyze_company_network(nodes, relationships):
 
     metrics = {}
     for node in ids:
+        type_counts = relationship_types[node]
+        total_typed = sum(type_counts.values())
+        type_probabilities = [value / total_typed for value in type_counts.values()] if total_typed else []
+        type_entropy = -sum(value * math.log(value) for value in type_probabilities if value > 0)
+        normalized_type_entropy = (
+            type_entropy / math.log(len(type_probabilities))
+            if len(type_probabilities) > 1 else 0.0
+        )
         metrics[node] = {
             "degree_centrality": round(degree[node], 4),
             "verified_degree": len(adjacency[node]),
+            "inbound_degree": len(incoming[node]),
+            "outbound_degree": len(outgoing[node]),
+            "relationship_type_count": len(type_counts),
+            "relationship_type_diversity": round(normalized_type_entropy, 4),
+            "relationship_type_counts": dict(sorted(type_counts.items())),
             "betweenness_centrality": round(betweenness[node], 4),
             "eigenvector_centrality": round(eigenvector[node], 4),
             "clustering_coefficient": round(clustering[node], 4),
@@ -139,7 +170,7 @@ def analyze_company_network(nodes, relationships):
     return {
         "metrics": metrics,
         "company_count": count,
-        "verified_edge_count": edge_count,
+        "verified_edge_count": edge_count,\n        "typed_verified_relationship_count": typed_edge_count,
         "isolated_company_count": sum(1 for node in ids if not adjacency[node]),
         "community_count": len(communities),
     }
