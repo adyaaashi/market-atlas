@@ -174,6 +174,18 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     ticker = ticker_by_id.get(entity_id, "")
     company_facts = [row for row in normalized_financials if row.get("entity_id") == entity_id]
     snapshot = build_financial_snapshot(company_facts)
+    if st.button("Refresh SEC financial data for all mapped companies", key="dcf_refresh_sec"):
+        try:
+            from market_data_pipeline import run_pipeline
+            with st.spinner("Collecting updated SEC XBRL facts. This can take several minutes."):
+                refresh_result = run_pipeline(source_ids=["S_SEC"], include_sec=True)
+            st.success(
+                f"SEC refresh complete: {refresh_result['company_facts_total']} raw facts and "
+                f"{refresh_result['normalized_financial_records']} normalized records."
+            )
+            st.rerun()
+        except Exception as refresh_error:
+            st.error(f"SEC financial-data refresh failed: {refresh_error}")
 
     c1, c2, c3 = st.columns(3)
     c1.metric("Ticker", ticker or "Not mapped")
@@ -200,7 +212,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     }
     missing = sorted(required_core - set(snapshot.get("metrics", {})))
     if missing:
-        st.warning("Missing currently eligible metrics: " + ", ".join(x.replace("_", " ") for x in missing) + ". Availability varies by issuer and SEC taxonomy.")
+        st.caption("Potential full FCFF/WACC coverage gaps (not all are required by every model): " +
+                   ", ".join(x.replace("_", " ") for x in missing) +
+                   ". Availability varies by issuer and SEC taxonomy.")
     with st.expander("What the three valuation models mean"):
         for model_id, label in MODEL_LABELS.items():
             st.markdown(f"**{label}**")
@@ -228,6 +242,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         "Do not use a blank or unknown figure as zero."
     )
     editor_frame = pd.DataFrame(rows)
+    editor_frame["Value"] = pd.array([None] * len(editor_frame), dtype="Float64")
     edited = st.data_editor(
         editor_frame,
         hide_index=True,
@@ -275,9 +290,11 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             v2.metric("Equity value", f"${result['equity_value']:,.0f}")
             v3.metric("Implied value per diluted share", f"${result['value_per_share']:,.2f}")
             st.caption(
-                f"Base financial period: {result['base_period']} · Discount rate: {result['discount_rate']:.2%} · "
+                f"Base financial period: {result['base_period']} · {result['discount_rate_label']}: {result['discount_rate']:.2%} · "
                 f"Terminal growth: {result['terminal_growth']:.2%} · Methodology {result['methodology_version']}"
             )
+            with st.expander("CAPM and WACC build-up"):
+                st.json(result["discount_rate_details"])
             st.dataframe(result["forecast"], use_container_width=True, hide_index=True)
             with st.expander("Calculation bridge and formulas", expanded=True):
                 st.dataframe(result["calculation_trace"], use_container_width=True, hide_index=True)
