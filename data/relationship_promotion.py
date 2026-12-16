@@ -143,7 +143,9 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
         relation["valid_to"] = candidate.get("valid_to") or relation.get("valid_to", "")
         relation["extraction_confidence"] = candidate.get("extraction_confidence", relation.get("extraction_confidence", ""))
         relation["evidence_quality"] = candidate.get("evidence_quality", relation.get("evidence_quality", "unrated"))
-        relation["current_validity"] = candidate.get("current_validity", relation.get("current_validity", "unverified"))
+        claim_state = (candidate.get("claim_status") or "asserted").casefold()
+        relation["current_validity"] = ("active_evidence" if claim_state in {"asserted", "active", "confirmed"} and candidate.get("current_validity") == "unverified"
+            else candidate.get("current_validity") or relation.get("current_validity", "unverified"))
     if relation is None:
         relation = {
             "relationship_id": relationship_id, "source_id": source, "target_id": target,
@@ -166,7 +168,8 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
             "extraction_confidence": candidate.get("extraction_confidence", ""),
             "evidence_quality": candidate.get("evidence_quality", "unrated"),
             "corroboration_count": candidate.get("corroboration_count", candidate.get("independent_source_count", "0")),
-            "current_validity": candidate.get("current_validity", "unverified"),
+            "current_validity": ("active_evidence" if (candidate.get("claim_status") or "asserted").casefold() in {"asserted", "active", "confirmed"} and candidate.get("current_validity") == "unverified"
+                else candidate.get("current_validity", "unverified")),
             "source_ids": "",
         }
         relationships.append(relation)
