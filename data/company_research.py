@@ -233,6 +233,8 @@ def extract_company_claims(entity,documents,registry):
             seen_claims=set()
             for claim in pair_claims:
                 left,right=claim["source"],claim["target"]
+                if claim["type"] == "compute_or_cloud" and re.search(r"\bprovid(?:e|es|ed|ing)\b", sentence, re.I) and re.search(r"\b(?:processor|chip|semiconductor|component|memory|xeon|gaudi|epyc|hbm|dram|nand)\b", sentence, re.I):
+                    continue
                 other=right if left["entity_id"]==entity["entity_id"] else left
                 claim_key=(claim["type"],other["entity_id"],claim["trigger"]["start"])
                 if claim_key in seen_claims: continue
@@ -302,10 +304,10 @@ def extract_company_claims(entity,documents,registry):
                 "relationship_context": semantic.get("relationship_context", ""),
                 "extraction_method": semantic.get("extraction_method", "hybrid_rules_v1"),
                 "extraction_confidence": semantic.get("extraction_confidence", ""),
-                "evidence_quality": features if False else "unrated_pending_source_assessment",
+                "evidence_quality": str(source_score),
                 "corroboration_count": "0", "current_validity": semantic.get("current_validity", "unknown"),
                 "valid_from": "", "valid_to": "", "first_observed": "",
-                "last_confirmed": doc.get("published", ""), "source_ids": doc.get("document_id", ""),
+                "last_confirmed": doc.get("published", ""), "source_ids": json.dumps([doc.get("document_id") or doc.get("url", "")]),
             })
     return claims,list(unresolved.values())
 
