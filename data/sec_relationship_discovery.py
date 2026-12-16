@@ -4,6 +4,7 @@ This module does not treat anonymous customer/supplier concentration disclosures
 as named-company edges. It preserves them as issuer-level evidence leads.
 """
 import re
+import hashlib
 
 try:
     from .semantic_relationship_extractor import extract_paragraph_relationships
@@ -79,7 +80,7 @@ def discover_from_sec_sections(entities, filings):
                 if section["section"] in {"suppliers", "manufacturing"} and kind != "manufacturing_or_supply":
                     continue
                 claim.update({
-                    "candidate_id": "SEC-" + str(len(output) + 1).zfill(6),
+                    "candidate_id": "SEC" + hashlib.sha256("|".join((issuer_id, claim["target_id"], kind, filing.get("filing_url") or filing.get("url", ""), claim.get("evidence_excerpt", ""))).encode("utf-8")).hexdigest()[:14].upper(),
                     "confidence": str(round(claim.get("extraction_confidence", 0.7) * 100, 1)),
                     "review_status": "Needs review - section-aware SEC extraction",
                     "article_title": f"{issuer.get('name', issuer_id)} {form} {section['section']} disclosure",
