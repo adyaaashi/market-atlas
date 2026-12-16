@@ -23,7 +23,7 @@ SEC_FILING_FIELDS=["entity_id","company_name","form","filing_date","accession","
 EVENTS=[("acquisition_or_merger",r"\b(acquir(?:e|es|ed|ing)|acquisition|merger|merges with|buyout)\b"),("partnership_or_collaboration",r"\b(partner(?:ship|s|ed)?|collaborat(?:e|es|ed|ion)|joint venture|alliance)\b"),("investment_or_funding",r"\b(invest(?:s|ed|ment|ing)|fund(?:s|ed|ing)|financing|capital expenditure)\b"),("product_or_technology_launch",r"\b(launch(?:es|ed)?|unveil(?:s|ed)?|introduc(?:es|ed)|releases?|debut(?:s|ed)?)\b"),("capacity_or_expansion",r"\b(expan(?:d|ds|ded|sion)|build(?:s|ing)?|production capacity|data cent(?:er|re))\b"),("earnings_or_financial_update",r"\b(quarterly results|earnings|revenue|net income|guidance|fiscal year)\b"),("regulation_or_legal",r"\b(regulat(?:ion|ory)|antitrust|export control|sanction|lawsuit|investigation|fine|settlement)\b"),("supply_chain_or_customer",r"\b(supplier|supply chain|customer|orders?|contract|selected as|deployment)\b"),("risk_or_disruption",r"\b(shortage|disruption|recall|delay|shutdown|cyberattack|breach|warning)\b")]
 METRICS={
     "revenue":["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"],
-    "net_income":["NetIncomeLoss"],"total_assets":["Assets"],
+    "net_income":["NetIncomeLossAvailableToCommonStockholdersBasic","NetIncomeLossAttributableToParent","NetIncomeLoss"],"total_assets":["Assets"],
     "cash_and_equivalents":["CashAndCashEquivalentsAtCarryingValue","CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
     "operating_income":["OperatingIncomeLoss"],"research_and_development":["ResearchAndDevelopmentExpense"],
     "operating_cash_flow":["NetCashProvidedByUsedInOperatingActivities"],
@@ -219,13 +219,15 @@ def collect_gdelt(source,entities,session,max_articles,max_companies):
 def extract_company_facts(payload,entity,ticker,collected_at):
     """Extract bounded SEC XBRL histories with metric, taxonomy, unit and filing provenance."""
     gaap=payload.get("facts",{}).get("us-gaap",{})
+    dei=payload.get("facts",{}).get("dei",{})
     out=[]
     for metric,tags in METRICS.items():
+        taxonomy=dei if metric == "common_shares_outstanding" else gaap
         unit=METRIC_UNITS[metric]
         entries=[]
         selected_tag=""
         for tag in tags:
-            candidate=gaap.get(tag,{}).get("units",{}).get(unit,[])
+            candidate=taxonomy.get(tag,{}).get("units",{}).get(unit,[])
             if candidate:
                 entries=candidate
                 selected_tag=tag
