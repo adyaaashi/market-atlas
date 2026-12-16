@@ -1965,19 +1965,51 @@ elif page == "Relationship Research Queue":
                     "but it is not a direct relationship and cannot be promoted to the company graph."
                 )
 
-            canonical_choices = list(CANONICAL_RELATIONSHIP_TYPES)
-            default_type = verification["suggested_type"] if verification["suggested_type"] in canonical_choices else (
-                verification["current_type"] if verification["current_type"] in canonical_choices else canonical_choices[0]
+            source_node = node_lookup.get(candidate.get("source_id"), {})
+            target_node = node_lookup.get(candidate.get("target_id"), {})
+            source_type = str(source_node.get("entity_type", "")).casefold()
+            target_type = str(target_node.get("entity_type", "")).casefold()
+            if source_type == "company" and target_type == "company":
+                classification_choices = list(CANONICAL_RELATIONSHIP_TYPES)
+            else:
+                classification_choices = sorted(STRUCTURAL_RELATIONSHIP_TYPES)
+            suggested = verification["suggested_type"]
+            current = verification["current_type"]
+            default_type = suggested if suggested in classification_choices else (
+                current if current in classification_choices else None
             )
-            default_index = canonical_choices.index(default_type)
-            selected_type = st.selectbox(
-                "Classify relationship",
-                canonical_choices,
-                index=default_index,
-                key=f"relationship_queue_classification_{candidate.get('candidate_id', 'selected')}",
-            )
-            direction_info = direction_schema(selected_type)
-            if direction_info["direction"] == "directed":
+            if default_type is None:
+                selected_type = ""
+                st.info(
+                    "No supported relationship classification is established by the excerpt. "
+                    "This remains a research lead until explicit relationship wording is available."
+                )
+            else:
+                selected_type = st.selectbox(
+                    "Classify relationship",
+                    classification_choices,
+                    index=classification_choices.index(default_type),
+                    key=f"relationship_queue_classification_{candidate.get('candidate_id', 'selected')}",
+                )
+
+            if selected_type in CANONICAL_RELATIONSHIP_TYPES:
+                direction_info = direction_schema(selected_type)
+            elif selected_type in STRUCTURAL_RELATIONSHIP_TYPES:
+                raw_direction = candidate.get("direction_semantics", "")
+                if isinstance(raw_direction, str):
+                    try:
+                        raw_direction = json.loads(raw_direction)
+                    except (TypeError, ValueError):
+                        raw_direction = {}
+                direction_info = dict(raw_direction) if isinstance(raw_direction, dict) else {}
+                direction_info.setdefault("direction", candidate.get("direction") or "unknown")
+                direction_info.setdefault("source_role", "source entity")
+                direction_info.setdefault("target_role", "target entity")
+            else:
+                direction_info = {"direction": "unknown", "source_role": "unknown", "target_role": "unknown"}
+
+            direction_choice = "Direction not resolved"
+            if direction_info["direction"] == "directed" and selected_type in CANONICAL_RELATIONSHIP_TYPES:
                 direction_choice = st.radio(
                     "Confirm endpoint direction",
                     [
@@ -1987,31 +2019,44 @@ elif page == "Relationship Research Queue":
                     horizontal=True,
                     key=f"relationship_queue_direction_{candidate.get('candidate_id', 'selected')}",
                 )
-            else:
+            elif direction_info["direction"] == "directed":
+                direction_choice = f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}"
+                st.caption(f"Extracted structural direction: {direction_choice} · {direction_info.get('source_role')} → {direction_info.get('target_role')}")
+            elif direction_info["direction"] == "undirected":
                 direction_choice = "Undirected relationship"
-                st.caption("This relationship type is undirected; neither company is treated as the provider or recipient.")
+                st.caption("This relationship type is undirected; neither endpoint is treated as the provider or recipient.")
+            else:
+                st.warning("Endpoint direction is unresolved. This candidate cannot be promoted until direction is established.")
+
             confirmed = st.checkbox(
                 "I inspected the source and confirm that it supports this relationship, classification, and endpoint direction.",
                 key=f"relationship_queue_human_confirmation_{candidate.get('candidate_id', 'selected')}",
             )
             reason = st.text_area("Review note (optional)", key=f"relationship_review_note_{candidate.get('candidate_id', 'selected')}")
             candidate_for_review = dict(candidate)
-            candidate_for_review["relationship_type"] = selected_type
-            candidate_for_review["direction"] = direction_info["direction"]
-            candidate_for_review["direction_semantics"] = direction_info
-            source_type = str(next((n.get("entity_type", "") for n in nodes if n.get("entity_id") == candidate.get("source_id")), "")).casefold()
-            target_type = str(next((n.get("entity_type", "") for n in nodes if n.get("entity_id") == candidate.get("target_id")), "")).casefold()
+            if selected_type:
+                candidate_for_review["relationship_type"] = selected_type
+                candidate_for_review["direction"] = direction_info["direction"]
+                candidate_for_review["direction_semantics"] = direction_info
             if source_type == "company" and target_type == "company":
                 candidate_for_review["relationship_scope"] = "direct"
-            if direction_info["direction"] == "directed" and direction_choice.startswith(
-                f"{candidate.get('target_name', candidate.get('target_id'))} →"
+            elif (source_type == "company") != (target_type == "company"):
+                candidate_for_review["relationship_scope"] = "ecosystem_structural"
+            if (
+                direction_info["direction"] == "directed"
+                and selected_type in CANONICAL_RELATIONSHIP_TYPES
+                and direction_choice.startswith(f"{candidate.get('target_name', candidate.get('target_id'))} →")
             ):
                 candidate_for_review["source_id"], candidate_for_review["target_id"] = candidate.get("target_id"), candidate.get("source_id")
                 candidate_for_review["source_name"], candidate_for_review["target_name"] = candidate.get("target_name"), candidate.get("source_name")
             validation_errors = validate_candidate_for_acceptance(candidate_for_review, nodes)
             has_predicate = bool(verification["detected_predicates"])
             if not has_predicate:
-                validation_errors.append("The excerpt does not contain a recognized direct-relationship predicate; keep this as a research lead.")
+                validation_errors.append("The excerpt does not contain a recognized relationship predicate; keep this as a research lead.")
+            if direction_info["direction"] not in {"directed", "undirected"}:
+                validation_errors.append("Endpoint direction is unresolved.")
+            if not selected_type:
+                validation_errors.append("No supported classification is available for this candidate.")
             if verification["recommendation"] == "investigative_lead":
                 validation_errors.append("Taxonomy overlap alone cannot be promoted to a direct relationship.")
             if validation_errors:
