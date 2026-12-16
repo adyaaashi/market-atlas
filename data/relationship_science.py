@@ -4,7 +4,7 @@ This module separates asserted relationships from investigative co-mention leads
 adds a conservative market-scope gate for competition, and provides benchmark
 metrics for manually labelled evaluation. Scores are diagnostics, not probabilities.
 """
-from collections import Counter, defaultdict
+from collections import defaultdict
 from itertools import combinations
 import re
 
@@ -132,12 +132,12 @@ def binary_classification_metrics(y_true, y_pred):
     }
 
 
-def per_type_classification_metrics(labels, predictions):
-    """Evaluate each canonical relationship label one-vs-rest."""
-    labels = sorted(set(labels) | set(predictions))
+def per_type_classification_metrics(y_true, y_pred):
+    """Evaluate each relationship label one-vs-rest."""
+    labels = sorted(set(y_true) | set(y_pred))
     rows = {}
     for label in labels:
-        truth = [value == label for value in labels_true]
-        pred = [value == label for value in labels_pred]
+        truth = [value == label for value in y_true]
+        pred = [value == label for value in y_pred]
         rows[label] = binary_classification_metrics(truth, pred)
     return rows
