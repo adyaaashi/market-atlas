@@ -261,16 +261,19 @@ def research_company(entity,registry_entities,max_records=100,session=None):
         })
     # SEC issuer filings are primary-source documents and are reused directly.
     for filing in _read(DATA/"sec_filings.csv"):
-        if filing.get("entity_id")!=entity.get("entity_id") or not filing.get("filing_url"):
+        filing_url=filing.get("filing_url") or filing.get("url","")
+        filing_text=filing.get("text") or filing.get("content") or filing.get("filing_text") or ""
+        filing_date=filing.get("filing_date") or filing.get("published") or ""
+        if filing.get("entity_id")!=entity.get("entity_id") or not filing_url:
             continue
         retain({
-            "document_id":_id(entity.get("entity_id"),filing.get("accession") or filing.get("filing_url")),
+            "document_id":_id(entity.get("entity_id"),filing.get("accession") or filing_url),
             "focal_entity_id":entity.get("entity_id",""),"focal_company":entity.get("name",""),
             "source_name":"SEC EDGAR","source_type":"regulatory","trust_tier":"high",
-            "title":f"{entity.get('name','')} {filing.get('form','')} filing ({filing.get('filing_date','')})",
-            "published":filing.get("filing_date",""),"url":filing.get("filing_url",""),
+            "title":f"{entity.get('name','')} {filing.get('form') or filing.get('form_type','')} filing ({filing_date})",
+            "published":filing_date,"url":filing_url,
             "domain":"sec.gov","language":"English","summary":"",
-            "full_text":filing.get("text",""),"collected_at":filing.get("collected_at",""),
+            "full_text":filing_text,"collected_at":filing.get("collected_at",""),
             "collection_method":"sec_issuer_filing",
         })
     company_docs=[row for row in by_key.values() if row.get("focal_entity_id")==entity.get("entity_id")]
