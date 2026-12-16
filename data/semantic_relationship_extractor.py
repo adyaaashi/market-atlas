@@ -89,12 +89,12 @@ def _orient(kind, sentence, left, right, trigger):
         return left, right, "provider_to_customer", "provider_to_customer"
     if kind == "customer_or_deployment":
         if phrase.startswith("selected as"):
-            return (left, right, "provider_to_customer", "supplier_selected_by_customer") if "by" in phrase else (right, left, "provider_to_customer", "customer_selects_supplier")
+            return (right, left, "customer_to_provider", "supplier_selected_by_customer") if "by" in phrase else (left, right, "customer_to_provider", "customer_selects_supplier")
         if "deployed by" in phrase:
-            return left, right, "provider_to_customer", "product_deployed_by_customer"
+            return right, left, "customer_to_provider", "product_deployed_by_customer"
         if re.search(r"\b(?:from|by)\b", phrase) or "customer of" in phrase:
-            return right, left, "provider_to_customer", "customer_or_passive"
-        return left, right, "provider_to_customer", "provider_selected_or_deployed"
+            return left, right, "customer_to_provider", "customer_or_passive"
+        return left, right, "customer_to_provider", "customer_or_deployer"
     if kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}:
         return left, right, "undirected", "symmetric"
     if kind == "investment":
