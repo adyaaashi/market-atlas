@@ -37,6 +37,16 @@ class SemanticRelationshipExtractorTests(unittest.TestCase):
         claim = next(row for row in claims if row["type"] == "customer_or_deployment")
         self.assertEqual((claim["source"]["entity_id"], claim["target"]["entity_id"]), ("C009", "C002"))
 
+    def test_customer_of_phrase_is_provider_to_customer(self):
+        rows = extract_paragraph_relationships("Microsoft becomes a customer of Intel.", self.entities)
+        claim = next(row for row in rows if row["relationship_type"] == "customer_or_deployment")
+        self.assertEqual((claim["source_id"], claim["target_id"]), ("C009", "C002"))
+
+    def test_passive_deployment_by_customer_keeps_provider_as_source(self):
+        rows = extract_paragraph_relationships("Intel technology is deployed by Microsoft.", self.entities)
+        claim = next(row for row in rows if row["relationship_type"] == "customer_or_deployment")
+        self.assertEqual((claim["source_id"], claim["target_id"]), ("C009", "C002"))
+
     def test_passive_acquisition_is_oriented_acquirer_to_acquired(self):
         rows = extract_paragraph_relationships("Intel was acquired by Microsoft.", self.entities)
         acquisitions = [row for row in rows if row["relationship_type"] == "acquisition"]
