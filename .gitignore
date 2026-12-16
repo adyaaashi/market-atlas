@@ -230,3 +230,7 @@ data/market_atlas.db-shm
 
 # Cached publisher article text used by relationship discovery
 data/article_text_cache.csv
+
+# Dedicated DCF SEC filing archive and local financial database
+# These are user-generated source archives and must never be committed.
+data/dcf/
