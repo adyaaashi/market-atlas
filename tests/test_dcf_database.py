@@ -36,9 +36,10 @@ def test_initialize_database_is_idempotent(tmp_path):
             )
         }
 
-    assert version == "2"
+    assert version == "3"
     assert "dcf_filings" in tables
     assert "dcf_raw_facts" in tables
+    assert "dcf_issuer_artifacts" in tables
 
 
 def test_filing_requires_a_registered_issuer(tmp_path):
