@@ -1,29 +1,27 @@
 """Canonical relationship taxonomy and legacy-label normalization.
 
-Relationship type describes the nature of a connection. Lifecycle, direction,
-evidence quality, and review status are separate dimensions and must not be
-encoded in the type label.
+The ten company-to-company relationship types are kept separate from structural
+entity-graph predicates (for example operates_in or belongs_to). Lifecycle,
+direction, evidence quality, and review status are separate dimensions.
 """
 
 CANONICAL_RELATIONSHIP_TYPES = (
-    "acquisition",
-    "strategic_partnership",
-    "investment",
-    "manufacturing_or_supply",
-    "compute_or_cloud",
-    "customer_or_deployment",
-    "technology_integration",
-    "research_collaboration",
-    "licensing",
-    "competition",
+    "acquisition", "strategic_partnership", "investment",
+    "manufacturing_or_supply", "compute_or_cloud",
+    "customer_or_deployment", "technology_integration",
+    "research_collaboration", "licensing", "competition",
 )
 
+STRUCTURAL_RELATIONSHIP_TYPES = frozenset({
+    "drives_demand", "produces", "belongs_to", "operates_in",
+    "supplies_equipment", "provides_infrastructure", "drives_investment",
+    "contributes_to", "increases", "affects", "develops",
+})
+
 RELATIONSHIP_TYPE_ALIASES = {
-    # Explicit historical labels found in the committed relationship registry.
     "compute_partnership": "compute_or_cloud",
     "manufacturing_partner": "manufacturing_or_supply",
     "co_develops_memory": "strategic_partnership",
-    # Common spelling/format variants from older imports.
     "manufacturing_and_supply": "manufacturing_or_supply",
     "supply_relationship": "manufacturing_or_supply",
     "cloud_partnership": "compute_or_cloud",
@@ -38,18 +36,14 @@ RELATIONSHIP_TYPE_ALIASES = {
 }
 
 def normalize_relationship_type(value):
-    """Return a canonical type for a known label; preserve unknown labels.
-
-    Unknown labels are deliberately not guessed into one of the ten types.
-    Callers can surface them for remediation instead of silently misclassifying.
-    """
+    """Normalize known aliases; preserve structural and unknown labels verbatim."""
     raw = str(value or "").strip().casefold()
-    if raw in CANONICAL_RELATIONSHIP_TYPES:
+    if raw in CANONICAL_RELATIONSHIP_TYPES or raw in STRUCTURAL_RELATIONSHIP_TYPES:
         return raw
     return RELATIONSHIP_TYPE_ALIASES.get(raw, raw)
 
 def normalize_relationship_record(record):
-    """Copy a relationship/candidate record with its type normalized."""
+    """Copy a record with its known legacy type normalized and provenance kept."""
     normalized = dict(record)
     original = str(normalized.get("relationship_type", "") or "").strip()
     canonical = normalize_relationship_type(original)
@@ -59,8 +53,9 @@ def normalize_relationship_record(record):
     return normalized
 
 def audit_relationship_types(records):
-    """Return canonical counts and unknown labels without mutating input rows."""
+    """Count canonical, structural, legacy, and unknown labels separately."""
     counts = {kind: 0 for kind in CANONICAL_RELATIONSHIP_TYPES}
+    structural = {}
     aliases = {}
     unknown = {}
     for record in records or []:
@@ -70,11 +65,14 @@ def audit_relationship_types(records):
             counts[canonical] += 1
             if original.casefold() != canonical:
                 aliases[original] = aliases.get(original, 0) + 1
+        elif canonical in STRUCTURAL_RELATIONSHIP_TYPES:
+            structural[canonical] = structural.get(canonical, 0) + 1
         elif original:
             unknown[original] = unknown.get(original, 0) + 1
     return {
         "canonical_counts": counts,
+        "structural_type_counts": structural,
         "legacy_alias_counts": aliases,
         "unknown_type_counts": unknown,
-        "total": sum(counts.values()) + sum(unknown.values()),
+        "total": sum(counts.values()) + sum(structural.values()) + sum(unknown.values()),
     }
