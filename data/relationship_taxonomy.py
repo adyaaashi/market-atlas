@@ -17,7 +17,8 @@ INVESTIGATIVE_LEAD_TYPES = frozenset({"market_overlap"})
 STRUCTURAL_RELATIONSHIP_TYPES = frozenset({
     "drives_demand", "produces", "belongs_to", "operates_in",
     "supplies_equipment", "provides_infrastructure", "drives_investment",
-    "contributes_to", "increases", "affects", "develops",
+    "contributes_to", "increases", "affects", "develops", "uses",
+    "supports", "integrates_with", "provides_infrastructure",
 })
 
 RELATIONSHIP_TYPE_ALIASES = {
