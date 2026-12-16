@@ -23,6 +23,17 @@ class EcosystemRelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(rows[0]["target_id"], "T001")
         self.assertEqual(rows[0]["relationship_scope"], "ecosystem_structural")
 
+    def test_registered_product_is_a_distinct_ecosystem_node(self):
+        entities = self.entities + [
+            {"entity_id": "P001", "name": "Xeon", "entity_type": "Product"},
+        ]
+        rows = discover_ecosystem_relationships(entities, [{
+            "title": "Intel processor roadmap",
+            "full_text": "Intel develops Xeon processors for data centers.",
+            "url": "https://example.com/xeon",
+        }])
+        self.assertTrue(any(row["source_id"] == "C009" and row["target_id"] == "P001" for row in rows))
+
     def test_sec_issuer_first_person_can_link_company_to_technology(self):
         rows = discover_ecosystem_relationships(self.entities, [{
             "entity_id": "C009", "source_type": "regulatory",
