@@ -44,3 +44,20 @@ Market Atlas treats relationship discovery as an evidence-resolution problem, no
 ## Evaluation plan
 
 The next validation milestone is a manually reviewed benchmark with examples for each of the ten relationship types, including positive, negative, planned, ended, ambiguous, passive-voice, multi-company, and near-duplicate-source cases. Report precision, recall, F1, direction accuracy, and false-positive examples separately by relationship type. Calibrate any probability outputs only after enough labeled examples exist.
+
+
+## Network structure added in this branch
+
+The company map now calculates network measures using only documented or verified company-to-company relationships. It excludes illustrative links, market-overlap leads, and unresolved candidates.
+
+- Degree centrality and verified degree count direct neighbors.
+- Betweenness centrality identifies companies that bridge otherwise separated parts of the recorded network.
+- Eigenvector centrality identifies companies connected to other structurally prominent companies.
+- Local clustering measures how interconnected a company's verified neighbors are.
+- Deterministic label propagation supplies exploratory graph communities.
+- Inbound/outbound degree preserves source-to-target roles, while competition is treated as symmetric.
+- Relationship-type diversity uses normalized Shannon entropy to distinguish companies with varied relationship portfolios from those connected through only one relationship type.
+
+These measures describe the observed evidence graph, not the full real-world market. Sparse coverage can create apparent isolates, and community labels should not be interpreted as industry classifications.
+
+The evidence-strength index is a review-priority score, not a probability. Probability calibration requires a representative, manually labeled dataset for each relationship type. Near-duplicate clustering is a text-similarity heuristic and should be evaluated against manually reviewed syndicated and independently reported article pairs.
