@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import Mock
 
 from data.stock_similarity import (
     PERIODS, compare_price_series, normalized_series,
-    parse_historical_payload, parse_intraday_payload, rank_similar_companies,
+    fetch_nasdaq_prices, parse_historical_payload, parse_intraday_payload,
+    rank_similar_companies,
 )
 
 
@@ -24,6 +26,21 @@ class NasdaqPriceParsingTests(unittest.TestCase):
             {"x": "2026-12-15T15:05:00Z", "y": 101.0},
         ]}}
         self.assertEqual(len(parse_intraday_payload(payload)), 2)
+
+    def test_day_period_uses_nasdaq_chart_endpoint(self):
+        session = Mock()
+        response = Mock()
+        response.raise_for_status.return_value = None
+        response.json.return_value = {"data": {"chart": [
+            {"x": 1797360000000, "y": 100.0},
+            {"x": 1797360300000, "y": 101.0},
+        ]}}
+        session.get.return_value = response
+
+        prices = fetch_nasdaq_prices("NVDA", "Day", session=session)
+
+        self.assertEqual(len(prices), 2)
+        self.assertIn("/NVDA/chart", session.get.call_args.args[0])
 
     def test_normalizes_price_series_to_one_hundred(self):
         self.assertEqual(normalized_series([
