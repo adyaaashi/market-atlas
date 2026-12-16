@@ -111,7 +111,7 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
             # SEC cash-flow statement facts can be tagged as signed outflows.
             # The DCF convention stores capex as a positive spend and subtracts it once.
             value = abs(value)
-        candidate = (end, value, row)
+        candidate = (end, value, row, reported_value)
         if metric in FLOW_METRICS and period_class == "annual" and observation_type == "reported":
             if metric not in annual_by_metric or end > annual_by_metric[metric][0]:
                 annual_by_metric[metric] = candidate
@@ -124,7 +124,7 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
 
     metrics = {}
     for group in (annual_by_metric, instant_by_metric, share_by_metric):
-        for metric, (end, value, row) in group.items():
+        for metric, (end, value, row, reported_value) in group.items():
             metrics[metric] = {
                 "value": value, "period_end": end.isoformat(),
                 "unit": row.get("normalized_unit") or row.get("unit", ""),
