@@ -12,6 +12,8 @@ CANONICAL_RELATIONSHIP_TYPES = (
     "research_collaboration", "licensing", "competition",
 )
 
+INVESTIGATIVE_LEAD_TYPES = frozenset({"market_overlap"})
+
 STRUCTURAL_RELATIONSHIP_TYPES = frozenset({
     "drives_demand", "produces", "belongs_to", "operates_in",
     "supplies_equipment", "provides_infrastructure", "drives_investment",
@@ -56,6 +58,7 @@ def audit_relationship_types(records):
     """Count canonical, structural, legacy, and unknown labels separately."""
     counts = {kind: 0 for kind in CANONICAL_RELATIONSHIP_TYPES}
     structural = {}
+    investigative_leads = {}
     aliases = {}
     unknown = {}
     for record in records or []:
@@ -67,12 +70,15 @@ def audit_relationship_types(records):
                 aliases[original] = aliases.get(original, 0) + 1
         elif canonical in STRUCTURAL_RELATIONSHIP_TYPES:
             structural[canonical] = structural.get(canonical, 0) + 1
+        elif canonical in INVESTIGATIVE_LEAD_TYPES:
+            investigative_leads[canonical] = investigative_leads.get(canonical, 0) + 1
         elif original:
             unknown[original] = unknown.get(original, 0) + 1
     return {
         "canonical_counts": counts,
         "structural_type_counts": structural,
+        "investigative_lead_counts": investigative_leads,
         "legacy_alias_counts": aliases,
         "unknown_type_counts": unknown,
-        "total": sum(counts.values()) + sum(structural.values()) + sum(unknown.values()),
+        "total": sum(counts.values()) + sum(structural.values()) + sum(investigative_leads.values()) + sum(unknown.values()),
     }
