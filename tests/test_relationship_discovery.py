@@ -96,7 +96,7 @@ class RelationshipDiscoveryTests(unittest.TestCase):
             },
             {
                 "article_id": "independent-2",
-                "title": "OpenAI confirmed Microsoft entered a strategic partnership for training infrastructure and new deployments.",
+                "title": "OpenAI confirmed Microsoft entered into a strategic partnership with OpenAI for training infrastructure and new deployments.",
                 "summary": "",
                 "source_name": "Associated Press",
                 "published": "2026-12-15",
