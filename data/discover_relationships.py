@@ -678,12 +678,12 @@ def discover_relationships():
     # Graph-theoretic link prediction is a separate analyst queue. It uses
     # documented/verified edges only and cannot create or approve relationships.
     link_prediction_leads = rank_investigative_links(
-        entities, read_csv(RELATIONSHIPS_FILE), co_mention_leads
+        entities, read_csv(RELATIONSHIPS_FILE), co_mention_leads, subsectors=subsectors
     )
     link_fields = [
         "source_id", "target_id", "source_name", "target_name",
         "investigative_score", "relationship_type", "relationship_scope",
-        "common_neighbors", "jaccard", "adamic_adar", "resource_allocation",
+        "common_neighbors", "shared_subsectors", "taxonomy_support", "jaccard", "adamic_adar", "resource_allocation",
         "preferential_attachment", "co_mention_articles", "co_mention_domains",
         "reason", "method",
     ]
