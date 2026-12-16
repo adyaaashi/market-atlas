@@ -75,3 +75,20 @@ Use `--skip-sec` to test news collectors alone. SEC and GDELT failures are logge
 
 ## Known limitations
 SEC facts cover mapped public issuers only; private companies and some foreign issuers lack equivalent coverage. GDELT is a discovery index and may omit publishers or snippets. The normalizer does not yet perform currency conversion, scale conversion, comprehensive fiscal-calendar reconciliation, or formal restatement adjudication. Scheduling remains deferred until live collection is reliable.
+
+
+## Expanded discovery coverage
+
+The GDELT discovery collector now searches a rolling 30-day window and requests
+up to 100 results per company batch by default. Company batches contain up to ten
+tracked issuers, and the default pipeline scope includes all registered company
+entities rather than stopping after the first thirty. GDELT is a discovery
+index: it is not a complete news archive, and its results still pass through
+document filtering, URL deduplication, and evidence review.
+
+SEC collection continues to retain filing metadata for supported recent forms.
+In addition to annual reports, the narrative-text archive now includes a
+bounded recent sample of quarterly reports and material-event filings
+(10-Q, 8-K, and 6-K), subject to per-form limits. This broadens the evidence
+available to relationship discovery without downloading every historical
+filing on every run.
