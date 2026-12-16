@@ -222,13 +222,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         "Three distinct equity / enterprise valuation frameworks, built from eligible SEC observations. "
         "This is an analytical research tool, not an investment recommendation."
     )
-    st.info(
-        "A DCF does not require insider information. Market Atlas pre-fills a transparent analyst starting case "
-        "from public SEC history where possible, labels illustrative placeholders, and explains each assumption. "
-        "Review and edit the inputs; current market inputs such as share price still need a public source. "
-        "Missing historical SEC facts are never silently treated as zero."
-    )
-
     companies = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
         key=lambda item: item.get("name", "").casefold(),
@@ -253,6 +246,63 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     ticker = ticker_by_id.get(entity_id, "")
     company_facts = [row for row in normalized_financials if row.get("entity_id") == entity_id]
     snapshot = build_financial_snapshot(company_facts)
+
+    # Make valuation the first substantive section after company selection.
+    # If a user has already calculated a model, show that exact saved-in-session
+    # result. Otherwise calculate a clearly labelled public-data starting case.
+    st.subheader("Your valuation")
+    st.caption(
+        "Dollar value per diluted share. Previously calculated results take priority; "
+        "otherwise, Market Atlas estimates an illustrative starting case from public SEC history "
+        "and explicitly labelled analyst assumptions."
+    )
+    top_results = st.session_state.get("dcf_comparison_results", {})
+    preview_results = {}
+    for model_id in MODEL_LABELS:
+        saved_item = top_results.get(model_id, {})
+        saved_result = (
+            saved_item.get("result", {})
+            if saved_item.get("company") == selected_name
+            and saved_item.get("entity_id") == entity_id
+            else {}
+        )
+        if saved_result.get("status") == "calculated":
+            preview_results[model_id] = (saved_result, "Calculated model")
+        else:
+            suggested_rows = _parameter_rows(model_id, 5, snapshot)
+            suggested_frame = pd.DataFrame(suggested_rows)
+            suggested_assumptions, _, _ = _parse_editor(
+                model_id, suggested_frame, 5
+            )
+            preview_results[model_id] = (
+                calculate_dcf(model_id, snapshot, suggested_assumptions),
+                "Illustrative starting case",
+            )
+
+    valuation_cols = st.columns(3)
+    for valuation_col, model_id in zip(valuation_cols, MODEL_LABELS):
+        result, result_label = preview_results[model_id]
+        with valuation_col:
+            st.markdown(f"**{MODEL_LABELS[model_id]}**")
+            if result.get("status") == "calculated":
+                st.metric(
+                    "Implied value / share",
+                    f"${result['value_per_share']:,.2f}",
+                )
+                st.caption(f"Equity value: ${result['equity_value']:,.0f}")
+                if result.get("enterprise_value") is not None:
+                    st.caption(f"Enterprise value: ${result['enterprise_value']:,.0f}")
+                st.caption(result_label)
+            else:
+                st.metric("Implied value / share", "—")
+                st.warning("Needs inputs before a valuation can be calculated")
+                errors = result.get("errors") or ["Required public financial data is unavailable."]
+                st.caption(errors[0])
+
+    st.caption(
+        "Starting-case values are estimates, not recommendations. Review the assumptions below; "
+        "the FCFF/WACC model also needs a current publicly sourced share price to calculate market-value WACC."
+    )
     if st.button("Refresh SEC financial data for all mapped companies", key="dcf_refresh_sec"):
         try:
             from market_data_pipeline import run_pipeline
@@ -271,24 +321,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     c2.metric("Latest eligible annual period", snapshot.get("base_period") or "Unavailable")
     c3.metric("Eligible DCF metrics", len(snapshot.get("metrics", {})))
 
-    # Put the actual valuation outputs near the top of the page so users do
-    # not have to scroll past the historical audit and assumption editors.
-    st.subheader("Valuation comparison")
-    top_results = st.session_state.get("dcf_comparison_results", {})
-    top_cols = st.columns(3)
-    for top_col, model_id in zip(top_cols, MODEL_LABELS):
-        saved_item = top_results.get(model_id, {})
-        saved_result = saved_item.get("result", {}) if saved_item.get("company") == selected_name and saved_item.get("entity_id") == entity_id else {}
-        with top_col:
-            st.markdown(f"**{MODEL_LABELS[model_id]}**")
-            if saved_result.get("status") == "calculated":
-                st.metric("Implied value / share", f"${saved_result['value_per_share']:,.2f}")
-                st.caption(f"Equity value ${saved_result['equity_value']:,.0f}")
-            elif saved_result.get("status") == "blocked":
-                st.warning("Not calculated")
-                st.caption((saved_result.get("errors") or ["Resolve required inputs."])[0])
-            else:
-                st.info("Awaiting assumptions")
     st.subheader("Model data readiness")
     model_requirements = {
         "fcff_wacc": ["revenue", "operating_income", "depreciation_and_amortization",
@@ -402,7 +434,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 "your own sourced inputs or documented analyst judgment before calculating."
             )
             editor_frame = pd.DataFrame(rows)
-            editor_frame["Value"] = pd.array([None] * len(editor_frame), dtype="Float64")
             edited = st.data_editor(
                 editor_frame, hide_index=True, use_container_width=True, num_rows="fixed",
                 disabled=["Key", "Parameter", "Year", "Unit"],
