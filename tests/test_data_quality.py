@@ -50,7 +50,8 @@ class DataQualityTests(unittest.TestCase):
         )
         recorded = report["relationship_type_audit"]
         candidates = report["candidate_type_audit"]
-        self.assertEqual(recorded["canonical_counts"]["strategic_partnership"], 2)
+        self.assertEqual(recorded["canonical_counts"]["strategic_partnership"], 1)
+        self.assertEqual(recorded["canonical_counts"]["compute_or_cloud"], 1)
         self.assertEqual(recorded["legacy_alias_counts"], {"compute_partnership": 1})
         self.assertEqual(recorded["structural_type_counts"], {"operates_in": 1})
         self.assertEqual(candidates["investigative_lead_counts"], {"market_overlap": 1})
