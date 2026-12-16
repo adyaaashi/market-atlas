@@ -113,6 +113,7 @@ from financial_analysis import build_financial_profile
 from data_quality import build_data_quality_report
 from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
 from relationship_explanations import build_relationship_explanations
+from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
 
 COLORS = {
     "Company": "#27B89A",
@@ -348,7 +349,7 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "About"],
+        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
@@ -1406,6 +1407,155 @@ elif page == "Company View":
                 st.write(doc.get("summary", ""))
                 if doc.get("url", "").startswith(("https://", "http://")):
                     st.markdown(f"[Open source]({doc['url']})")
+
+elif page == "Stock Similarity":
+    st.markdown('<div class="atlas-kicker">Market behavior, measured</div>', unsafe_allow_html=True)
+    st.title("Stock Performance Similarity")
+    st.caption(
+        "Search a tracked public company and compare its price-return pattern with other "
+        "tracked companies over the same dates. This measures historical co-movement, "
+        "not business similarity or a prediction of future performance."
+    )
+
+    ticker_rows = load_csv(DATA_DIR / "company_tickers.csv")
+    enabled_tickers = {
+        row.get("entity_id"): row.get("ticker", "").strip().upper()
+        for row in ticker_rows
+        if row.get("ticker", "").strip()
+        and row.get("enabled", "").strip().casefold() in {"true", "1", "yes"}
+    }
+    listed_companies = sorted(
+        [node for node in nodes
+         if node.get("entity_type") == "Company"
+         and node.get("entity_id") in enabled_tickers],
+        key=lambda node: node.get("name", "").casefold(),
+    )
+    if len(listed_companies) < 2:
+        st.info("At least two companies with enabled ticker mappings are required.")
+    else:
+        company_by_name = {node["name"]: node for node in listed_companies}
+        selected_stock_company = st.selectbox(
+            "Search a company",
+            list(company_by_name),
+            key="stock_similarity_company",
+        )
+        selected_period = st.radio(
+            "Comparison period",
+            list(STOCK_SIMILARITY_PERIODS),
+            horizontal=True,
+            key="stock_similarity_period",
+        )
+        if st.button("Find most similar stocks", key="run_stock_similarity"):
+            try:
+                with st.spinner(
+                    f"Retrieving Nasdaq price history and comparing {selected_stock_company} "
+                    f"against the tracked ticker universe..."
+                ):
+                    stock_result = rank_similar_companies(
+                        company_by_name[selected_stock_company]["entity_id"],
+                        nodes,
+                        ticker_rows,
+                        selected_period,
+                    )
+                st.session_state["stock_similarity_result"] = stock_result
+                st.session_state["stock_similarity_selection"] = {
+                    "company": selected_stock_company,
+                    "period": selected_period,
+                }
+            except Exception as stock_error:
+                st.error(f"Stock comparison could not be completed: {stock_error}")
+
+        stock_result = st.session_state.get("stock_similarity_result")
+        stock_selection = st.session_state.get("stock_similarity_selection", {})
+        if stock_result and stock_selection == {
+            "company": selected_stock_company,
+            "period": selected_period,
+        }:
+            matches = stock_result.get("matches", [])
+            st.caption(
+                f"Source: {stock_result.get('provider', 'Nasdaq')} · "
+                f"Method: {stock_result.get('method', '')}"
+            )
+            if matches:
+                best = matches[0]
+                metric_cols = st.columns(4)
+                metric_cols[0].metric("Closest match", best["company"])
+                metric_cols[1].metric("Ticker", best["ticker"])
+                metric_cols[2].metric("Return correlation", f"{best['similarity_score']:+.1f}/100")
+                metric_cols[3].metric("Overlapping observations", best["observations"])
+                st.caption(
+                    f"Matched trading history: {best['overlap_start']} to {best['overlap_end']}. "
+                    "A correlation closer to +100 indicates more similar daily return patterns; "
+                    "a negative value indicates opposite movement."
+                )
+
+                match_options = {
+                    f"{row['company']} ({row['ticker']}) · {row['similarity_score']:+.1f}": row
+                    for row in matches[:10]
+                }
+                selected_match_label = st.selectbox(
+                    "Compare against another highly ranked match",
+                    list(match_options),
+                    key="stock_similarity_match",
+                )
+                selected_match = match_options[selected_match_label]
+                figure = go.Figure()
+                for series, label in [
+                    (selected_match["target_normalized"], stock_result["target"]["company"]),
+                    (selected_match["candidate_normalized"], selected_match["company"]),
+                ]:
+                    figure.add_trace(go.Scatter(
+                        x=[point[0] for point in series],
+                        y=[point[1] for point in series],
+                        mode="lines",
+                        name=label,
+                        line={"width": 2.5},
+                        hovertemplate="%{x}<br>Indexed value: %{y:.2f}<extra>%{fullData.name}</extra>",
+                    ))
+                figure.update_layout(
+                    title=f"Normalized performance · {selected_period}",
+                    xaxis_title="Trading date",
+                    yaxis_title="Indexed price (first common observation = 100)",
+                    template="plotly_dark",
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(7,26,34,.55)",
+                    legend={"orientation": "h", "y": 1.08},
+                    margin={"l": 20, "r": 20, "t": 70, "b": 20},
+                    hovermode="x unified",
+                )
+                st.plotly_chart(figure, use_container_width=True)
+                st.subheader("Closest historical performance matches")
+                st.dataframe(
+                    [{
+                        "Rank": index + 1,
+                        "Company": row["company"],
+                        "Ticker": row["ticker"],
+                        "Return correlation": f"{row['similarity_score']:+.1f}",
+                        "Shared observations": row["observations"],
+                        "Overlapping from": row["overlap_start"],
+                        "Through": row["overlap_end"],
+                    } for index, row in enumerate(matches[:10])],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.warning(
+                    "No comparable matches met the minimum overlapping-history requirement "
+                    "for this period. This is not evidence that no similar stocks exist; "
+                    "the available Nasdaq observations may be incomplete."
+                )
+            errors = stock_result.get("errors", [])
+            if errors:
+                with st.expander(f"Symbols unavailable from Nasdaq ({len(errors)})"):
+                    st.dataframe(errors, use_container_width=True, hide_index=True)
+            st.caption(
+                "Data note: this feature currently uses Nasdaq's public quote-page endpoints, "
+                "which are not a licensed or contractually supported market-data feed and may "
+                "change or rate-limit. Historical correlations describe the selected period only; "
+                "they do not establish company similarity or forecast future returns."
+            )
+        elif stock_result:
+            st.info("Change the company or period and run the comparison again.")
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
