@@ -47,6 +47,7 @@ SUBSECTORS_FILE = DATA_DIR / "subsectors.csv"
 RELATIONSHIPS_FILE = DATA_DIR / "relationships.csv"
 SEC_FILINGS_FILE = DATA_DIR / "sec_filings.csv"
 CO_MENTION_LEADS_FILE = DATA_DIR / "co_mention_leads.csv"
+COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
 
 FIELDS = [
     "candidate_id", "source_id", "target_id", "source_name", "target_name",
@@ -619,6 +620,35 @@ def discover_relationships():
                         if (item.get("url"), item.get("title"), item.get("excerpt")) not in known)
         existing["evidence_items"] = json.dumps(evidence, ensure_ascii=False)
         existing["evidence_count"] = str(max(len(evidence), int(existing.get("evidence_count") or 0)))
+    # Apply the same market-scope constraint to every source, including SEC
+    # competitor disclosures and company-centred research candidates.
+    competition_rejections = []
+    for key, candidate in list(merged.items()):
+        if candidate.get("relationship_type") != "competition":
+            continue
+        allowed, reason = competition_scope_decision(
+            candidate.get("source_id", ""), candidate.get("target_id", ""),
+            candidate.get("evidence_excerpt", ""), build_subsector_index(subsectors),
+        )
+        if not allowed:
+            competition_rejections.append({
+                "source_id": candidate.get("source_id", ""),
+                "target_id": candidate.get("target_id", ""),
+                "source_name": candidate.get("source_name", ""),
+                "target_name": candidate.get("target_name", ""),
+                "evidence_excerpt": candidate.get("evidence_excerpt", ""),
+                "article_url": candidate.get("article_url", ""),
+                "rejection_reason": reason,
+            })
+            del merged[key]
+    with COMPETITION_REJECTIONS_FILE.open("w", encoding="utf-8", newline="") as handle:
+        rejection_fields = [
+            "source_id", "target_id", "source_name", "target_name",
+            "evidence_excerpt", "article_url", "rejection_reason",
+        ]
+        writer = csv.DictWriter(handle, fieldnames=rejection_fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(competition_rejections)
     evidence_candidates = list(merged.values())
     taxonomy_candidates = discover_market_overlap_candidates(
         entities,
