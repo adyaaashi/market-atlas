@@ -11,18 +11,23 @@ import requests
 try:
     from .article_text import enrich_articles_with_full_text
     from .relationship_algorithms import extract_relationships, score_relationship
+    from .entity_registry import aliases_for_entity, resolve_entity_name
+    from .relationship_source_acquisition import build_relationship_query_plan
 except ImportError:
     from article_text import enrich_articles_with_full_text
     from relationship_algorithms import extract_relationships, score_relationship
+    from entity_registry import aliases_for_entity, resolve_entity_name
+    from relationship_source_acquisition import build_relationship_query_plan
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 DOCUMENTS_FILE = DATA / "company_research_documents.csv"
 CANDIDATES_FILE = DATA / "company_research_candidates.csv"
 UNRESOLVED_FILE = DATA / "unresolved_organizations.csv"
+SEARCH_LOG_FILE = DATA / "company_research_searches.csv"
 GDELT_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc"
-DOCUMENT_FIELDS = ["document_id","focal_entity_id","focal_company","source_name","source_type","trust_tier","title","published","url","domain","language","summary","full_text","collected_at","collection_method"]
-CANDIDATE_FIELDS = ["candidate_id","source_id","target_id","source_name","target_name","relationship_type","confidence","review_status","article_title","article_url","published","source_name_publication","matched_entities","discovery_reason","claim_status","relationship_scope","direction","evidence_excerpt","evidence_count","independent_source_count","source_domain","score_components","evidence_items"]
+DOCUMENT_FIELDS = ["document_id","focal_entity_id","focal_company","source_name","source_type","trust_tier","title","published","url","domain","language","summary","full_text","collected_at","collection_method","research_category"]
+CANDIDATE_FIELDS = ["candidate_id","source_id","target_id","source_name","target_name","relationship_type","confidence","review_status","article_title","article_url","published","source_name_publication","matched_entities","discovery_reason","claim_status","relationship_scope","direction","evidence_excerpt","evidence_count","independent_source_count","source_domain","score_components","evidence_items","relationship_context","extraction_method","extraction_confidence","evidence_quality","corroboration_count","current_validity","valid_from","valid_to","first_observed","last_confirmed","source_ids"]
 UNRESOLVED_FIELDS = ["organization_id","focal_entity_id","focal_company","organization_name","first_seen_in","source_url","published","context","resolution_status","matched_entity_id"]
 ORG_SUFFIX = re.compile(r"\b(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|PLC|GmbH|Holdings|Technologies|Technology|Systems|Semiconductor|Networks|Telecom|University|Institute|Bank|Group|Labs|Laboratories|Foundation)\b", re.I)
 CAPITALIZED = re.compile(r"(?<![\w])(?:[A-Z][A-Za-z0-9&'.-]*(?:\s+(?:of|the|&|[A-Z][A-Za-z0-9&'.-]*)){0,4})")
@@ -45,11 +50,7 @@ def _id(*parts):
     return hashlib.sha256("|".join(str(p or "") for p in parts).encode()).hexdigest()[:20]
 
 def _aliases(entity):
-    values=[entity.get("name","")]
-    for field in ("aliases","subsidiaries","brands","business_units"):
-        raw=entity.get(field,"") or ""
-        values.extend(raw if isinstance(raw,(list,tuple,set)) else re.split(r"[;|]",raw))
-    return sorted({str(v).strip() for v in values if str(v).strip()},key=len,reverse=True)
+    return aliases_for_entity(entity)
 
 def build_company_query(entity):
     aliases=_aliases(entity)
@@ -60,10 +61,10 @@ def build_company_query(entity):
         if clean and clean.casefold() not in {p.casefold() for p in phrases}: phrases.append(clean)
     return "("+" OR ".join(f'"{p}"' for p in phrases[:8])+") sourcelang:english"
 
-def search_company_documents(entity,max_records=100,session=None,timeout=45):
+def search_company_documents(entity,max_records=100,session=None,timeout=45,query_override=None,research_category="general"):
     """Issue one focused query for the selected company; never batch unrelated companies."""
     session=session or requests.Session()
-    params={"query":build_company_query(entity),"mode":"ArtList","format":"json","maxrecords":max(1,min(int(max_records),250)),"sort":"DateDesc","timespan":"1y"}
+    params={"query":query_override or build_company_query(entity),"mode":"ArtList","format":"json","maxrecords":max(1,min(int(max_records),250)),"sort":"DateDesc","timespan":"1y"}
     response=None
     for attempt in range(4):
         response=session.get(GDELT_ENDPOINT,params=params,headers={"User-Agent":"MarketAtlas/0.4 (company research)"},timeout=timeout)
@@ -83,8 +84,38 @@ def search_company_documents(entity,max_records=100,session=None,timeout=45):
         url=(item.get("url") or "").strip()
         title=re.sub(r"\s+"," ",item.get("title") or "").strip()
         if not title or not url.startswith(("https://","http://")): continue
-        rows.append({"document_id":_id(entity.get("entity_id"),url),"focal_entity_id":entity.get("entity_id",""),"focal_company":entity.get("name",""),"source_name":item.get("domain") or "GDELT indexed publication","source_type":"independent_discovery","trust_tier":"medium","title":title,"published":item.get("seendate",""),"url":url,"domain":item.get("domain",""),"language":item.get("language") or "English","summary":item.get("excerpt") or "","full_text":"","collected_at":datetime.now(timezone.utc).isoformat(),"collection_method":"gdelt_company_specific"})
+        rows.append({"document_id":_id(entity.get("entity_id"),url),"focal_entity_id":entity.get("entity_id",""),"focal_company":entity.get("name",""),"source_name":item.get("domain") or "GDELT indexed publication","source_type":"independent_discovery","trust_tier":"medium","title":title,"published":item.get("seendate",""),"url":url,"domain":item.get("domain",""),"language":item.get("language") or "English","summary":item.get("excerpt") or "","full_text":"","collected_at":datetime.now(timezone.utc).isoformat(),"collection_method":"gdelt_relationship_category" if research_category!="general" else "gdelt_company_specific","research_category":research_category})
     return rows
+
+
+def search_relationship_documents(entity,max_records=100,session=None):
+    """Search the focal company separately for each commercial relationship class."""
+    plan_entity=dict(entity)
+    plan_entity["aliases"]=";".join(_aliases(entity))
+    plan=build_relationship_query_plan(plan_entity)
+    per_query=max(5,min(40,int(max_records)//max(1,len(plan))))
+    found={}
+    log_rows=[]
+    for item in plan:
+        try:
+            rows=search_company_documents(entity,max_records=per_query,session=session,
+                query_override=item["query"],research_category=item["category"])
+            status="completed" if rows else "completed_empty"
+            for row in rows:
+                found.setdefault(row.get("url",""),row)
+            error=""
+        except Exception as exc:
+            rows=[]; status="failed"; error=str(exc)[:500]
+        log_rows.append({"entity_id":entity.get("entity_id",""),"company":entity.get("name",""),
+            "category":item["category"],"query":item["query"],"searched_at":datetime.now(timezone.utc).isoformat(),
+            "search_status":status,"documents_found":len(rows),"error":error})
+    old=_read(SEARCH_LOG_FILE)
+    by_key={(row.get("entity_id"),row.get("category")):row for row in old}
+    for row in log_rows:
+        by_key[(row["entity_id"],row["category"])]=row
+    _write(SEARCH_LOG_FILE,["entity_id","company","category","query","searched_at","search_status","documents_found","error"],list(by_key.values()))
+    return list(found.values())
+
 
 def extract_organization_mentions(sentence):
     """Identify organization-name spans without consulting the company registry."""
@@ -131,9 +162,8 @@ def resolve_organization_mentions(mentions, registry):
     by_id={company["entity_id"]:company for company in registry}
     resolved=[]
     for mention in mentions:
-        possible_ids=alias_index.get(mention["surface"].casefold(),set())
-        if not possible_ids:
-            possible_ids=alias_index.get(mention["name"].casefold(),set())
+        resolution=resolve_entity_name(mention["surface"],registry)
+        possible_ids=set([resolution["entity_id"]]) if resolution.get("status")=="matched" else set(resolution.get("entity_ids",[]))
         row=dict(mention)
         if len(possible_ids)==1:
             entity_id=next(iter(possible_ids))
@@ -224,7 +254,7 @@ def extract_company_claims(entity,documents,registry):
 
 def research_company(entity,registry_entities,max_records=100,session=None):
     """Build a focal company's corpus from targeted search, collected news, and SEC filings."""
-    fetched=search_company_documents(entity,max_records=max_records,session=session)
+    fetched=search_relationship_documents(entity,max_records=max_records,session=session)
     by_key={}
     def retain(row):
         key=(row.get("focal_entity_id",""),row.get("url",""))
