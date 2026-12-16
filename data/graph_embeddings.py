@@ -96,9 +96,10 @@ def rank_embedding_similarity(embeddings, top_n=100):
                 similarity = 0.0
             else:
                 similarity = float(np.dot(vectors[left], vectors[right]) / (norms[left] * norms[right]))
-            rows.append({"source_id": ids[left], "target_id": ids[right],
-                         "embedding_similarity": round(similarity, 6),
-                         "lead_type": "embedding_similarity_only",
-                         "relationship_type": "",
-                         "review_note": "Structural similarity is not evidence of a direct relationship."})
+            if similarity > 0:
+                rows.append({"source_id": ids[left], "target_id": ids[right],
+                             "embedding_similarity": round(similarity, 6),
+                             "lead_type": "embedding_similarity_only",
+                             "relationship_type": "",
+                             "review_note": "Structural similarity is not evidence of a direct relationship."})
     return sorted(rows, key=lambda row: (-row["embedding_similarity"], row["source_id"], row["target_id"]))[:max(0, int(top_n))]
