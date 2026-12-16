@@ -120,7 +120,7 @@ The separate `data/relationship_link_prediction_leads.csv` queue uses only `Docu
 - Resource allocation: \(\sum_{w \in \Gamma(u) \cap \Gamma(v)} 1/|\Gamma(w)|\)
 - Preferential attachment: \(|\Gamma(u)|\,|\Gamma(v)|\)
 
-The components are bounded and combined with repeated co-mention support into an investigative score. Co-mention support allows a node with no confirmed neighbors (for example, an isolated company) to surface when independent sources repeatedly mention it alongside another tracked company. The score is not a probability, and it is not sufficient to create a relationship edge.
+The components are bounded and combined with repeated co-mention support and curated subsector overlap into an investigative score. The weighted score is 20% Jaccard, 20% normalized Adamic–Adar, 10% normalized resource allocation, 10% normalized preferential attachment, 20% co-mention support, and 20% subsector overlap. Subsector overlap can surface a company with no confirmed graph neighbors (for example, an isolated company) alongside other companies mapped to the same market segment. Repeated independent co-mentions provide a second discovery path. The score is not a probability, and it is not sufficient to create a relationship edge.
 
 ### Evaluation metrics
 
