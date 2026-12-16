@@ -278,6 +278,7 @@ discovered_candidates = [normalize_relationship_record(row) for row in discovere
 co_mention_leads = load_csv(CO_MENTION_LEADS_FILE)
 link_prediction_leads = load_csv(LINK_PREDICTION_LEADS_FILE)
 competition_rejections = load_csv(COMPETITION_REJECTIONS_FILE)
+ecosystem_candidates = load_csv(DATA_DIR / "ecosystem_relationship_candidates.csv")
 def intelligence_fingerprint():
     watched_files = [
         ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE
@@ -1816,7 +1817,7 @@ elif page == "Relationship Review":
     st.title("Relationship Review")
     st.caption("Candidates are not facts. Accepting a candidate is an explicit human action that promotes its cited evidence into the canonical relationship graph.")
     decisions = {row.get("candidate_id"): row for row in load_csv(REVIEW_DECISIONS_FILE)}
-    pending = [row for row in discovered_candidates
+    pending = [row for row in discovered_candidates + ecosystem_candidates
                if decisions.get(row.get("candidate_id", ""), {}).get("decision") not in {"accepted", "rejected", "superseded"}]
     review_cols = st.columns(3)
     review_cols[0].metric("Awaiting review", len(pending))
