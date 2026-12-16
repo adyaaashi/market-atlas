@@ -320,7 +320,12 @@ def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str 
                       n.normalized_unit, n.period_class, n.fiscal_year, n.fiscal_period,
                       n.is_consolidated, r.period_start, r.period_end, r.filed_date,
                       r.form, r.taxonomy, r.concept, r.source_kind, r.source_url,
-                      r.accession
+                      r.accession,
+                      COALESCE((SELECT MIN(m.priority) FROM dcf_metric_concepts m
+                                WHERE m.canonical_metric=n.canonical_metric
+                                  AND m.taxonomy=r.taxonomy AND m.concept=r.concept
+                                  AND (m.issuer_id=r.issuer_id OR m.issuer_id IS NULL)), 1000)
+                        AS concept_priority
                FROM dcf_normalized_facts n
                JOIN dcf_raw_facts r USING (raw_fact_id)
                WHERE n.issuer_id=? AND n.period_class IN ('annual','point_in_time')
@@ -343,6 +348,7 @@ def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str 
                 source_rank = 10 if candidate.get("source_kind") == "inline_xbrl" else 5
                 consolidated_rank = 10 if candidate.get("is_consolidated") else 0
                 return (consolidated_rank, form_rank, source_rank,
+                        -int(candidate.get("concept_priority") or 1000),
                         str(candidate.get("filed_date") or ""),
                         str(candidate.get("period_end") or ""))
             ordered = sorted(candidates, key=rank, reverse=True)
