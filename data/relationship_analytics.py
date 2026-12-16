@@ -57,7 +57,12 @@ def unique_normalized_aliases(entities):
                 raw_by_entity[entity_id].append((alias, key))
     return {
         entity_id: sorted(
-            {alias for alias, key in pairs if len(owners.get(key, ())) == 1},
+            {
+                value
+                for alias, key in pairs if len(owners.get(key, ())) == 1
+                for value in (alias, key)
+                if value
+            },
             key=len,
             reverse=True,
         )
