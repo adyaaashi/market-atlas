@@ -76,6 +76,38 @@ class CompanyCenteredResearchTests(unittest.TestCase):
         self.assertIn("Microsoft", counterparties)
         self.assertEqual(len(supply_claims), 2)
 
+    def test_unambiguous_following_sentence_reference_resolves_to_focal_company(self):
+        document = {
+            "title": "NVIDIA introduced a new platform.",
+            "summary": "",
+            "full_text": "It partnered with CoreWeave.",
+            "url": "https://example.com/coreference",
+            "published": "2026-12-15",
+            "source_name": "Example",
+        }
+        with patch.object(research, "enrich_articles_with_full_text", side_effect=lambda docs, limit: docs):
+            claims, unresolved = research.extract_company_claims(
+                self.nvidia, [document], [self.nvidia, self.microsoft]
+            )
+        self.assertTrue(any(row["relationship_type"] == "strategic_partnership" for row in claims))
+        self.assertTrue(any(row["organization_name"] == "CoreWeave" for row in unresolved))
+
+    def test_ambiguous_previous_sentence_does_not_resolve_anaphor(self):
+        document = {
+            "title": "NVIDIA and Microsoft announced a new platform.",
+            "summary": "",
+            "full_text": "It partnered with CoreWeave.",
+            "url": "https://example.com/ambiguous-coreference",
+            "published": "2026-12-15",
+            "source_name": "Example",
+        }
+        with patch.object(research, "enrich_articles_with_full_text", side_effect=lambda docs, limit: docs):
+            claims, unresolved = research.extract_company_claims(
+                self.nvidia, [document], [self.nvidia, self.microsoft]
+            )
+        self.assertEqual(claims, [])
+        self.assertEqual(unresolved, [])
+
     def test_nonfocal_co_mentions_do_not_become_company_claims(self):
         document = {
             "title": "Microsoft partners with CoreWeave.",
