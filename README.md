@@ -47,6 +47,11 @@ Launch the application:
 streamlit run app.py
 ```
 
+## Relationship intelligence documentation
+
+- [Relationship intelligence operator guide](docs/relationship-intelligence-operator-guide.md): how to run company searches, review candidates, read coverage, and interpret graph analytics.
+- [Relationship intelligence architecture](docs/relationship-intelligence-architecture.md): registry, extraction, SEC processing, evidence lifecycle, graph methods, and limitations.
+
 ## Current limitations
 
 Market Atlas is a research prototype, not a production financial terminal. Source coverage depends on public feeds, GDELT availability, SEC issuer mappings, and the limits of the configured collectors. RSS feed health and live source yield must be monitored. Relationship extraction uses deterministic rules and requires human review. Financial coverage is limited to selected metrics and mapped issuers. Stock similarity uses public Nasdaq quote-page endpoints and a limited tracked ticker universe; it is not a licensed, guaranteed-complete market-data service.
