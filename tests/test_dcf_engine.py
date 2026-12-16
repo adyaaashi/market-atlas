@@ -27,6 +27,7 @@ def sample_facts():
         fact("net_income", 180), fact("depreciation_and_amortization", 40),
         fact("capital_expenditures", 50), fact("operating_cash_flow", 220),
         fact("cash_and_equivalents", 100, period="point_in_time"),
+        fact("common_shares_outstanding", 100, unit="shares", period="point_in_time"),
         fact("short_term_debt", 10, period="point_in_time"),
         fact("long_term_debt_current", 20, period="point_in_time"),
         fact("long_term_debt_noncurrent", 70, period="point_in_time"),
@@ -66,6 +67,7 @@ class DCFEngineTests(unittest.TestCase):
         self.assertEqual(self.snapshot["metrics"]["revenue"]["value"], 1000)
         self.assertEqual(self.snapshot["metrics"]["cash_and_equivalents"]["value"], 100)
         self.assertEqual(self.snapshot["metrics"]["diluted_shares"]["unit"], "shares")
+        self.assertEqual(self.snapshot["metrics"]["common_shares_outstanding"]["value"], 100)
         self.assertEqual(self.snapshot["metrics"]["revenue"]["fact_id"], "F-revenue")
 
     def test_capex_outflow_sign_is_normalized_and_original_is_retained(self):
