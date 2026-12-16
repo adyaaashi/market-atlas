@@ -148,7 +148,7 @@ def collect_gdelt(source,entities,session,max_articles,max_companies):
         payload=get_json(
             session,source["endpoint"],
             {"query":query,"mode":"ArtList","format":"json",
-             "maxrecords":min(25,max(10,max_articles//max(1,(len(selected)+batch_size-1)//batch_size))),"sort":"DateDesc","timespan":"7d"},
+             "maxrecords":min(250,max(25,int(max_articles))),"sort":"DateDesc","timespan":"30d"},
             timeout=45,retries=4,backoff=5,
         )
         for article in payload.get("articles",[]):
