@@ -40,7 +40,7 @@ MODEL_DESCRIPTIONS = {
 }
 
 
-def _parameter_rows(model: str, years: int = 5) -> list[dict]:
+def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) -> list[dict]:
     rows = []
 
     def add(parameter, label, year="", unit="%", hint=""):
@@ -83,6 +83,74 @@ def _parameter_rows(model: str, years: int = 5) -> list[dict]:
         add("minority_interest", "Non-controlling interest", unit="USD")
         add("preferred_equity", "Preferred equity market value / claim", unit="USD")
         add("other_claims", "Other senior claims", unit="USD")
+
+    # Pre-populate a transparent starting case from public SEC history where
+    # possible. These are analyst forecasts, not reported SEC facts.
+    history = (snapshot or {}).get("annual_history", [])
+    def historical_ratio(numerator, denominator="revenue"):
+        observations = []
+        for period in history[-4:]:
+            num = period.get(numerator, {}).get("value")
+            den = period.get(denominator, {}).get("value")
+            if isinstance(num, (int, float)) and isinstance(den, (int, float)) and den:
+                observations.append(num / den)
+        return sorted(observations)[len(observations) // 2] if observations else None
+
+    revenues = [
+        period.get("revenue", {}).get("value")
+        for period in history if isinstance(period.get("revenue", {}).get("value"), (int, float))
+    ]
+    growth = None
+    if len(revenues) >= 2 and revenues[-len(revenues)] > 0 and revenues[-1] > 0:
+        periods = len(revenues) - 1
+        growth = (revenues[-1] / revenues[0]) ** (1 / periods) - 1
+        growth = max(-0.20, min(0.30, growth))
+
+    suggestions = {
+        "revenue_growth": (growth if growth is not None else 0.05,
+                           "Analyst starting case: historical revenue CAGR where available, capped to a conservative -20% to +30% range; otherwise 5% placeholder."),
+        "ebit_margin": (historical_ratio("operating_income"), "Median of recent eligible annual SEC EBIT margins; held flat as a starting case."),
+        "net_income_margin": (historical_ratio("net_income"), "Median of recent eligible annual SEC net margins; held flat as a starting case."),
+        "da_pct_revenue": (historical_ratio("depreciation_and_amortization"), "Median of recent eligible annual SEC D&A / revenue."),
+        "capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
+        "total_capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
+        "tax_rate": (None, "Use a normalized cash tax rate; historical effective tax can be distorted by one-off items."),
+        "nwc_pct_revenue": (0.02, "Analyst placeholder of 2% of incremental revenue; replace with a company-specific operating working-capital estimate."),
+        "net_borrowing_pct_revenue": (0.0, "Neutral analyst starting case: no net borrowing; replace if a financing policy is expected."),
+        "maintenance_capex_share": (0.60, "Analyst placeholder: 60% of total capex treated as maintenance; company-specific estimate required."),
+        "risk_free_rate": (0.04, "Illustrative analyst starting input only; replace with a current government-bond yield and record its source."),
+        "levered_beta": (1.0, "Neutral beta placeholder only; replace with a sourced company/peer beta."),
+        "equity_risk_premium": (0.05, "Illustrative analyst starting input only; replace with the chosen market ERP source."),
+        "pre_tax_cost_of_debt": (0.06, "Illustrative analyst starting input only; replace with a current borrowing yield or debt-cost estimate."),
+        "preferred_cost": (None, "Only required if preferred equity is non-zero; use a sourced estimate."),
+        "terminal_growth": (0.025, "Illustrative long-run nominal growth assumption; keep below the discount rate."),
+        "minority_interest": (0.0, "Starting placeholder only: verify the latest filing for non-controlling interests."),
+        "preferred_equity": (0.0, "Starting placeholder only: verify whether preferred equity exists."),
+        "other_claims": (0.0, "Starting placeholder only: verify leases, pensions and other senior claims."),
+        "market_price_per_share": (None, "Enter a current publicly quoted share price and cite the market-data source; this is not insider information."),
+    }
+    for row in rows:
+        key = row["Key"]
+        suggestion = suggestions.get(key)
+        if not suggestion:
+            continue
+        value, rationale = suggestion
+        if key == "tax_rate":
+            tax_rates = []
+            for period in history[-4:]:
+                tax = period.get("income_tax_expense", {}).get("value")
+                pretax = period.get("pretax_income", {}).get("value")
+                if isinstance(tax, (int, float)) and isinstance(pretax, (int, float)) and pretax > 0:
+                    tax_rates.append(max(0.0, min(1.0, tax / pretax)))
+            value = sorted(tax_rates)[len(tax_rates) // 2] if tax_rates else 0.21
+            rationale = "Median historical income-tax expense / pretax income where available; otherwise 21% analyst placeholder. Review for one-offs and cash-tax differences."
+        if value is not None:
+            row["Value"] = round(value * 100, 2) if row["Unit"] == "%" else round(value, 4)
+            row["Source name"] = "Analyst assumption"
+            row["Rationale"] = rationale
+        elif key in {"market_price_per_share", "preferred_cost"}:
+            row["Source name"] = ""
+            row["Rationale"] = rationale
     return rows
 
 
@@ -281,10 +349,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             "Operating cash flow (USD)": values.get("operating_cash_flow"),
             "Capital expenditure (USD)": values.get("capital_expenditures"),
             "D&A (USD)": values.get("depreciation_and_amortization"),
-            "EBIT margin (%)": (100 * values["operating_income"] / revenue if revenue else None),
-            "Net margin (%)": (100 * values["net_income"] / revenue if revenue else None),
-            "Capex / revenue (%)": (100 * values["capital_expenditures"] / revenue if revenue else None),
-            "D&A / revenue (%)": (100 * values["depreciation_and_amortization"] / revenue if revenue else None),
+            "EBIT margin (%)": (100 * values.get("operating_income") / revenue if revenue and values.get("operating_income") is not None else None),
+            "Net margin (%)": (100 * values.get("net_income") / revenue if revenue and values.get("net_income") is not None else None),
+            "Capex / revenue (%)": (100 * values.get("capital_expenditures") / revenue if revenue and values.get("capital_expenditures") is not None else None),
+            "D&A / revenue (%)": (100 * values.get("depreciation_and_amortization") / revenue if revenue and values.get("depreciation_and_amortization") is not None else None),
         })
     if historical_rows:
         st.subheader("Historical operating record")
@@ -323,7 +391,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     for tab, model in zip(model_tabs, MODEL_LABELS):
         with tab:
             st.write(MODEL_DESCRIPTIONS[model])
-            rows = _parameter_rows(model, years)
+            rows = _parameter_rows(model, years, snapshot)
             st.markdown("**Forecast and valuation assumptions**")
             st.caption(
                 "Enter rates as percentages (for example, 12.5 means 12.5%). For every populated value, "
