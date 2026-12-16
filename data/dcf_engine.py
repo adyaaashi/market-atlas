@@ -368,6 +368,71 @@ def save_valuation_run(path: str | Path, company: str, entity_id: str, ticker: s
     return {"run_id": run_id, "created_at": created_at}
 
 
+
+def save_model_inputs(path: str | Path, company: str, entity_id: str, model: str,
+                      run_id: str, assumptions: dict[str, Any],
+                      assumption_sources: dict[str, dict[str, str]]) -> int:
+    """Persist each numeric model assumption as a separate provenance row."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = []
+    forecast_keys = {
+        "revenue_growth", "tax_rate", "ebit_margin", "da_pct_revenue",
+        "capex_pct_revenue", "nwc_pct_revenue", "net_income_margin",
+        "net_borrowing_pct_revenue", "total_capex_pct_revenue",
+        "maintenance_capex_share",
+    }
+    for year, forecast_row in enumerate(assumptions.get("forecast", []), start=1):
+        for parameter, raw_value in forecast_row.items():
+            if parameter not in forecast_keys or _number(raw_value) is None:
+                continue
+            key = f"{parameter}|{year}"
+            source = assumption_sources.get(key, {})
+            rows.append({
+                "input_id": _stable_id(run_id, key), "run_id": run_id,
+                "company": company, "entity_id": entity_id, "model": model,
+                "parameter": parameter, "forecast_year": year,
+                "value": raw_value, "unit": "decimal",
+                "input_class": "analyst_assumption",
+                "source_name": source.get("source_name", ""),
+                "source_url": source.get("source_url", ""),
+                "source_date": source.get("source_date", ""),
+                "rationale": source.get("rationale", ""),
+            })
+    for parameter, raw_value in assumptions.items():
+        if parameter in {"forecast", "forecast_years"} or _number(raw_value) is None:
+            continue
+        source = assumption_sources.get(parameter, {})
+        rows.append({
+            "input_id": _stable_id(run_id, parameter), "run_id": run_id,
+            "company": company, "entity_id": entity_id, "model": model,
+            "parameter": parameter, "forecast_year": "",
+            "value": raw_value,
+            "unit": "USD" if parameter in {"minority_interest", "preferred_equity", "other_claims"} else "decimal",
+            "input_class": "analyst_assumption",
+            "source_name": source.get("source_name", ""),
+            "source_url": source.get("source_url", ""),
+            "source_date": source.get("source_date", ""),
+            "rationale": source.get("rationale", ""),
+        })
+    fields = ["input_id", "run_id", "company", "entity_id", "model", "parameter",
+              "forecast_year", "value", "unit", "input_class", "source_name",
+              "source_url", "source_date", "rationale"]
+    existing = []
+    if path.exists():
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            existing = list(reader)
+            fields = list(reader.fieldnames or fields)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    with temp.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(existing + rows)
+    temp.replace(path)
+    return len(rows)
+
+
 def build_input_audit_rows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     for metric, item in sorted(snapshot.get("metrics", {}).items()):
