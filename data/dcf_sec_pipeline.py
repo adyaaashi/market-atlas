@@ -291,7 +291,13 @@ class InlineXbrlParser(HTMLParser):
         elif tag.endswith(":explicitmember"):
             dimension = attrs.get("dimension", "")
             self._context_leaf = ("dimension", dimension)
-            self._pending_dimension = dimension
+        elif tag.endswith(":typedmember"):
+            dimension = attrs.get("dimension", "typed_dimension")
+            if self._context_id:
+                self.contexts[self._context_id]["dimensions"][dimension] = "typed-member-present"
+        elif tag.endswith(":segment") or tag.endswith(":scenario"):
+            if self._context_id:
+                self.contexts[self._context_id]["dimensions"]["__nonconsolidated_context__"] = "present"
         elif tag.endswith(":measure"):
             self._context_leaf = "measure"
         elif tag in {"ix:nonfraction", "ix:fraction", "ix:nonnumeric"}:
