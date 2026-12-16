@@ -48,7 +48,7 @@ class StockSimilarityTests(unittest.TestCase):
         candidate_values = [100]
         for previous, current in zip(target_values, target_values[1:]):
             candidate_values.append(candidate_values[-1] * (1 - ((current / previous) - 1)))
-        target = [(str(i), value) for i, value in enumerate(target_values)]
+        target = [(f"{i:02d}", value) for i, value in enumerate(target_values)]
         candidate = [(f"{i:02d}", value) for i, value in enumerate(candidate_values)]
         result = compare_price_series(target, candidate, minimum_observations=10)
         self.assertIsNotNone(result)
@@ -73,10 +73,10 @@ class StockSimilarityTests(unittest.TestCase):
         base = [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
         opposite = [100]
         for previous, current in zip(base, base[1:]):
-            opposite.append(opposite[-1] * previous / current)
+            opposite.append(opposite[-1] * (1 - ((current / previous) - 1)))
         data = {
             "AAA": [(f"{i:02d}", value) for i, value in enumerate(base)],
-            "BBB": [(str(i), value * 2) for i, value in enumerate(base)],
+            "BBB": [(f"{i:02d}", value * 2) for i, value in enumerate(base)],
             "CCC": [(f"{i:02d}", value) for i, value in enumerate(opposite)],
         }
 
