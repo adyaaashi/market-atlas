@@ -62,9 +62,11 @@ by this workflow.
   miss organizations that do not have a recognizable proper-name form, and it
   can still propose false positives. The unresolved queue is a review queue,
   not an authoritative company registry.
-- The initial implementation requires the focal company's name/alias in the
-  sentence containing the predicate. Broader document-level coreference and
-  issuer-specific first-person resolution need a separate evaluation set.
+- Direct claims prefer an explicit focal-company mention. A single following
+  sentence may inherit the focal issuer only when the preceding sentence named
+  that company alone and the next sentence contains one other organization plus
+  an explicit anaphor. Ambiguous antecedents are deliberately skipped. Broader
+  document-level coreference still needs a separate evaluation set.
 - Claims are scored for review priority, not probability or verification.
 - Registry resolution and relationship evidence remain distinct. Unresolved
   endpoints must be reviewed before they can participate in graph rendering.
