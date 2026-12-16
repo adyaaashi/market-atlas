@@ -45,6 +45,23 @@ class EventIntelligenceTests(unittest.TestCase):
         self.assertIn("no direct company exposure", event["impact_summary"])
         self.assertIn("electricity", event["sector_match_terms"])
 
+    def test_macro_policy_context_maps_to_a_macro_sector_not_a_company(self):
+        docs = [{
+            "filter_status": "needs_review", "coverage_scope": "market_context",
+            "entity_ids": "", "title": "Central bank discusses inflation and interest rates",
+            "published": "2026-12-14", "url": "https://centralbank.example/release",
+            "summary": "The release discusses monetary policy and credit conditions.",
+        }]
+        subsectors = [{
+            "sector": "Macro and Financial Conditions",
+            "keywords": "interest rates;monetary policy;inflation;credit conditions",
+        }]
+        result = build_events(docs, [], subsectors)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["sector_names"], "Macro and Financial Conditions")
+        self.assertEqual(result[0]["company_ids"], "")
+        self.assertEqual(result[0]["event_status"], "context_only_review")
+
     def test_unassigned_market_context_without_taxonomy_match_is_not_forced_into_a_sector(self):
         docs = [{
             "filter_status": "needs_review", "coverage_scope": "market_context",
