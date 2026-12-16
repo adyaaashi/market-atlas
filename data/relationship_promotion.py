@@ -138,6 +138,9 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
         relation["source_url"] = next((item.get("url", "") for item in items if item.get("url")), relation.get("source_url", ""))
         relation["source_entity_type"] = entity_by_id.get(source, {}).get("entity_type", "")
         relation["target_entity_type"] = entity_by_id.get(target, {}).get("entity_type", "")
+        relation["claim_status"] = candidate.get("claim_status", relation.get("claim_status", "asserted"))
+        relation["valid_from"] = candidate.get("valid_from", relation.get("valid_from", ""))
+        relation["valid_to"] = candidate.get("valid_to", relation.get("valid_to", ""))
     if relation is None:
         relation = {
             "relationship_id": relationship_id, "source_id": source, "target_id": target,
