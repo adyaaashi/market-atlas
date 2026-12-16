@@ -26,6 +26,10 @@ Only item 4 is drawn as a documented edge in the evidence-backed graph. Item 5 n
 
 The search is one-company-at-a-time by design. It avoids mixing unrelated companies in one query and avoids launching hundreds of public-source requests at application startup. Repeat for companies whose coverage you want to improve.
 
+### Check entity-name ambiguity
+
+In **Source Intelligence**, open **Canonical entity alias collisions**. These are normalized names claimed by multiple company IDs. The extractor excludes them from automatic matching instead of guessing. Resolve a collision by reviewing data/entity_aliases.csv and the underlying company records; do not merge entities solely because their names are similar.
+
 ### Check what is missing
 
 Open **Relationship Coverage**.
@@ -87,6 +91,7 @@ A missing valid_from or valid_to remains unknown. A recent article date is not a
 | File | Purpose |
 | --- | --- |
 | data/entity_aliases.csv | Reviewed aliases linked to canonical company IDs |
+| data/entity_alias_collisions.csv | Normalized aliases that match multiple companies and require review |
 | data/relationship_candidates.csv | Extracted candidates awaiting review |
 | data/company_research_searches.csv | Per-company, per-category search attempts and failures |
 | data/relationship_coverage.csv | Company × relationship-category evidence coverage |
