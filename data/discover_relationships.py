@@ -565,6 +565,29 @@ def discover_relationships():
         primary["evidence_items"] = json.dumps(evidence, ensure_ascii=False)
         primary["evidence_count"] = str(len(evidence))
         merged[key] = primary
+    # Merge claims from independent company-centered searches. These records may
+    # retain unresolved endpoints; they remain review-only until entity resolution.
+    company_research_candidates = read_csv(DATA_DIR / "company_research_candidates.csv")
+    for candidate in company_research_candidates:
+        key = (candidate.get("source_id", ""), candidate.get("target_id", ""),
+               candidate.get("relationship_type", ""))
+        if key not in merged:
+            merged[key] = candidate
+            continue
+        existing = merged[key]
+        try:
+            evidence = json.loads(existing.get("evidence_items") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            evidence = []
+        try:
+            incoming = json.loads(candidate.get("evidence_items") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            incoming = []
+        known = {(item.get("url"), item.get("title"), item.get("excerpt")) for item in evidence}
+        evidence.extend(item for item in incoming
+                        if (item.get("url"), item.get("title"), item.get("excerpt")) not in known)
+        existing["evidence_items"] = json.dumps(evidence, ensure_ascii=False)
+        existing["evidence_count"] = str(max(len(evidence), int(existing.get("evidence_count") or 0)))
     evidence_candidates = list(merged.values())
     taxonomy_candidates = discover_market_overlap_candidates(
         entities,
