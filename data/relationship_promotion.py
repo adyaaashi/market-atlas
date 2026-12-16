@@ -57,11 +57,11 @@ def validate_candidate_for_acceptance(candidate, entities):
     errors = []
     entity_by_id = {row.get("entity_id"): row for row in entities or [] if row.get("entity_id")}
     known = set(entity_by_id)
-    structural_types = {
-        "develops", "produces", "uses", "operates_in", "belongs_to", "affects",
-        "supports", "integrates_with", "provides_infrastructure", "drives_demand",
-        "drives_investment", "contributes_to", "increases", "supplies_equipment",
-    }
+    try:
+        from .relationship_taxonomy import CANONICAL_RELATIONSHIP_TYPES, STRUCTURAL_RELATIONSHIP_TYPES
+    except ImportError:
+        from relationship_taxonomy import CANONICAL_RELATIONSHIP_TYPES, STRUCTURAL_RELATIONSHIP_TYPES
+    structural_types = set(STRUCTURAL_RELATIONSHIP_TYPES)
     source, target = candidate.get("source_id", ""), candidate.get("target_id", "")
     if not source or source not in known:
         errors.append("Source entity is not resolved to the canonical registry.")
@@ -71,11 +71,12 @@ def validate_candidate_for_acceptance(candidate, entities):
         source_type = str(entity_by_id[source].get("entity_type", "")).casefold()
         target_type = str(entity_by_id[target].get("entity_type", "")).casefold()
         if source_type == "company" and target_type == "company":
-            pass
-        elif candidate.get("relationship_scope") == "ecosystem_structural" and candidate.get("relationship_type") in structural_types:
+            if candidate.get("relationship_type") not in CANONICAL_RELATIONSHIP_TYPES:
+                errors.append("Company-to-company edges must use one of the ten canonical direct relationship types.")
+        elif (source_type == "company") != (target_type == "company") and candidate.get("relationship_scope") == "ecosystem_structural" and candidate.get("relationship_type") in structural_types:
             pass
         else:
-            errors.append("Non-company endpoints require an explicitly typed ecosystem_structural relationship.")
+            errors.append("Ecosystem structural edges must link one tracked company to one registered non-company entity using a structural predicate.")
     if source and source == target:
         errors.append("An entity cannot have a relationship with itself.")
     if not candidate.get("relationship_type"):
