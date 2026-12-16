@@ -103,7 +103,7 @@ class DCFEngineTests(unittest.TestCase):
         details = result["discount_rate_details"]
         self.assertAlmostEqual(details["equity_weight"] + details["debt_weight"] + details["preferred_weight"], 1.0)
         self.assertAlmostEqual(details["preferred_weight"], 100 / 1200)
-        self.assertAlmostEqual(result["equity_value"], result["enterprise_value"])
+        self.assertAlmostEqual(result["equity_value"], result["enterprise_value"] - 100)
 
     def test_fcfe_is_direct_equity_cash_flow_and_does_not_double_subtract_debt(self):
         result = calculate_dcf("fcfe_cost_equity", self.snapshot, assumptions("fcfe_cost_equity"))
