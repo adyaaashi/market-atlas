@@ -40,6 +40,27 @@ class RelationshipPromotionTests(unittest.TestCase):
         self.assertEqual(result["relationships"][0]["target_entity_type"], "Technology")
         self.assertEqual(result["relationships"][0]["evidence_status"], "Documented")
 
+    def test_company_to_company_structural_predicate_is_rejected(self):
+        candidate = dict(self.candidate, relationship_type="develops")
+        errors = validate_candidate_for_acceptance(candidate, self.entities)
+        self.assertTrue(any("ten canonical direct" in error for error in errors))
+
+    def test_structural_candidate_requires_one_company_endpoint(self):
+        technology_a = {"entity_id": "T001", "name": "GPUs", "entity_type": "Technology"}
+        technology_b = {"entity_id": "T002", "name": "CPUs", "entity_type": "Technology"}
+        candidate = {
+            "source_id": "T001", "target_id": "T002", "relationship_type": "supports",
+            "relationship_scope": "ecosystem_structural", "article_url": "https://example.com/source",
+            "evidence_excerpt": "GPUs support CPUs.",
+        }
+        errors = validate_candidate_for_acceptance(candidate, self.entities + [technology_a, technology_b])
+        self.assertTrue(any("one tracked company" in error for error in errors))
+
+    def test_source_url_without_excerpt_cannot_be_accepted(self):
+        candidate = dict(self.candidate, evidence_excerpt="")
+        errors = validate_candidate_for_acceptance(candidate, self.entities)
+        self.assertTrue(any("source URL and supporting excerpt" in error for error in errors))
+
     def test_rejection_never_creates_graph_edge(self):
         result = apply_review_decision(self.candidate, "rejected", self.entities, [], [])
         self.assertEqual(result["relationships"], [])
