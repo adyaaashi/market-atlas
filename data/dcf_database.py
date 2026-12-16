@@ -143,16 +143,9 @@ CREATE TABLE IF NOT EXISTS dcf_normalized_facts (
     UNIQUE(raw_fact_id, canonical_metric, mapping_version, normalizer_version)
 );
 CREATE INDEX IF NOT EXISTS idx_dcf_normalized_period
-    ON dcf_normalized_facts(issuer_id, canonical_metric, period_end_placeholder);
+    ON dcf_normalized_facts(issuer_id, canonical_metric, fiscal_year, fiscal_period);
 """
 
-# The normalized table's indexes need only columns that physically exist.
-SCHEMA = SCHEMA.replace(
-    "CREATE INDEX IF NOT EXISTS idx_dcf_normalized_period\n"
-    "    ON dcf_normalized_facts(issuer_id, canonical_metric, period_end_placeholder);",
-    "CREATE INDEX IF NOT EXISTS idx_dcf_normalized_period\n"
-    "    ON dcf_normalized_facts(issuer_id, canonical_metric, fiscal_year, fiscal_period);",
-)
 
 SCHEMA += """
 CREATE TABLE IF NOT EXISTS dcf_fact_selections (
