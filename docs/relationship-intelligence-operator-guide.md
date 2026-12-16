@@ -41,7 +41,7 @@ None of these states proves that a company has no real-world relationships.
 
 ### Review and accept a candidate
 
-Open **Relationship Review**, select a candidate and inspect its source excerpt and original link.
+Open **Relationship Review**, select a candidate and inspect its source excerpt and original link. The queue includes both direct company-to-company candidates and separate ecosystem candidates such as company-to-technology or company-to-industry claims.
 
 - **Accept as documented relationship** is enabled only when both endpoints resolve to tracked companies and at least one source URL plus supporting excerpt is present.
 - **Reject candidate** records a human decision but creates no graph edge.
@@ -60,7 +60,7 @@ The page also reports:
 - **Random-walk graph embeddings**: co-occurrence vectors learned from verified graph walks. Similar pairs are research leads only.
 - **Bipartite company–technology analysis**: counts verified company-to-technology edges and shared technology nodes. Shared technology does not prove a direct business relationship.
 
-The graph does not invent product nodes. A product or technology must be registered and linked by accepted evidence first.
+The ecosystem candidate extractor now looks for explicit predicates connecting registered companies to registered technologies, industries, events and market drivers. These are saved separately in data/ecosystem_relationship_candidates.csv. A human must accept the candidate before it becomes a structural edge. The graph does not invent new product entities; a product must be registered and linked by accepted evidence first.
 
 ### Evaluate algorithm quality
 
@@ -89,6 +89,7 @@ A missing valid_from or valid_to remains unknown. A recent article date is not a
 | data/company_research_searches.csv | Per-company, per-category search attempts and failures |
 | data/relationship_coverage.csv | Company × relationship-category evidence coverage |
 | data/anonymous_sec_relationship_disclosures.csv | Anonymous customer/supplier concentration disclosures kept as review leads |
+| data/ecosystem_relationship_candidates.csv | Company-to-technology/industry/event structural candidates kept separate from direct company claims |
 | data/relationship_review_decisions.csv | Human accept/reject/supersede decisions |
 | data/relationships.csv | Canonical relationship graph |
 | data/relationship_evidence.csv | Evidence records linked to canonical relationship IDs |
