@@ -82,8 +82,10 @@ def validate_candidate_for_acceptance(candidate, entities):
         errors.append("Relationship type is missing.")
     if (candidate.get("claim_status") or "").casefold() in {"negated", "rejected", "not_established"}:
         errors.append("The evidence does not assert an established relationship.")
-    if not _evidence_items(candidate):
-        errors.append("At least one source URL and supporting excerpt are required.")
+    items = _evidence_items(candidate)
+    if not items or not any(str(item.get("url") or "").startswith(("https://", "http://"))
+                            and str(item.get("excerpt") or "").strip() for item in items):
+        errors.append("At least one valid source URL and supporting excerpt are required.")
     if (candidate.get("review_status") or "").casefold().startswith("rejected"):
         errors.append("A rejected candidate cannot be accepted without a new candidate record.")
     return errors
@@ -140,6 +142,9 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
             "direction": candidate.get("direction", ""),
             "direction_semantics": json.dumps(candidate.get("direction_semantics", {}), ensure_ascii=False)
                 if isinstance(candidate.get("direction_semantics"), dict) else candidate.get("direction_semantics", ""),
+            "source_url": next((item.get("url", "") for item in items if item.get("url")), ""),
+            "source_entity_type": entity_by_id.get(source, {}).get("entity_type", ""),
+            "target_entity_type": entity_by_id.get(target, {}).get("entity_type", ""),
             "claim_status": candidate.get("claim_status", "asserted"),
             "valid_from": candidate.get("valid_from", ""),
             "valid_to": candidate.get("valid_to", ""),
@@ -188,6 +193,7 @@ def persist_review_decision(result, data_dir=None):
             "relationship_id", "source_id", "target_id", "relationship_type", "description",
             "evidence_status", "relationship_scope", "direction", "claim_status",
             "valid_from", "valid_to", "first_observed", "last_confirmed", "source_ids",
+            "direction_semantics", "source_entity_type", "target_entity_type", "source_url",
         ])
         _write(evidence_path, result["evidence"], [
             "relationship_id", "source_title", "source_name", "publication_date",
