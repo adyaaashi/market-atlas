@@ -238,6 +238,7 @@ def extract_company_facts(payload,entity,ticker,collected_at):
                 tagged_item=dict(source_item)
                 tagged_item["_taxonomy_tag"]=tag
                 entries.append(tagged_item)
+        seen=set()
         count=0
         for item in sorted(entries,key=lambda x:(x.get("filed",""),x.get("end","")),reverse=True):
             selected_tag=item.get("_taxonomy_tag","")
