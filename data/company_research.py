@@ -53,7 +53,8 @@ def _aliases(entity):
     return aliases_for_entity(entity)
 
 def build_company_query(entity):
-    aliases=_aliases(entity)
+    canonical=str(entity.get("name","")).strip()
+    aliases=[canonical]+[alias for alias in _aliases(entity) if alias.casefold()!=canonical.casefold()]
     if not aliases: raise ValueError("Selected company has no searchable name or aliases.")
     phrases=[]
     for alias in aliases:
