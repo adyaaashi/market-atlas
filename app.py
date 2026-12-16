@@ -631,9 +631,10 @@ if page == "Market Map":
         ticker_search_rows = load_csv(DATA_DIR / "company_tickers.csv")
         search_matches = match_company_search(search, company_nodes, ticker_search_rows) if search else []
         if search and len(search_matches) == 1:
-            st.session_state["company_map_scope"] = "View by company"
-            st.session_state["map_company_selector"] = search_matches[0]["name"]
+            # Keep the radio's widget state untouched during this run; the local
+            # scope switches the rendered map to the matched company's network.
             scope = "View by company"
+            st.session_state["map_company_selector"] = search_matches[0]["name"]
 
         graph_candidates = candidate_rows if include_candidates else []
         focal_id = None
@@ -1988,6 +1989,11 @@ elif page == "Stock Similarity":
             st.info("Change the company or period and run the comparison again.")
 
 elif page == "Relationship Research Queue":
+    if st.button("Return to Relationship Tracker", key="close_relationship_queue"):
+        st.session_state["open_relationship_queue"] = False
+        st.session_state["atlas_nav_group"] = "Additional Structure"
+        st.session_state["atlas_navigation"] = "Relationship Tracker"
+        st.rerun()
     st.markdown('<div class="atlas-kicker">Evidence triage · classification · human verification</div>', unsafe_allow_html=True)
     st.title("Relationship Research Queue")
     st.caption(
