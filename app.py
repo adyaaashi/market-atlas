@@ -230,6 +230,19 @@ def safe_text(value, fallback="Not provided"):
     return value if value else fallback
 
 
+def relationship_direction_label(record):
+    raw = record.get("direction_semantics", "")
+    try:
+        schema = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, json.JSONDecodeError):
+        schema = {}
+    if isinstance(schema, dict) and schema.get("source_role") and schema.get("target_role"):
+        if schema.get("direction") == "undirected":
+            return schema["source_role"] + " ↔ " + schema["target_role"] + " (undirected)"
+        return schema["source_role"] + " → " + schema["target_role"]
+    return record.get("direction", "Unspecified")
+
+
 try:
     nodes = load_csv(ENTITIES_FILE)
     relationships = [normalize_relationship_record(row) for row in load_csv(RELATIONSHIPS_FILE)]
@@ -1847,7 +1860,7 @@ elif page == "Relationship Review":
         candidate = options[selected_label]
         st.subheader(f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}")
         st.write(f"**Relationship type:** {candidate.get('relationship_type', 'Unclassified')}")
-        st.write(f"**Claim status:** {candidate.get('claim_status', 'Unknown')} · **Direction:** {candidate.get('direction', 'Unspecified')}")
+        st.write(f"**Claim status:** {candidate.get('claim_status', 'Unknown')} · **Endpoint roles:** {relationship_direction_label(candidate)}")
         st.write(candidate.get("discovery_reason", "No discovery explanation supplied."))
         if candidate.get("evidence_excerpt"):
             st.markdown("**Evidence excerpt**")
