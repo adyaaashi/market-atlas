@@ -295,15 +295,17 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 except ImportError:
                     from dcf_sec_pipeline import refresh_all
                 with st.spinner(
-                    "Discovering filing histories and ingesting SEC Company Facts for every Market Atlas company. "
-                    "This may take several minutes."
+                    "Discovering full filing histories, archiving recent financial filings, parsing Inline XBRL "
+                    "and ingesting SEC Company Facts for every Market Atlas company. This may take several minutes."
                 ):
                     archive_result = refresh_all(archive_db_path, analysis_years=10)
                 st.success(
                     f"Archive refresh finished: {archive_result['companies_refreshed']} companies refreshed; "
                     f"{archive_result['filings_discovered']:,} filings discovered; "
+                    f"{archive_result['filing_documents_retrieved']:,} filing documents archived; "
                     f"{archive_result['facts_ingested']:,} raw facts ingested; "
-                    f"{archive_result['review_items_created']:,} concepts queued for review."
+                    f"{archive_result['selected_fact_periods']:,} fact periods selected; "
+                    f"{archive_result['review_items_created']:,} items queued for review."
                 )
                 if archive_result["errors"]:
                     st.warning(f"{len(archive_result['errors'])} issuer refreshes need investigation.")
