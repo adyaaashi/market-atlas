@@ -158,7 +158,7 @@ def evaluate_candidate(candidate, entities, now=None):
     suggested_type, classification_reason, detected_types = _classify_predicate(candidate, excerpt)
 
     checks = []
-    score = 100
+    score = 75
     hard_failures = []
 
     def add(label, passed, detail, penalty=0, hard=False):
