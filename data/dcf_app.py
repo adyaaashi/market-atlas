@@ -80,7 +80,7 @@ def _parameter_rows(model: str, years: int = 5) -> list[dict]:
     add("terminal_growth", "Perpetual terminal growth", unit="%")
     if model == "fcff_wacc":
         add("minority_interest", "Non-controlling interest", unit="USD")
-        add("preferred_equity", "Preferred equity", unit="USD")
+        add("preferred_equity", "Preferred equity market value / claim", unit="USD")
         add("other_claims", "Other senior claims", unit="USD")
     return rows
 
