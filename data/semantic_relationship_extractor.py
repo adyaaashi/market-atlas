@@ -19,13 +19,13 @@ PARAGRAPH_SPLIT = re.compile(r"\n\s*\n+")
 NEGATION = re.compile(r"\b(?:not|never|no longer|did not|does not|denies|denied|without)\b", re.I)
 UNCERTAINTY = re.compile(r"\b(?:may|might|could|potential(?:ly)?|reportedly|allegedly|rumou?red|considering|exploring)\b", re.I)
 PLANNED = re.compile(r"\b(?:plans? to|proposes? to|intends? to|expects? to|will begin|set to)\b", re.I)
-PRODUCT_CONTEXT = re.compile(r"\b(?:processor|chip|semiconductor|component|capacity|infrastructure|cloud|server|network|sensor|memory|gpu|cpu|platform|software|service|satellite|launch|aircraft)\b", re.I)
+PRODUCT_CONTEXT = re.compile(r"\b(?:processor|chip|semiconductor|component|capacity|infrastructure|cloud|server|network|sensor|memory|gpu|cpu|platform|software|service|satellite|launch|aircraft|xeon|gaudi|epyc|ryzen|instinct|geforce|radeon|azure|aws|claude|chatgpt|hbm|dram|nand)\b", re.I)
 
 # These patterns cover semantic paraphrases that were not consistently caught
 # by the original trigger vocabulary. The captured pair is still checked against
 # canonical entities and the complete passage is retained for human review.
 ROLE_PATTERNS = (
-    ("manufacturing_or_supply", re.compile(r"\b(?:supply|supplies|supplied|provides?|provided|deliver(?:s|ed)?|manufactur(?:e|es|ed)|fabricat(?:e|es|ed)|produce(?:s|d)?|source(?:s|d)?|procure(?:s|d)?)\b.{0,140}\b(?:to|for|from|by)\b", re.I)),
+    ("manufacturing_or_supply", re.compile(r"\b(?:supply|supplies|supplied|deliver(?:s|ed)?|manufactur(?:e|es|ed)|fabricat(?:e|es|ed)|produce(?:s|d)?|source(?:s|d)?|procure(?:s|d)?)\b.{0,140}\b(?:to|for|from|by)\b", re.I)),
     ("compute_or_cloud", re.compile(r"\b(?:host(?:s|ed|ing)?|run(?:s|ning)?|powered|provid(?:e|es|ed|ing)|operate(?:s|d)?)\b.{0,120}\b(?:on|by|for|to)\b", re.I)),
     ("customer_or_deployment", re.compile(r"\b(?:customer of|selected as|deploy(?:s|ed|ing)|adopt(?:s|ed|ing)|purchas(?:e|es|ed)|orders?|uses?)\b.{0,120}\b(?:from|by|at|with)\b", re.I)),
     ("strategic_partnership", re.compile(r"\b(?:partner(?:s|ed|ship)? with|collaborat(?:e|es|ed|ing) with|alliance with|agreement with|joint venture with)\b", re.I)),
@@ -146,7 +146,7 @@ def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None
                     if not left or not right:
                         continue
                     resolved_kind = kind
-                    if kind == "compute_or_cloud" and re.search(r"\\bprovid(?:e|es|ed|ing)\\b", trigger.group(0), re.I) and re.search(r"\\b(?:processor|chip|semiconductor|component|memory|xeon|gaudi|epyc|hbm|dram|nand)\\b", sentence, re.I):
+                    if kind == "compute_or_cloud" and re.search(r"\bprovid(?:e|es|ed|ing)\b", trigger.group(0), re.I) and re.search(r"\b(?:processor|chip|semiconductor|component|memory|xeon|gaudi|epyc|hbm|dram|nand)\b", sentence, re.I):
                         resolved_kind = "manufacturing_or_supply"
                     if any(existing.get("type") == resolved_kind and
                            {existing.get("source", {}).get("entity_id"), existing.get("target", {}).get("entity_id")} == {left["entity_id"], right["entity_id"]}
