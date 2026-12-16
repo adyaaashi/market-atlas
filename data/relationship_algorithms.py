@@ -24,7 +24,7 @@ RULES = [
     ("technology_integration", re.compile(r"\b(integrat(?:e|es|ed|ing|ion)\b.{0,80}?\bwith\b|built with|works? with|compatible with|incorporat(?:e|es|ed|ing)\b.{0,80}?\binto\b|interoperab(?:le|ility) with|certified for|powered by)\b", re.I), "undirected", (.15,.10,.25,.20,.20,.10)),
     ("research_collaboration", re.compile(r"\b(research collaboration with|jointly develop(?:s|ed|ing)?\b.{0,100}?\bwith\b|co-develop(?:s|ed|ing)?\b.{0,100}?\bwith\b|co-authored\b.{0,100}?\bwith\b|joint research with|established a joint research|research partnership with|joint lab(?:oratory)? with)\b", re.I), "undirected", (.15,.10,.20,.25,.20,.10)),
     ("licensing", re.compile(r"\b(licenses?\b.{0,100}?\bto\b|licensed\b.{0,100}?\bto\b|licenses?\b.{0,100}?\bfrom\b|licensed\b.{0,100}?\bfrom\b|granted\b.{0,80}?\ba license to\b|receives? a license from|entered into a licensing agreement with)\b", re.I), "directed", (.20,.30,.15,.25,.05,.05)),
-    ("competition", re.compile(r"\b(competes? with|competing with|competed against|rival(?:s|ing)?|direct competitor of|competitors? (?:include|such as)|competes? against|head-to-head with)\b", re.I), "undirected", (.20,.10,.25,.20,.15,.10)),
+    ("competition", re.compile(r"\b(competes? with|competing with|competed against|direct competitor of|competitors? (?:include|such as)|competes? against|head-to-head with)\b", re.I), "undirected", (.20,.10,.25,.20,.15,.10)),
 ]
 
 # Relationship-specific strength/weakness cues. These are deliberately
