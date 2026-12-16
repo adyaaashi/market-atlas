@@ -654,12 +654,17 @@ def upsert_issuer(connection, issuer: dict[str, str]) -> None:
         (issuer["entity_id"], issuer["cik"], issuer["name"], now, now),
     )
     if issuer.get("ticker"):
-        connection.execute(
-            """INSERT OR IGNORE INTO dcf_ticker_history
-               (issuer_id, ticker, valid_from, source_url)
-               VALUES (?, ?, NULL, 'data/company_tickers.csv')""",
+        ticker_exists = connection.execute(
+            "SELECT 1 FROM dcf_ticker_history WHERE issuer_id=? AND ticker=? LIMIT 1",
             (issuer["entity_id"], issuer["ticker"]),
-        )
+        ).fetchone()
+        if not ticker_exists:
+            connection.execute(
+                """INSERT INTO dcf_ticker_history
+                   (issuer_id, ticker, valid_from, source_url)
+                   VALUES (?, ?, ?, 'data/company_tickers.csv')""",
+                (issuer["entity_id"], issuer["ticker"], now[:10]),
+            )
 
 
 def ingest_filings(connection, issuer_id: str, cik: str,
