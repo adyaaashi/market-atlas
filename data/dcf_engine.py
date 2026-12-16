@@ -27,9 +27,9 @@ FLOW_METRICS = {
 BALANCE_METRICS = {
     "cash_and_equivalents", "total_assets", "current_assets",
     "current_liabilities", "short_term_debt", "long_term_debt_current",
-    "long_term_debt_noncurrent", "common_shares_outstanding",
+    "long_term_debt_noncurrent",
 }
-SHARE_METRICS = {"diluted_shares"}
+SHARE_METRICS = {"diluted_shares", "common_shares_outstanding"}
 REQUIRED_BY_MODEL = {
     "fcff_wacc": ("revenue", "operating_income", "depreciation_and_amortization", "capital_expenditures"),
     "fcfe_cost_equity": ("revenue", "net_income", "depreciation_and_amortization", "capital_expenditures"),
@@ -162,7 +162,7 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
     if len(rates) != years:
         errors.append(f"Provide exactly {years} annual forecast rows.")
     for index, row in enumerate(rates[:years], start=1):
-        required = ["revenue_growth", "tax_rate"]
+        required = ["revenue_growth"] + (["tax_rate"] if model == "fcff_wacc" else [])
         if model == "fcff_wacc":
             required += ["ebit_margin", "da_pct_revenue", "capex_pct_revenue", "nwc_pct_revenue"]
         elif model == "fcfe_cost_equity":
@@ -193,14 +193,13 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
                        "long_term_debt_current", "long_term_debt_noncurrent", "diluted_shares"):
             if metric not in metrics:
                 errors.append(f"Missing eligible SEC input needed for equity bridge or per-share value: {metric.replace('_', ' ')}.")
+        for key in ("minority_interest", "preferred_equity", "other_claims"):
+            if _number(assumptions.get(key)) is None or _number(assumptions.get(key)) < 0:
+                errors.append(f"Enter a non-negative {key.replace('_', ' ')} adjustment (enter 0 only if confirmed immaterial or absent).")
     if model in {"fcfe_cost_equity", "owner_earnings"} and "diluted_shares" not in metrics:
         errors.append("Missing eligible diluted weighted-average share count; per-share value cannot be calculated.")
     if model == "owner_earnings" and "cash_and_equivalents" not in metrics:
         errors.append("Missing eligible cash balance; equity value bridge cannot be completed.")
-    if model == "owner_earnings":
-        for metric in ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent"):
-            if metric not in metrics:
-                errors.append(f"Missing eligible debt input for equity bridge: {metric.replace('_', ' ')}.")
     return errors
 
 
@@ -213,8 +212,6 @@ def _build_forecast(model: str, snapshot: dict[str, Any], assumptions: dict[str,
     base_revenue = m["revenue"]["value"]
     base_da = m["depreciation_and_amortization"]["value"]
     base_capex = m["capital_expenditures"]["value"]
-    base_net_income = m.get("net_income", {}).get("value")
-    base_ebit = m.get("operating_income", {}).get("value")
     previous_revenue = base_revenue
     rows = []
     for year, a in enumerate(assumptions["forecast"], start=1):
@@ -223,7 +220,7 @@ def _build_forecast(model: str, snapshot: dict[str, Any], assumptions: dict[str,
         da = revenue * a["da_pct_revenue"]
         capex_pct = a.get("capex_pct_revenue", a.get("total_capex_pct_revenue"))
         capex = revenue * capex_pct
-        tax_rate = a["tax_rate"]
+        tax_rate = a.get("tax_rate")
         row = {"year": year, "revenue": revenue, "revenue_growth": a["revenue_growth"],
                "da": da, "capex": capex, "delta_nwc": delta_nwc,
                "tax_rate": tax_rate}
@@ -270,16 +267,20 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
     pv_terminal = _pv(terminal_value, discount_rate, len(forecast))
     total_value = pv_forecast + pv_terminal
     m = snapshot["metrics"]
-    cash = m.get("cash_and_equivalents", {}).get("value", 0.0)
+    cash = m.get("cash_and_equivalents", {}).get("value")
     debt_metrics = ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent")
-    debt = sum(m.get(metric, {}).get("value", 0.0) for metric in debt_metrics)
+    debt = (sum(m[metric]["value"] for metric in debt_metrics)
+            if all(metric in m for metric in debt_metrics) else None)
     shares = m["diluted_shares"]["value"]
     if shares <= 0:
         return {"status": "blocked", "errors": ["Diluted weighted-average shares must be positive."],
                 "model": model, "model_label": MODEL_LABELS[model]}
     if model == "fcff_wacc":
         enterprise_value = total_value
-        equity_value = enterprise_value + cash - debt
+        equity_value = (enterprise_value + cash - debt
+                        - float(assumptions["minority_interest"])
+                        - float(assumptions["preferred_equity"])
+                        - float(assumptions["other_claims"]))
         valuation_basis = "Enterprise value discounted from unlevered free cash flow; bridge adds cash and subtracts reported debt."
     else:
         enterprise_value = None
@@ -304,7 +305,7 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
             {"step": "Enterprise value", "formula": "PV explicit FCFF + PV terminal value",
              "value": enterprise_value, "unit": "USD", "inputs": "Unlevered FCFF discounted at WACC"},
             {"step": "Equity value", "formula": "Enterprise value + cash − total debt",
-             "value": equity_value, "unit": "USD", "inputs": f"cash {cash:.2f}; total debt {debt:.2f}"},
+             "value": equity_value, "unit": "USD", "inputs": f"cash {cash:.2f}; total debt {debt:.2f}; minority interest {float(assumptions['minority_interest']):.2f}; preferred equity {float(assumptions['preferred_equity']):.2f}; other claims {float(assumptions['other_claims']):.2f}"},
         ])
     else:
         calculation_trace.append({"step": "Equity value", "formula": "PV explicit equity cash flows + PV terminal value",
@@ -317,6 +318,9 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
         "terminal_value": terminal_value, "pv_terminal": pv_terminal,
         "enterprise_value": enterprise_value, "equity_value": equity_value,
         "cash": cash, "total_debt": debt, "diluted_shares": shares,
+        "diluted_shares_period": m["diluted_shares"]["period_end"],
+        "cash_period": m.get("cash_and_equivalents", {}).get("period_end", ""),
+        "debt_periods": {metric: m.get(metric, {}).get("period_end", "") for metric in debt_metrics},
         "value_per_share": per_share, "valuation_basis": valuation_basis,
         "calculation_trace": calculation_trace,
         "source_fact_ids": sorted({item.get("fact_id", "") for item in m.values() if item.get("fact_id")}),
