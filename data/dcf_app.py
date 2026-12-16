@@ -29,11 +29,11 @@ MODEL_DESCRIPTIONS = {
     "fcfe_cost_equity": (
         "Values common equity directly using cash flow available to equity holders: "
         "net income + D&A − capital expenditure − change in working capital + net borrowing. "
-        "Discount at the cost of equity; do not subtract debt a second time."
+        "Discount at CAPM cost of equity; do not subtract debt a second time."
     ),
     "owner_earnings": (
         "Values equity using owner earnings: net income + D&A − estimated maintenance capex "
-        "− change in working capital. Maintenance capex is an explicit analyst estimate, "
+        "− change in working capital. Discount at CAPM cost of equity. Maintenance capex is an explicit analyst estimate, "
         "not something Market Atlas pretends it can observe directly in SEC statements."
     ),
 }
@@ -115,6 +115,8 @@ def _parse_editor(model: str, edited: pd.DataFrame, years: int):
             metadata_errors.append(f"{row.get('Parameter', key)}: add a source name or 'Analyst assumption'.")
         if source_name.casefold() != "analyst assumption" and not _source_is_url(source_url):
             metadata_errors.append(f"{row.get('Parameter', key)}: add a valid source URL, or mark it as 'Analyst assumption'.")
+        if source_name.casefold() != "analyst assumption" and not source_date:
+            metadata_errors.append(f"{row.get('Parameter', key)}: add the date of the cited source.")
         if not rationale:
             metadata_errors.append(f"{row.get('Parameter', key)}: explain the source or reasoning.")
         source_key = f"{key}|{int(year_value)}" if str(year_value).strip() else key
@@ -217,10 +219,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             "Operating cash flow (USD)": values.get("operating_cash_flow"),
             "Capital expenditure (USD)": values.get("capital_expenditures"),
             "D&A (USD)": values.get("depreciation_and_amortization"),
-            "EBIT margin": (values["operating_income"] / revenue if revenue else None),
-            "Net margin": (values["net_income"] / revenue if revenue else None),
-            "Capex / revenue": (values["capital_expenditures"] / revenue if revenue else None),
-            "D&A / revenue": (values["depreciation_and_amortization"] / revenue if revenue else None),
+            "EBIT margin (%)": (100 * values["operating_income"] / revenue if revenue else None),
+            "Net margin (%)": (100 * values["net_income"] / revenue if revenue else None),
+            "Capex / revenue (%)": (100 * values["capital_expenditures"] / revenue if revenue else None),
+            "D&A / revenue (%)": (100 * values["depreciation_and_amortization"] / revenue if revenue else None),
         })
     if historical_rows:
         st.subheader("Historical operating record")
