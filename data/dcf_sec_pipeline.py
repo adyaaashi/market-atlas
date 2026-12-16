@@ -492,12 +492,17 @@ def download_primary_filing(session: requests.Session, issuer_id: str, cik: str,
     cik_path = str(int(cik))
     accession_path = accession.replace("-", "")
     url = ARCHIVES_URL.format(cik=cik_path, accession=accession_path, document=document)
-    response = sec_get(session, url)
-    payload_bytes = response.content
-    content_type = response.headers.get("Content-Type", "")
     target = archive_root / cik / accession / document
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(payload_bytes)
+    if target.exists() and target.stat().st_size:
+        # Filing accessions are immutable; reuse the checksummed local artifact.
+        payload_bytes = target.read_bytes()
+        content_type = "application/pdf" if document.casefold().endswith(".pdf") else "text/html"
+    else:
+        response = sec_get(session, url)
+        payload_bytes = response.content
+        content_type = response.headers.get("Content-Type", "")
+        target.write_bytes(payload_bytes)
     digest = hashlib.sha256(payload_bytes).hexdigest()
     is_html = document.casefold().endswith((".htm", ".html")) or "html" in content_type.casefold()
     payload_text = payload_bytes.decode("utf-8", errors="replace") if is_html else ""
