@@ -120,13 +120,13 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
         end = _date(row.get("normalized_period_end") or row.get("period_end"))
         if value is None or end is None:
             continue
-        selected.append((row, value, end))
+        selected.append((row, value, end, period_class))
 
     annual_by_metric: dict[str, tuple] = {}
     instant_by_metric: dict[str, tuple] = {}
     share_by_metric: dict[str, tuple] = {}
     annual_history: dict[str, dict[str, Any]] = {}
-    for row, value, end in selected:
+    for row, value, end, period_class in selected:
         metric = str(row.get("metric", ""))
         observation_type = str(row.get("observation_type", "reported")).casefold()
         reported_value = value
