@@ -204,3 +204,51 @@ For each issuer and fiscal year, test for at least: revenue; operating income/EB
 
 The new database is additive at first. Existing CSVs remain untouched as a rollback source. A migration imports current raw/normalized facts and valuation history, marks legacy records with their origin, then performs a fresh SEC backfill. The DCF UI switches to the new repository only after parity checks pass. The old CSV path is removed only after the database reproduces existing valuation inputs and audit trails.
 
+## Implemented SEC archive integration
+
+The dedicated archive is implemented in `data/dcf_sec_pipeline.py` and persists to `data/dcf/financial_data.sqlite`.
+
+### Scope and retention
+
+- The issuer universe is every `Company` entity in `data/entities.csv`, not only companies whose ticker mapping is currently enabled.
+- The SEC's official submissions history is expanded through the older-submissions JSON files. Filing metadata is retained for the full available history.
+- The SEC Company Facts response is archived as a source artifact and all returned observations are retained in `dcf_raw_facts`, including observations older than the 10-year DCF analysis window.
+- The initial DCF normalized/selected analysis window is 10 years. The window is configurable independently of raw filing/fact retention.
+- Primary filing documents for financial forms are downloaded and parsed for the 10-year window. The filing catalog retains older filing metadata as well.
+- Forms include 10-K/10-Q and amendments, 20-F/40-F, 6-K, and relevant 8-K / registration statements in the filing catalog.
+
+### Extraction and normalization
+
+- Standard US-GAAP tags use a versioned concept dictionary with explicit priority.
+- IFRS and issuer-extension concepts are checked against conservative concept-name patterns. High-confidence matches can be normalized; ambiguous or unmapped financial-looking concepts are sent to `dcf_review_queue`.
+- Filing-level Inline XBRL parsing supplements Company Facts and captures issuer extension facts, contexts, units, and dimensions from primary filing documents.
+- Segment/dimensional observations are preserved as raw facts but are not automatically selected as consolidated DCF inputs.
+- Annual flows and point-in-time balances are classified separately. Source values, signs, units and filing provenance remain attached to raw facts.
+- A deterministic selection layer prioritizes consolidated observations, audited annual filing forms, filing-level Inline XBRL provenance, concept-map priority and latest filing date. Alternatives are retained with reasons in `dcf_fact_selection_candidates`.
+- The DCF page reads selected SQLite observations when available and falls back to the existing CSV dataset only when no selected SQLite facts exist for the issuer.
+
+### Automatic investigation and review
+
+- Missing CIKs are checked against the SEC's official ticker directory before being added to `dcf_issuer_resolution_queue`.
+- Unmapped financial-looking concepts are recorded in `dcf_review_queue`.
+- Issuer refresh errors are recorded in `dcf_quality_checks`; a run summary is saved in `dcf_refresh_runs`.
+- The DCF page's SEC financial archive expander displays database counts and open issuer/concept review items.
+
+### Running the archive
+
+Set a real SEC contact string in the Codespaces terminal before refreshing:
+
+```bash
+export SEC_USER_AGENT="Market Atlas Research your-real-email@example.com"
+python -m data.dcf_sec_pipeline --analysis-years 10
+```
+
+Do not commit personal contact details or SEC credentials into the repository. SEC acquisition observes request-rate limits and retries transient failures.
+
+### Current implementation boundaries
+
+- The archive is additive; legacy CSV datasets are not deleted.
+- The DCF input adapter uses the selected SQLite fact history when present, but the legacy CSV refresh remains available as a fallback.
+- The Inline XBRL parser is intentionally conservative. Complex continuation chains, numeric transformations beyond scale/sign, fractions, typed dimensions, and taxonomy-label linkbases require further coverage and regression fixtures.
+- The selection engine is deterministic, not a claim that every selected fact is economically correct. Reconciliation checks and human review remain necessary before treating ambiguous facts as verified.
+- Automated test execution and a full live SEC refresh across the issuer universe are still required before merging.
