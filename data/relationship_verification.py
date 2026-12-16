@@ -40,19 +40,19 @@ PRIMARY_SOURCE_DOMAINS = {
 }
 
 NEGATION_RE = re.compile(
-    r"\\b(den(?:y|ies|ied)|disput(?:e|es|ed)|not|never|no longer|did not|"
-    r"has not|hasn't|isn't|wasn't|without|reject(?:s|ed))\\b", re.I
+    r"\b(den(?:y|ies|ied)|disput(?:e|es|ed)|not|never|no longer|did not|"
+    r"has not|hasn't|isn't|wasn't|without|reject(?:s|ed))\b", re.I
 )
 UNCERTAINTY_RE = re.compile(
-    r"\\b(reportedly|rumou?red|allegedly|may|might|could|would|"
-    r"potentially|considering|exploring|in talks|subject to approval)\\b", re.I
+    r"\b(reportedly|rumou?red|allegedly|may|might|could|would|"
+    r"potentially|considering|exploring|in talks|subject to approval)\b", re.I
 )
 PLANNED_RE = re.compile(
-    r"\\b(plans? to|planned to|proposed|intends? to|will launch|set to)\\b", re.I
+    r"\b(plans? to|planned to|proposed|intends? to|will launch|set to)\b", re.I
 )
 ENDED_RE = re.compile(
-    r"\\b(terminated|ended|expired|cancelled|canceled|dissolved|"
-    r"wound down|discontinued|no longer)\\b", re.I
+    r"\b(terminated|ended|expired|cancelled|canceled|dissolved|"
+    r"wound down|discontinued|no longer)\b", re.I
 )
 
 
@@ -123,34 +123,34 @@ def _classify_predicate(candidate, excerpt):
     )
     supplemental = {
         "strategic_partnership": re.compile(
-            r"\\b(strategic partnership|partnership|joint venture|strategic alliance)\\b", re.I
+            r"\b(strategic partnership|partnership|joint venture|strategic alliance)\b", re.I
         ),
         "research_collaboration": re.compile(
-            r"\\b(research collaboration|joint research|jointly develop|co-develop|co-authored|joint lab)\\b", re.I
+            r"\b(research collaboration|joint research|jointly develop|co-develop|co-authored|joint lab)\b", re.I
         ),
         "competition": re.compile(
-            r"\\b(direct competitor|main competitor|principal competitor|competes? with|competing against)\\b", re.I
+            r"\b(direct competitor|main competitor|principal competitor|competes? with|competing against)\b", re.I
         ),
         "investment": re.compile(
-            r"\\b(lead investor|equity investment|investment in|invested in|funding round|equity stake)\\b", re.I
+            r"\b(lead investor|equity investment|investment in|invested in|funding round|equity stake)\b", re.I
         ),
         "acquisition": re.compile(
-            r"\\b(acquired|acquisition of|acquisition by|merger with|merger agreement)\\b", re.I
+            r"\b(acquired|acquisition of|acquisition by|merger with|merger agreement)\b", re.I
         ),
         "manufacturing_or_supply": re.compile(
-            r"\\b(supplier to|supply agreement|manufactures? for|manufacturing partner|produces? for)\\b", re.I
+            r"\b(supplier to|supply agreement|manufactures? for|manufacturing partner|produces? for)\b", re.I
         ),
         "compute_or_cloud": re.compile(
-            r"\\b(cloud capacity for|compute capacity for|cloud provider for|infrastructure provider for)\\b", re.I
+            r"\b(cloud capacity for|compute capacity for|cloud provider for|infrastructure provider for)\b", re.I
         ),
         "customer_or_deployment": re.compile(
-            r"\\b(customer of|selected as (?:a )?provider|deployed .* from|adopted .* from)\\b", re.I
+            r"\b(customer of|selected as (?:a )?provider|deployed .* from|adopted .* from)\b", re.I
         ),
         "technology_integration": re.compile(
-            r"\\b(integration with|integrated into|interoperable with|technology integration)\\b", re.I
+            r"\b(integration with|integrated into|interoperable with|technology integration)\b", re.I
         ),
         "licensing": re.compile(
-            r"\\b(licensing agreement|license agreement|licensed to|license from)\\b", re.I
+            r"\b(licensing agreement|license agreement|licensed to|license from)\b", re.I
         ),
     }
     if both_entities_named:
