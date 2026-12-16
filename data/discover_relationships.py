@@ -9,7 +9,7 @@ import csv
 import hashlib
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 try:
     from .relationship_algorithms import extract_relationships, score_relationship
 except ImportError:  # Support direct execution as a script.
@@ -584,4 +584,9 @@ def discover_relationships():
 if __name__ == "__main__":
     found = discover_relationships()
     print("Relationship candidates discovered:", len(found))
+    print("Candidate breakdown by relationship type:")
+    for relationship_type, count in sorted(Counter(
+        row.get("relationship_type", "unclassified") for row in found
+    ).items()):
+        print(f"  {relationship_type}: {count}")
     print("Saved to:", CANDIDATES_FILE)
