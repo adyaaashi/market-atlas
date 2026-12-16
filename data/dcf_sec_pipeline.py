@@ -407,6 +407,16 @@ def ingest_inline_filing(connection, issuer_id: str, accession: str, filing_url:
              json.dumps(fact, sort_keys=True), utcnow()),
         )
         ingested += connection.execute("SELECT changes()").fetchone()[0]
+        if metric is not None and taxonomy != "us-gaap":
+            connection.execute(
+                """INSERT OR IGNORE INTO dcf_metric_concepts
+                   (canonical_metric, taxonomy, concept, issuer_id, unit_family,
+                    priority, mapping_version, mapping_notes)
+                   VALUES (?, ?, ?, ?, ?, 20, 'sec-concept-map-v1',
+                           'Conservative exact-pattern match from Inline XBRL concept name.')""",
+                (metric, taxonomy, concept, issuer_id,
+                 "shares" if metric in SHARE_METRICS else "currency"),
+            )
         if metric is None:
             if re.search(r"revenue|sales|income|profit|cash|debt|asset|liabil|expense|"
                          r"depreci|amort|capital|share|equity|tax|interest", concept, re.I):
@@ -659,10 +669,71 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
             "UPDATE dcf_issuers SET source_payload_hash=?, updated_at=? WHERE issuer_id=?",
             (submissions_hash + ":" + facts_hash, utcnow(), issuer["entity_id"]),
         )
+        # Seed the versioned standard concept dictionary once per metric/concept.
+        for metric, concepts in CONCEPTS.items():
+            for priority, concept in enumerate(concepts, start=1):
+                exists = connection.execute(
+                    """SELECT 1 FROM dcf_metric_concepts
+                       WHERE canonical_metric=? AND taxonomy='us-gaap'
+                         AND concept=? AND issuer_id IS NULL
+                         AND mapping_version='sec-concept-map-v1' LIMIT 1""",
+                    (metric, concept),
+                ).fetchone()
+                if not exists:
+                    connection.execute(
+                        """INSERT INTO dcf_metric_concepts
+                           (canonical_metric, taxonomy, concept, issuer_id, unit_family,
+                            priority, mapping_version, mapping_notes)
+                           VALUES (?, 'us-gaap', ?, NULL, ?, ?, 'sec-concept-map-v1',
+                                   'Standard US-GAAP concept mapping.')""",
+                        (metric, concept,
+                         "shares" if metric in SHARE_METRICS else
+                         "currency_per_share" if metric in PER_SHARE_METRICS else "currency",
+                         priority),
+                    )
         filing_count = ingest_filings(connection, issuer["entity_id"], cik, filings)
         facts_count, review_count = ingest_companyfacts(
             connection, issuer["entity_id"], cik, companyfacts, analysis_years
         )
+        inline_count = 0
+        inline_review_count = 0
+        cutoff_year = datetime.now(timezone.utc).year - analysis_years
+        for filing in filings:
+            if filing.get("form") not in FINANCIAL_FORMS:
+                continue
+            if int((filing.get("filingDate") or "0000")[:4] or 0) < cutoff_year:
+                continue
+            try:
+                archived = download_primary_filing(session, issuer["entity_id"], cik, filing)
+                if not archived:
+                    continue
+                inline_facts, inline_reviews = ingest_inline_filing(
+                    connection, issuer["entity_id"], archived["accession"],
+                    archived["url"], archived["facts"], archived["contexts"],
+                    archived["units"], archived["filing_date"], archived["form"],
+                )
+                inline_count += inline_facts
+                inline_review_count += inline_reviews
+                connection.execute(
+                    """INSERT OR REPLACE INTO dcf_filing_artifacts
+                       (artifact_id, accession, artifact_type, media_type, source_url,
+                        local_path, sha256, retrieved_at, retrieval_status)
+                       VALUES (?, ?, 'primary_filing', 'text/html', ?, ?, ?, ?, 'retrieved')""",
+                    (stable_id(archived["accession"], "primary_filing"),
+                     archived["accession"], archived["url"], archived["path"],
+                     archived["sha256"], utcnow()),
+                )
+                connection.execute(
+                    "UPDATE dcf_filings SET retrieval_status='retrieved', retrieved_at=?, source_payload_hash=? WHERE accession=?",
+                    (utcnow(), archived["sha256"], archived["accession"]),
+                )
+            except Exception as filing_error:
+                connection.execute(
+                    "UPDATE dcf_filings SET retrieval_status=? WHERE accession=?",
+                    ("error: " + str(filing_error)[:500], filing.get("accessionNumber")),
+                )
+        facts_count += inline_count
+        review_count += inline_review_count
         connection.execute(
             """INSERT OR REPLACE INTO dcf_filing_artifacts
                (artifact_id, accession, artifact_type, media_type, source_url,
