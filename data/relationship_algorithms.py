@@ -97,14 +97,14 @@ def _resolve_compute_roles(match, left, right, sentence):
     return (right, left, "directed", 0.90) if provider_is_right else (left, right, "directed", 0.91)
 
 def _resolve_customer_roles(match, left, right, sentence):
-    # Normalize all direct commercial edges as provider -> customer. For the
-    # legacy customer/deployment phrases, the customer is normally named first
-    # ("customer of", "deploys from", "orders from"), so reverse the pair.
+    # This type describes a customer's deployment/use relationship, so its
+    # edge points customer/deployer -> provider. Passive "selected as supplier
+    # by" wording places the supplier first and must be reversed.
     phrase = match.group(0).casefold()
     after = sentence[match.end():match.end()+70].casefold()
     if "selected" in phrase and re.match(r"\s+by\b", after):
-        return left, right, "directed", 0.88
-    return right, left, "directed", 0.88
+        return right, left, "directed", 0.88
+    return left, right, "directed", 0.88
 
 def _resolve_technology_roles(match, left, right, sentence):
     return left, right, "undetermined", 0.80
