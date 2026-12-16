@@ -13,7 +13,7 @@ except ImportError:
 
 SECTION_PATTERNS = (
     ("business", re.compile(r"^(?:item\s+1\.?\s+business|business overview|our business)$", re.I)),
-    ("competition", re.compile(r"^(?:item\s+1a\.?\s+risk factors|competition|competitive landscape)$", re.I)),
+    ("competition", re.compile(r"^(?:competition|competitive landscape)$", re.I)),
     ("customers", re.compile(r"^(?:major customers?|customers? and markets?|customer concentration)$", re.I)),
     ("suppliers", re.compile(r"^(?:suppliers?|supply chain|critical suppliers?)$", re.I)),
     ("manufacturing", re.compile(r"^(?:manufacturing|production|manufacturing operations)$", re.I)),
