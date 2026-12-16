@@ -62,6 +62,26 @@ class DCFEngineTests(unittest.TestCase):
     def setUp(self):
         self.snapshot = build_financial_snapshot(sample_facts())
 
+    def test_legacy_normalized_rows_without_eligibility_flags_are_recovered(self):
+        rows = sample_facts()
+        for row in rows:
+            row.pop("selected_for_analysis", None)
+            row.pop("analysis_eligible", None)
+            row.pop("period_class", None)
+            row.pop("normalized_period_start", None)
+            row.pop("normalized_period_end", None)
+            if row["metric"] in {"revenue", "operating_income", "net_income",
+                                 "operating_cash_flow", "capital_expenditures",
+                                 "depreciation_and_amortization", "diluted_shares"}:
+                row["period_start"] = "2025-01-01"
+            else:
+                row["period_start"] = ""
+        snapshot = build_financial_snapshot(rows)
+        self.assertIn("revenue", snapshot["metrics"])
+        self.assertIn("operating_income", snapshot["metrics"])
+        self.assertIn("cash_and_equivalents", snapshot["metrics"])
+        self.assertIn("diluted_shares", snapshot["metrics"])
+
     def test_snapshot_keeps_filing_provenance_and_separates_instants(self):
         self.assertEqual(self.snapshot["base_period"], "2025-12-31")
         self.assertEqual(self.snapshot["metrics"]["revenue"]["value"], 1000)
