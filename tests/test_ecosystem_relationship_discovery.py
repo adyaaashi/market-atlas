@@ -23,6 +23,14 @@ class EcosystemRelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(rows[0]["target_id"], "T001")
         self.assertEqual(rows[0]["relationship_scope"], "ecosystem_structural")
 
+    def test_sec_issuer_first_person_can_link_company_to_technology(self):
+        rows = discover_ecosystem_relationships(self.entities, [{
+            "entity_id": "C009", "source_type": "regulatory",
+            "text": "We develop GPUs for advanced computing.",
+            "url": "https://www.sec.gov/filing",
+        }])
+        self.assertTrue(any(row["source_id"] == "C009" and row["target_id"] == "T001" for row in rows))
+
     def test_co_mention_without_predicate_does_not_create_edge(self):
         rows = discover_ecosystem_relationships(self.entities, [{
             "title": "Intel and GPUs",
