@@ -11,7 +11,7 @@ import pandas as pd
 try:
     from .dcf_engine import (
         MODEL_LABELS, build_financial_snapshot, build_input_audit_rows,
-        calculate_dcf, save_model_inputs, save_valuation_run,
+        build_sensitivity_table, calculate_dcf, save_model_inputs, save_valuation_run,
     )
 except ImportError:
     from dcf_engine import (
@@ -296,6 +296,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             with st.expander("CAPM and WACC build-up"):
                 st.json(result["discount_rate_details"])
             st.dataframe(result["forecast"], use_container_width=True, hide_index=True)
+            st.subheader("Valuation sensitivity")
+            st.caption("Equity value under ±1–2 percentage-point discount-rate changes and ±1 percentage-point terminal-growth changes. Forecast cash flows are held constant.")
+            st.dataframe(build_sensitivity_table(result), use_container_width=True, hide_index=True)
             with st.expander("Calculation bridge and formulas", expanded=True):
                 st.dataframe(result["calculation_trace"], use_container_width=True, hide_index=True)
                 st.write(result["valuation_basis"])
