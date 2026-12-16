@@ -304,6 +304,114 @@ def table_counts(path: str | Path) -> dict[str, int]:
         }
 
 
+def rebuild_fact_selections(path: str | Path, issuer_id: str, rule_version: str = "selection-v1") -> int:
+    """Select one traceable annual/instant observation per metric and fiscal year.
+
+    All alternatives remain in dcf_normalized_facts and are linked to the
+    selection with explicit accepted/rejected reasons.
+    """
+    import hashlib
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).isoformat()
+    with dcf_database(path) as connection:
+        rows = connection.execute(
+            """SELECT n.normalized_fact_id, n.canonical_metric, n.normalized_value,
+                      n.normalized_unit, n.period_class, n.fiscal_year, n.fiscal_period,
+                      n.is_consolidated, r.period_start, r.period_end, r.filed_date,
+                      r.form, r.taxonomy, r.concept, r.source_kind, r.source_url,
+                      r.accession
+               FROM dcf_normalized_facts n
+               JOIN dcf_raw_facts r USING (raw_fact_id)
+               WHERE n.issuer_id=? AND n.period_class IN ('annual','point_in_time')
+               ORDER BY n.canonical_metric, r.period_end, r.filed_date""",
+            (issuer_id,),
+        ).fetchall()
+        groups = {}
+        for row in rows:
+            period = "FY" if row["period_class"] == "annual" else "INSTANT"
+            year = str(row["fiscal_year"] or (row["period_end"] or "")[:4])
+            if not year:
+                continue
+            key = (row["canonical_metric"], year, period)
+            groups.setdefault(key, []).append(dict(row))
+        selected_count = 0
+        for (metric, year, period), candidates in groups.items():
+            def rank(candidate):
+                form = str(candidate.get("form") or "")
+                form_rank = 100 if form in {"10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"} else 80 if form in {"10-Q", "10-Q/A"} else 60 if form.startswith("6-K") else 20
+                source_rank = 10 if candidate.get("source_kind") == "inline_xbrl" else 5
+                consolidated_rank = 10 if candidate.get("is_consolidated") else 0
+                return (consolidated_rank, form_rank, source_rank,
+                        str(candidate.get("filed_date") or ""),
+                        str(candidate.get("period_end") or ""))
+            ordered = sorted(candidates, key=rank, reverse=True)
+            chosen = ordered[0]
+            selection_id = hashlib.sha256(
+                "|".join((issuer_id, metric, year, period, rule_version)).encode()
+            ).hexdigest()[:24]
+            connection.execute(
+                """INSERT INTO dcf_fact_selections
+                   (selection_id, issuer_id, canonical_metric, fiscal_year, fiscal_period,
+                    normalized_fact_id, selection_status, selection_rule, rule_version, selected_at)
+                   VALUES (?, ?, ?, ?, ?, ?, 'selected',
+                           'consolidated; annual/instant period; audited filing priority; latest filing',
+                           ?, ?)
+                   ON CONFLICT(issuer_id, canonical_metric, fiscal_year, fiscal_period, rule_version)
+                   DO UPDATE SET normalized_fact_id=excluded.normalized_fact_id,
+                     selection_status='selected', selection_rule=excluded.selection_rule,
+                     selected_at=excluded.selected_at""",
+                (selection_id, issuer_id, metric, year, period,
+                 chosen["normalized_fact_id"], rule_version, now),
+            )
+            connection.execute(
+                "DELETE FROM dcf_fact_selection_candidates WHERE selection_id=?",
+                (selection_id,),
+            )
+            for index, candidate in enumerate(ordered):
+                accepted = candidate["normalized_fact_id"] == chosen["normalized_fact_id"]
+                reason = (
+                    "Selected by deterministic source/form/context ranking."
+                    if accepted else
+                    "Alternative retained; lower priority than selected observation."
+                )
+                connection.execute(
+                    """INSERT INTO dcf_fact_selection_candidates
+                       (selection_id, normalized_fact_id, decision, reason, rank)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (selection_id, candidate["normalized_fact_id"],
+                     "selected" if accepted else "rejected", reason, index + 1),
+                )
+            selected_count += 1
+        return selected_count
+
+
+def load_dcf_facts(path: str | Path, issuer_id: str) -> list[dict[str, Any]]:
+    """Return DCF-engine-compatible rows from selected SQLite facts."""
+    with dcf_database(path) as connection:
+        rows = connection.execute(
+            """SELECT n.normalized_fact_id AS fact_id,
+                      n.canonical_metric AS metric,
+                      n.normalized_value, n.normalized_unit,
+                      n.period_class, r.period_start, r.period_end,
+                      r.filed_date AS filed, r.form, r.accession,
+                      r.concept AS taxonomy_tag, r.source_url,
+                      r.value_text AS reported_value,
+                      'reported' AS observation_type,
+                      'true' AS selected_for_analysis,
+                      'true' AS analysis_eligible,
+                      'selected' AS data_quality_status
+               FROM dcf_fact_selections s
+               JOIN dcf_normalized_facts n
+                 ON n.normalized_fact_id=s.normalized_fact_id
+               JOIN dcf_raw_facts r ON r.raw_fact_id=n.raw_fact_id
+               WHERE s.issuer_id=? AND s.selection_status='selected'
+               ORDER BY r.period_end, n.canonical_metric""",
+            (issuer_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
 def json_payload(value: Any) -> str:
     """Serialize source payloads deterministically for stable provenance."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
