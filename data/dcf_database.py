@@ -240,6 +240,21 @@ CREATE TABLE IF NOT EXISTS dcf_refresh_runs (
 """
 
 
+SCHEMA += """
+CREATE TABLE IF NOT EXISTS dcf_issuer_resolution_queue (
+    entity_id TEXT PRIMARY KEY,
+    company_name TEXT NOT NULL,
+    ticker TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    reason TEXT NOT NULL,
+    candidate_cik TEXT,
+    evidence_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"""
+
+
 def connect_database(path: str | Path) -> sqlite3.Connection:
     """Open a DCF database with foreign keys and a bounded busy timeout."""
     database_path = Path(path)
