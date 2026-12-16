@@ -257,114 +257,105 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         )
 
     st.divider()
-    model = st.selectbox(
-        "Valuation framework",
-        list(MODEL_LABELS),
-        format_func=lambda key: MODEL_LABELS[key],
-        key="dcf_model",
-    )
-    st.write(MODEL_DESCRIPTIONS[model])
-    years = st.selectbox("Explicit forecast horizon", [5, 7, 10], index=0, key="dcf_horizon")
-    rows = _parameter_rows(model, years)
-    st.markdown("**Forecast and valuation assumptions**")
+    st.subheader("Three-model valuation comparison")
     st.caption(
-        "Enter rates as percentages (for example, 12.5 means 12.5%). For every populated value, "
-        "record where it came from or mark it 'Analyst assumption' and explain the reasoning. "
-        "Do not use a blank or unknown figure as zero."
+        "Build each framework independently. Each model has its own cash-flow assumptions and discount-rate requirements. "
+        "Calculate one, two, or all three; completed valuations remain visible together."
     )
-    editor_frame = pd.DataFrame(rows)
-    editor_frame["Value"] = pd.array([None] * len(editor_frame), dtype="Float64")
-    edited = st.data_editor(
-        editor_frame,
-        hide_index=True,
-        use_container_width=True,
-        num_rows="fixed",
-        disabled=["Key", "Parameter", "Year", "Unit"],
-        column_order=["Parameter", "Year", "Value", "Unit", "Source name", "Source URL", "Source date", "Rationale"],
-        key=f"dcf_assumptions_{model}_{years}",
-    )
-    assumptions, assumption_sources, metadata_errors = _parse_editor(model, edited, years)
-    calculate_col, save_col = st.columns([1, 1])
-    with calculate_col:
-        calculate_clicked = st.button("Calculate valuation", type="primary", key="dcf_calculate")
-    if calculate_clicked:
-        if metadata_errors:
-            st.error("Assumption provenance needs attention:\n- " + "\n- ".join(metadata_errors))
-            st.session_state.pop("dcf_current_result", None)
-        else:
-            result = calculate_dcf(model, snapshot, assumptions)
-            st.session_state["dcf_current_result"] = {
-                "company": selected_name, "entity_id": entity_id, "ticker": ticker,
-                "model": model, "assumptions": assumptions,
-                "assumption_sources": assumption_sources, "result": result,
-            }
-
-    current = st.session_state.get("dcf_current_result", {})
-    matches_current = (
-        current.get("company") == selected_name and current.get("entity_id") == entity_id
-        and current.get("model") == model
-        and current.get("assumptions") == assumptions
-    )
-    if matches_current:
-        result = current.get("result", {})
-        if result.get("status") != "calculated":
-            st.error("Valuation blocked. Resolve the following before Market Atlas calculates a value:")
-            for error in result.get("errors", []):
-                st.write("• " + error)
-        else:
-            st.subheader("Valuation output")
-            v1, v2, v3 = st.columns(3)
-            if result.get("enterprise_value") is not None:
-                v1.metric("Enterprise value", f"${result['enterprise_value']:,.0f}")
-            else:
-                v1.metric("Enterprise value", "Not applicable")
-            v2.metric("Equity value", f"${result['equity_value']:,.0f}")
-            v3.metric("Implied value per diluted share", f"${result['value_per_share']:,.2f}")
+    years = st.selectbox("Explicit forecast horizon", [5, 7, 10], index=0, key="dcf_horizon")
+    comparison_results = st.session_state.setdefault("dcf_comparison_results", {})
+    model_tabs = st.tabs([MODEL_LABELS[key] for key in MODEL_LABELS])
+    for tab, model in zip(model_tabs, MODEL_LABELS):
+        with tab:
+            st.write(MODEL_DESCRIPTIONS[model])
+            rows = _parameter_rows(model, years)
+            st.markdown("**Forecast and valuation assumptions**")
             st.caption(
-                f"Base financial period: {result['base_period']} · {result['discount_rate_label']}: {result['discount_rate']:.2%} · "
-                f"Terminal growth: {result['terminal_growth']:.2%} · Methodology {result['methodology_version']}"
+                "Enter rates as percentages (for example, 12.5 means 12.5%). For every populated value, "
+                "record a source or mark it 'Analyst assumption' and explain the reasoning."
             )
-            with st.expander("CAPM and WACC build-up"):
-                st.json(result["discount_rate_details"])
-            st.dataframe(result["forecast"], use_container_width=True, hide_index=True)
-            st.subheader("Valuation sensitivity")
-            st.caption("Equity value under ±1–2 percentage-point discount-rate changes and ±1 percentage-point terminal-growth changes. Forecast cash flows are held constant.")
-            st.dataframe(build_sensitivity_table(result), use_container_width=True, hide_index=True)
-            with st.expander("Calculation bridge and formulas", expanded=True):
-                st.dataframe(result["calculation_trace"], use_container_width=True, hide_index=True)
-                st.write(result["valuation_basis"])
-                st.caption(
-                    "The Gordon growth terminal value is highly sensitive to the spread between the discount rate "
-                    "and perpetual growth. Review the assumptions and do not treat a single point estimate as certainty."
-                )
-            with st.expander("SEC source facts used in this valuation"):
-                used_ids = set(result.get("source_fact_ids", []))
-                for metric, item in snapshot.get("metrics", {}).items():
-                    if item.get("fact_id") not in used_ids:
-                        continue
-                    st.markdown(f"**{metric.replace('_', ' ').title()}** · {item['value']:,.2f} {item['unit']}")
+            editor_frame = pd.DataFrame(rows)
+            editor_frame["Value"] = pd.array([None] * len(editor_frame), dtype="Float64")
+            edited = st.data_editor(
+                editor_frame, hide_index=True, use_container_width=True, num_rows="fixed",
+                disabled=["Key", "Parameter", "Year", "Unit"],
+                column_order=["Parameter", "Year", "Value", "Unit", "Source name", "Source URL", "Source date", "Rationale"],
+                key=f"dcf_assumptions_{model}_{years}",
+            )
+            assumptions, assumption_sources, metadata_errors = _parse_editor(model, edited, years)
+            if st.button("Calculate " + MODEL_LABELS[model], type="primary", key=f"dcf_calculate_{model}"):
+                if metadata_errors:
+                    st.error("Assumption provenance needs attention:\\n- " + "\\n- ".join(metadata_errors))
+                else:
+                    result = calculate_dcf(model, snapshot, assumptions)
+                    comparison_results[model] = {
+                        "company": selected_name, "entity_id": entity_id, "ticker": ticker,
+                        "model": model, "assumptions": assumptions,
+                        "assumption_sources": assumption_sources, "result": result,
+                    }
+                    st.session_state["dcf_comparison_results"] = comparison_results
+
+            current = comparison_results.get(model, {})
+            matches_current = (
+                current.get("company") == selected_name and current.get("entity_id") == entity_id
+            )
+            if matches_current:
+                result = current.get("result", {})
+                if result.get("status") != "calculated":
+                    st.error("This model cannot calculate yet:")
+                    for error in result.get("errors", []):
+                        st.write("• " + error)
+                else:
+                    st.metric("Implied value per diluted share", f"${result['value_per_share']:,.2f}")
                     st.caption(
-                        f"Fact {item['fact_id']} · {item['form']} filed {item['filed']} · "
-                        f"{item.get('taxonomy_tag', '')} · {item.get('derivation_method', '')}"
+                        f"Equity value: ${result['equity_value']:,.0f} · "
+                        f"{result['discount_rate_label']}: {result['discount_rate']:.2%} · "
+                        f"Terminal growth: {result['terminal_growth']:.2%}"
                     )
-                    if item.get("source_url", "").startswith(("https://", "http://")):
-                        st.markdown(f"[Open SEC filing]({item['source_url']})")
-            with save_col:
-                if st.button("Save this valuation and its inputs", key="dcf_save_run"):
-                    try:
-                        saved = save_valuation_run(
-                            data_dir / "dcf_valuation_runs.csv", selected_name, entity_id,
-                            ticker, result, assumptions, assumption_sources,
-                        )
-                        count = save_model_inputs(
-                            data_dir / "dcf_model_inputs.csv", selected_name, entity_id,
-                            model, saved["run_id"], assumptions, assumption_sources,
-                        )
-                        st.success(
-                            f"Saved valuation run {saved['run_id']} and {count} individually sourced model inputs."
-                        )
-                    except Exception as save_error:
-                        st.error(f"Could not save valuation: {save_error}")
+                    with st.expander("Forecast, sensitivity and calculation trace"):
+                        st.dataframe(result["forecast"], use_container_width=True, hide_index=True)
+                        st.dataframe(build_sensitivity_table(result), use_container_width=True, hide_index=True)
+                        st.dataframe(result["calculation_trace"], use_container_width=True, hide_index=True)
+                        st.write(result["valuation_basis"])
+                    with st.expander("SEC source facts used"):
+                        used_ids = set(result.get("source_fact_ids", []))
+                        for metric, fact_item in snapshot.get("metrics", {}).items():
+                            if fact_item.get("fact_id") not in used_ids:
+                                continue
+                            st.markdown(f"**{metric.replace('_', ' ').title()}** · {fact_item['value']:,.2f} {fact_item['unit']}")
+                            st.caption(f"Fact {fact_item['fact_id']} · {fact_item['form']} filed {fact_item['filed']} · {fact_item.get('taxonomy_tag', '')}")
+                            if fact_item.get("source_url", "").startswith(("https://", "http://")):
+                                st.markdown(f"[Open SEC filing]({fact_item['source_url']})")
+                    if st.button("Save this valuation and its inputs", key=f"dcf_save_{model}"):
+                        try:
+                            saved = save_valuation_run(
+                                data_dir / "dcf_valuation_runs.csv", selected_name, entity_id,
+                                ticker, result, current["assumptions"], current["assumption_sources"],
+                            )
+                            count = save_model_inputs(
+                                data_dir / "dcf_model_inputs.csv", selected_name, entity_id,
+                                model, saved["run_id"], current["assumptions"], current["assumption_sources"],
+                            )
+                            st.success(f"Saved valuation run {saved['run_id']} and {count} model inputs.")
+                        except Exception as save_error:
+                            st.error(f"Could not save valuation: {save_error}")
+
+    st.subheader("Side-by-side results")
+    comparison_cols = st.columns(3)
+    for col, model in zip(comparison_cols, MODEL_LABELS):
+        item = comparison_results.get(model, {})
+        result = item.get("result", {}) if item.get("company") == selected_name and item.get("entity_id") == entity_id else {}
+        with col:
+            st.markdown(f"**{MODEL_LABELS[model]}**")
+            if result.get("status") == "calculated":
+                st.metric("Implied value / share", f"${result['value_per_share']:,.2f}")
+                st.caption(f"Equity value ${result['equity_value']:,.0f}")
+            elif result.get("status") == "blocked":
+                st.warning("Not calculated")
+                st.caption((result.get("errors") or ["Resolve required inputs."])[0])
+            else:
+                st.info("Enter assumptions and calculate this model.")
+    st.caption("Compare per-share values only after reviewing model-specific assumptions and cash-flow definitions.")
 
     st.divider()
     st.subheader("Saved valuation history")
