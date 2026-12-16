@@ -16,6 +16,12 @@ class DCFDataAcquisitionTests(unittest.TestCase):
                             "filed": "2026-02-15", "form": "10-K", "accn": "0000001234-26-000001",
                         }]}
                     },
+                    "Revenues": {
+                        "units": {"USD": [{
+                            "val": 900, "start": "2024-01-01", "end": "2024-12-31",
+                            "filed": "2025-02-15", "form": "10-K", "accn": "0000001234-25-000001",
+                        }]}
+                    },
                     "PaymentsToAcquirePropertyPlantAndEquipment": {
                         "units": {"USD": [{
                             "val": -50, "start": "2025-01-01", "end": "2025-12-31",
@@ -37,6 +43,7 @@ class DCFDataAcquisitionTests(unittest.TestCase):
         rows = extract_company_facts(payload, entity, "EXM", "2026-02-15T00:00:00Z")
         by_metric = {row["metric"]: row for row in rows}
         self.assertEqual(by_metric["revenue"]["unit"], "USD")
+        self.assertEqual(sum(row["metric"] == "revenue" for row in rows), 2)
         self.assertEqual(by_metric["capital_expenditures"]["value"], -50)
         self.assertEqual(by_metric["capital_expenditures"]["taxonomy_tag"],
                          "PaymentsToAcquirePropertyPlantAndEquipment")
