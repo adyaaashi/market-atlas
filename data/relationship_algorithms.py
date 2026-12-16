@@ -102,7 +102,7 @@ def _resolve_customer_roles(match, left, right, sentence):
     # ("customer of", "deploys from", "orders from"), so reverse the pair.
     phrase = match.group(0).casefold()
     after = sentence[match.end():match.end()+70].casefold()
-    if "selected" in phrase and re.match(r"\\s+by\\b", after):
+    if "selected" in phrase and re.match(r"\s+by\b", after):
         return left, right, "directed", 0.88
     return right, left, "directed", 0.88
 
