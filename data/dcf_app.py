@@ -308,6 +308,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     st.info(
                         "Configure SEC_USER_AGENT with a real contact string before running SEC acquisition."
                     )
+                    st.code('export SEC_USER_AGENT="Market Atlas Research your-real-email@example.com"')
     st.divider()
     companies = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
