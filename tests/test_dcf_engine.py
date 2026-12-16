@@ -171,6 +171,15 @@ class DCFEngineTests(unittest.TestCase):
         self.assertAlmostEqual(result["forecast"][0]["maintenance_capex"], 39.6, places=6)
         self.assertAlmostEqual(result["forecast"][0]["fcf"], 233.4, places=6)
 
+    def test_depreciation_only_proxy_blocks_dcf_until_amortization_is_resolved(self):
+        rows = sample_facts()
+        da = next(row for row in rows if row["metric"] == "depreciation_and_amortization")
+        da["normalization_note"] = "Depreciation-only proxy; intangible amortization may be separately reported and is not included."
+        snapshot = build_financial_snapshot(rows)
+        result = calculate_dcf("fcfe_cost_equity", snapshot, assumptions("fcfe_cost_equity"))
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("D&A is incomplete" in error for error in result["errors"]))
+
     def test_missing_inputs_block_valuation_instead_of_becoming_zero(self):
         incomplete = build_financial_snapshot([fact("revenue", 1000)])
         result = calculate_dcf("fcff_wacc", incomplete, assumptions("fcff_wacc"))
