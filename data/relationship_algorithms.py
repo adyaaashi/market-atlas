@@ -84,7 +84,7 @@ def _roles(kind, match, left, right, sentence):
     if kind == "manufacturing_or_supply":
         if "manufactured by" in phrase or "from" in phrase or re.match(r"\s*(?:by|from)\b", after):
             return right, left, "directed", 0.90
-        return left, right, "directed", 0.91
+        return left, right, "directed", 0.90
     if kind == "compute_or_cloud":
         if any(token in phrase for token in ("runs on", "hosted on", "powered by", "training on", "inference on")):
             return right, left, "directed", 0.90
