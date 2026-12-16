@@ -24,9 +24,9 @@ from typing import Any
 import requests
 
 try:
-    from .dcf_database import dcf_database, initialize_database
+    from .dcf_database import dcf_database, initialize_database, rebuild_fact_selections
 except ImportError:
-    from dcf_database import dcf_database, initialize_database
+    from dcf_database import dcf_database, initialize_database, rebuild_fact_selections
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -244,12 +244,13 @@ def classify_period(metric: str, start: str | None, end: str) -> str:
 
 
 def canonical_unit(metric: str, unit: str) -> str:
-    if metric in SHARE_METRICS:
+    unit_text = str(unit or "").casefold()
+    if metric in SHARE_METRICS or unit_text.endswith(":shares") or unit_text == "shares":
         return "shares"
-    if metric in PER_SHARE_METRICS:
+    if metric in PER_SHARE_METRICS or unit_text.endswith(":usd/shares"):
         return "USD/share"
-    if unit in {"USD", "USD/shares"}:
-        return unit
+    if unit_text == "usd" or unit_text.endswith(":usd"):
+        return "USD"
     return unit
 
 
@@ -743,9 +744,11 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
              SUBMISSIONS_URL.format(cik=cik), str(base / "submissions.json"),
              submissions_hash, utcnow()),
         ) if filings else None
+    selected_count = rebuild_fact_selections(database_path, issuer["entity_id"])
     return {
         "entity_id": issuer["entity_id"], "company": issuer["name"], "cik": cik,
         "filings_discovered": len(filings), "filings_upserted": filing_count,
+        "selected_fact_periods": selected_count,
         "facts_ingested": facts_count, "review_items_created": review_count,
     }
 
