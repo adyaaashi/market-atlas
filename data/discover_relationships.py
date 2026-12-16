@@ -15,7 +15,7 @@ try:
     from .relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
     from .relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
     from .relationship_link_prediction import rank_investigative_links
-    from .entity_registry import compile_alias_patterns
+    from .entity_registry import compile_alias_patterns, alias_collisions
     from .semantic_relationship_extractor import extract_paragraph_relationships
     from .sec_relationship_discovery import discover_from_sec_sections
     from .relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
@@ -26,7 +26,7 @@ except ImportError:  # Support direct execution as a script.
     from relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
     from relationship_science import build_subsector_index, competition_scope_decision, discover_co_mention_leads
     from relationship_link_prediction import rank_investigative_links
-    from entity_registry import compile_alias_patterns
+    from entity_registry import compile_alias_patterns, alias_collisions
     from semantic_relationship_extractor import extract_paragraph_relationships
     from sec_relationship_discovery import discover_from_sec_sections
     from relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
@@ -674,6 +674,18 @@ def discover_relationships():
     else:
         articles = read_csv(NEWS_FILE)
     entities = read_csv(ENTITIES_FILE)
+    # Surface normalized alias collisions instead of silently assigning an ID.
+    by_id = {row.get("entity_id"): row.get("name", row.get("entity_id", "")) for row in entities}
+    collision_rows = [
+        {"normalized_alias": alias, "entity_ids": ";".join(ids),
+         "entity_names": ";".join(by_id.get(entity_id, entity_id) for entity_id in ids),
+         "resolution_status": "ambiguous_review_required"}
+        for alias, ids in sorted(alias_collisions(entities).items())
+    ]
+    with (DATA_DIR / "entity_alias_collisions.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["normalized_alias", "entity_ids", "entity_names", "resolution_status"], extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(collision_rows)
     # RSS/GDELT summaries are discovery leads, not complete evidence. Enrich
     # recent documents from canonical URLs and cache extracted article bodies.
     articles = enrich_articles_with_full_text(articles, limit=80)
