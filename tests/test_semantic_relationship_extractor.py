@@ -28,7 +28,7 @@ class SemanticRelationshipExtractorTests(unittest.TestCase):
         row = next(item for item in rows if item["relationship_type"] == "manufacturing_or_supply")
         self.assertEqual((row["source_id"], row["target_id"]), ("C009", "C002"))
 
-    def test_legacy_customer_detector_uses_provider_to_customer_direction(self):
+    def test_legacy_customer_detector_uses_customer_to_provider_direction(self):
         mentions = [
             {"entity_id": "C002", "name": "Microsoft", "start": 0, "end": 9},
             {"entity_id": "C009", "name": "Intel", "start": 32, "end": 37},
@@ -37,7 +37,7 @@ class SemanticRelationshipExtractorTests(unittest.TestCase):
         claim = next(row for row in claims if row["type"] == "customer_or_deployment")
         self.assertEqual((claim["source"]["entity_id"], claim["target"]["entity_id"]), ("C002", "C009"))
 
-    def test_customer_of_phrase_is_provider_to_customer(self):
+    def test_customer_of_phrase_is_customer_to_provider(self):
         rows = extract_paragraph_relationships("Microsoft becomes a customer of Intel.", self.entities)
         claim = next(row for row in rows if row["relationship_type"] == "customer_or_deployment")
         self.assertEqual((claim["source_id"], claim["target_id"]), ("C002", "C009"))
