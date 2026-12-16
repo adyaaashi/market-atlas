@@ -26,7 +26,7 @@ class RelationshipExplanationTests(unittest.TestCase):
 
     def test_taxonomy_candidate_is_inferred_and_score_is_not_probability(self):
         rows = build_relationship_explanations([], [{"candidate_id":"M1","source_id":"A","target_id":"B",
-            "relationship_type":"competition","confidence":"66","relationship_scope":"taxonomy_overlap",
+            "relationship_type":"market_overlap","confidence":"46","relationship_scope":"taxonomy_adjacency",
             "claim_status":"inferred","discovery_reason":"Both share a mapped market segment."}], [], self.entities)
         self.assertEqual(rows[0]["status"], "Inferred")
         self.assertIn("not probability", rows[0]["confidence_label"])
