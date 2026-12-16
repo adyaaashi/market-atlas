@@ -54,7 +54,8 @@ class RelationshipTaxonomyTests(unittest.TestCase):
         self.assertEqual(report["canonical_counts"]["compute_or_cloud"], 2)
         self.assertEqual(report["structural_type_counts"], {"operates_in": 1})
         self.assertEqual(report["legacy_alias_counts"], {"compute_partnership": 1})
-        self.assertEqual(report["unknown_type_counts"], {"market_overlap": 1})
+        self.assertEqual(report["investigative_lead_counts"], {"market_overlap": 1})
+        self.assertEqual(report["unknown_type_counts"], {})
         self.assertEqual(report["total"], 4)
 
     def test_committed_relationship_registry_uses_canonical_direct_types(self):
