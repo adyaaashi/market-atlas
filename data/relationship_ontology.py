@@ -6,7 +6,7 @@ RELATIONSHIP_DIRECTION_SCHEMA = {
     "investment": {"direction": "directed", "source_role": "investor", "target_role": "investee"},
     "manufacturing_or_supply": {"direction": "directed", "source_role": "supplier_or_manufacturer", "target_role": "customer_or_contracting_company"},
     "compute_or_cloud": {"direction": "directed", "source_role": "infrastructure_provider", "target_role": "customer_or_workload_owner"},
-    "customer_or_deployment": {"direction": "directed", "source_role": "provider_or_product_owner", "target_role": "customer_or_deployer"},
+    "customer_or_deployment": {"direction": "directed", "source_role": "customer_or_deployer", "target_role": "provider_or_product_owner"},
     "technology_integration": {"direction": "undirected", "source_role": "integrating_party", "target_role": "integrated_party"},
     "research_collaboration": {"direction": "undirected", "source_role": "research_partner", "target_role": "research_partner"},
     "licensing": {"direction": "directed", "source_role": "licensor", "target_role": "licensee"},
