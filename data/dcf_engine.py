@@ -187,6 +187,14 @@ def derive_discount_rate(model: str, snapshot: dict[str, Any], assumptions: dict
     if any(key not in metrics for key in debt_keys) or "common_shares_outstanding" not in metrics:
         return {"status": "blocked", "errors": ["WACC requires eligible SEC debt components and current common shares outstanding from the DEI filing facts."]}
     debt = sum(metrics[key]["value"] for key in debt_keys)
+    preferred = _number(assumptions.get("preferred_equity"))
+    if preferred is None or preferred < 0:
+        return {"status": "blocked", "errors": ["Enter a non-negative preferred-equity market value for the WACC capital structure."]}
+    preferred_cost = _number(assumptions.get("preferred_cost"))
+    if preferred > 0 and (preferred_cost is None or not 0 <= preferred_cost < 1):
+        return {"status": "blocked", "errors": ["A preferred cost of capital between 0% and 100% is required when preferred equity is non-zero."]}
+    if preferred == 0:
+        preferred_cost = 0.0
     shares = metrics["common_shares_outstanding"]["value"]
     price = _number(assumptions.get("market_price_per_share"))
     cost_of_debt = _number(assumptions.get("pre_tax_cost_of_debt"))
@@ -201,22 +209,28 @@ def derive_discount_rate(model: str, snapshot: dict[str, Any], assumptions: dict
     if debt < 0 or shares <= 0:
         return {"status": "blocked", "errors": ["Reported debt and diluted shares must be non-negative, with diluted shares greater than zero."]}
     market_equity = price * shares
-    capital = market_equity + debt
+    capital = market_equity + debt + preferred
     if capital <= 0:
         return {"status": "blocked", "errors": ["Market equity value plus reported debt must be positive."]}
     equity_weight = market_equity / capital
     debt_weight = debt / capital
-    wacc = equity_weight * cost_of_equity + debt_weight * cost_of_debt * (1 - tax_rate)
+    preferred_weight = preferred / capital
+    wacc = (equity_weight * cost_of_equity
+            + debt_weight * cost_of_debt * (1 - tax_rate)
+            + preferred_weight * preferred_cost)
     if not 0 < wacc < 1:
         return {"status": "blocked", "errors": ["Derived WACC must be between 0% and 100%; review capital structure and rates."]}
     details.update({
         "market_price_per_share": price, "market_cap_shares": shares,
         "market_cap_shares_period": metrics["common_shares_outstanding"]["period_end"],
         "market_equity_value": market_equity, "reported_total_debt": debt,
+        "preferred_equity": preferred,
         "equity_weight": equity_weight, "debt_weight": debt_weight,
+        "preferred_weight": preferred_weight,
         "pre_tax_cost_of_debt": cost_of_debt, "tax_rate_for_debt_shield": tax_rate,
+        "preferred_cost": preferred_cost,
         "wacc": wacc,
-        "wacc_formula": "E/(D+E) × Ke + D/(D+E) × Kd × (1 − tax rate)",
+        "wacc_formula": "E/(E+D+P) × Ke + D/(E+D+P) × Kd × (1 − tax rate) + P/(E+D+P) × Kp",
     })
     return {"status": "calculated", "discount_rate": wacc,
             "discount_rate_label": "WACC", "details": details}
@@ -385,9 +399,9 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
         {"step": "CAPM cost of equity", "formula": "Risk-free rate + levered beta × equity risk premium",
          "value": discount_details["details"]["cost_of_equity"], "unit": "decimal",
          "inputs": f"risk-free {discount_details['details']['risk_free_rate']:.6f}; beta {discount_details['details']['levered_beta']:.4f}; ERP {discount_details['details']['equity_risk_premium']:.6f}"},
-        *([{"step": "WACC", "formula": "E/(D+E) × Ke + D/(D+E) × Kd × (1 − tax rate)",
+        *([{"step": "WACC", "formula": "E/(E+D+P) × Ke + D/(E+D+P) × Kd × (1 − tax rate) + P/(E+D+P) × Kp",
             "value": discount_rate, "unit": "decimal",
-            "inputs": f"market equity {discount_details['details']['market_equity_value']:.2f}; reported debt {discount_details['details']['reported_total_debt']:.2f}; pre-tax cost of debt {discount_details['details']['pre_tax_cost_of_debt']:.6f}; tax rate {discount_details['details']['tax_rate_for_debt_shield']:.6f}"}] if model == "fcff_wacc" else []),
+            "inputs": f"market equity {discount_details['details']['market_equity_value']:.2f}; debt {discount_details['details']['reported_total_debt']:.2f}; preferred equity {discount_details['details']['preferred_equity']:.2f}; cost of debt {discount_details['details']['pre_tax_cost_of_debt']:.6f}; tax rate {discount_details['details']['tax_rate_for_debt_shield']:.6f}; preferred cost {discount_details['details']['preferred_cost']:.6f}"}] if model == "fcff_wacc" else []),
         {"step": "PV of explicit forecast", "formula": "Σ FCF_t / (1 + discount rate)^t",
          "value": pv_forecast, "unit": "USD", "inputs": f"{len(forecast)} annual cash flows; {discount_rate:.6f} discount rate"},
         {"step": "Terminal value", "formula": "FCF_n × (1 + g) / (discount rate − g)",
