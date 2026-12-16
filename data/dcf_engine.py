@@ -207,7 +207,7 @@ def derive_discount_rate(model: str, snapshot: dict[str, Any], assumptions: dict
     if tax_rate is None or not 0 <= tax_rate <= 1:
         return {"status": "blocked", "errors": ["Year 1 cash tax rate is required for the WACC tax shield."]}
     if debt < 0 or shares <= 0:
-        return {"status": "blocked", "errors": ["Reported debt and diluted shares must be non-negative, with diluted shares greater than zero."]}
+        return {"status": "blocked", "errors": ["Reported debt must be non-negative and common shares outstanding must be positive."]}
     market_equity = price * shares
     capital = market_equity + debt + preferred
     if capital <= 0:
@@ -292,6 +292,9 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
         for key in ("minority_interest", "preferred_equity", "other_claims"):
             if _number(assumptions.get(key)) is None or _number(assumptions.get(key)) < 0:
                 errors.append(f"Enter a non-negative {key.replace('_', ' ')} adjustment (enter 0 only if confirmed immaterial or absent).")
+        preferred_cost = _number(assumptions.get("preferred_cost"))
+        if preferred_cost is not None and not 0 <= preferred_cost < 1:
+            errors.append("Preferred cost of capital must be between 0% and 100%.")
     if model in {"fcfe_cost_equity", "owner_earnings"} and "diluted_shares" not in metrics:
         errors.append("Missing eligible diluted weighted-average share count; per-share value cannot be calculated.")
     return errors
