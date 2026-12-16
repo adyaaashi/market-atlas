@@ -10,6 +10,11 @@ import math
 import re
 import unicodedata
 
+try:
+    from .entity_registry import aliases_for_entity
+except ImportError:
+    from entity_registry import aliases_for_entity
+
 
 LEGAL_SUFFIXES = {
     "inc", "incorporated", "corp", "corporation", "company", "co",
@@ -31,14 +36,8 @@ def normalize_entity_name(value):
 
 
 def _entity_aliases(entity):
-    aliases = [entity.get("name", "")]
-    for field in ("aliases", "subsidiaries", "brands", "business_units"):
-        aliases.extend(
-            part.strip()
-            for part in re.split(r"[;|,]", entity.get(field, "") or "")
-            if part.strip()
-        )
-    return [alias for alias in aliases if alias]
+    """Delegate alias retrieval to the shared canonical entity registry."""
+    return aliases_for_entity(entity)
 
 
 def unique_normalized_aliases(entities):
