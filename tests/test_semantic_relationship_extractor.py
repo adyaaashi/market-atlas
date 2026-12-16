@@ -2,6 +2,7 @@ import unittest
 
 from data.semantic_relationship_extractor import extract_paragraph_relationships
 from data.discover_relationships import discover_semantic_from_records, sec_filing_records
+from data.relationship_algorithms import extract_relationships
 
 
 class SemanticRelationshipExtractorTests(unittest.TestCase):
@@ -26,6 +27,15 @@ class SemanticRelationshipExtractorTests(unittest.TestCase):
         rows = extract_paragraph_relationships(text, self.entities)
         row = next(item for item in rows if item["relationship_type"] == "manufacturing_or_supply")
         self.assertEqual((row["source_id"], row["target_id"]), ("C009", "C002"))
+
+    def test_legacy_customer_detector_uses_provider_to_customer_direction(self):
+        mentions = [
+            {"entity_id": "C002", "name": "Microsoft", "start": 0, "end": 9},
+            {"entity_id": "C009", "name": "Intel", "start": 29, "end": 34},
+        ]
+        claims = extract_relationships("Microsoft becomes a customer of Intel.", mentions)
+        claim = next(row for row in claims if row["type"] == "customer_or_deployment")
+        self.assertEqual((claim["source"]["entity_id"], claim["target"]["entity_id"]), ("C009", "C002"))
 
     def test_passive_acquisition_is_oriented_acquirer_to_acquired(self):
         rows = extract_paragraph_relationships("Intel was acquired by Microsoft.", self.entities)
