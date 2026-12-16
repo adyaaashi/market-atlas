@@ -58,7 +58,7 @@ class CanonicalPipelineInputTests(unittest.TestCase):
                 w.writeheader()
                 w.writerows([
                     {"entity_id":"C1","company_name":"Microsoft","form":"10-K","filing_date":"2026-02-01",
-                     "filing_url":"https://www.sec.gov/Archives/edgar/data/1/a","text":"We entered into a strategic partnership with OpenAI."},
+                     "filing_url":"https://www.sec.gov/Archives/edgar/data/1/a","text":"We entered into a strategic partnership with OpenAI. OpenAI was acquired by us."},
                     {"entity_id":"C3","company_name":"NVIDIA","form":"10-K","filing_date":"2026-02-02",
                      "filing_url":"https://www.sec.gov/Archives/edgar/data/2/b","text":"We supply GPUs to Microsoft."}])
             with patch.object(module,"ENTITIES_FILE",entities),patch.object(module,"COLLECTED_DOCUMENTS_FILE",collected),patch.object(module,"NEWS_FILE",legacy),patch.object(module,"SEC_FILINGS_FILE",filings),patch.object(module,"CANDIDATES_FILE",output):
@@ -66,6 +66,8 @@ class CanonicalPipelineInputTests(unittest.TestCase):
             by_type={row["relationship_type"]:row for row in rows}
             self.assertIn("strategic_partnership",by_type)
             self.assertIn("manufacturing_or_supply",by_type)
+            self.assertIn("acquisition",by_type)
+            self.assertEqual((by_type["acquisition"]["source_id"],by_type["acquisition"]["target_id"]),("C1","C2"))
             self.assertEqual(by_type["strategic_partnership"]["source_domain"],"sec.gov")
             self.assertEqual(by_type["strategic_partnership"]["source_name_publication"],"SEC EDGAR — Microsoft")
             self.assertEqual(by_type["manufacturing_or_supply"]["source_id"],"C3")
