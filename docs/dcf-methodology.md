@@ -59,13 +59,16 @@ The three equity-bridge adjustments not directly modeled from SEC facts must be 
 ```
 Cost of equity (Ke) = risk-free rate + levered beta × equity risk premium
 Market equity value = current share price × current common shares outstanding
-WACC = E/(D+E) × Ke + D/(D+E) × Kd × (1 − tax rate)
+WACC = E/(E+D+P) × Ke
+     + D/(E+D+P) × Kd × (1 − tax rate)
+     + P/(E+D+P) × Kp
 ```
 
 - The current share price must have a source URL and source date.
 - Common shares outstanding are acquired from the SEC DEI taxonomy and used for market capitalization.
 - Diluted weighted-average shares are used for per-share valuation.
 - Debt is the sum of collected short-term debt, current long-term debt, and non-current long-term debt components. If a required component is not reported, WACC is blocked rather than assuming it is zero.
+- Preferred equity is included in the WACC capital weights when non-zero; a sourced preferred cost of capital is then required. If no preferred equity exists, explicitly enter zero and explain the basis.
 - The Year 1 forecast cash tax rate is used for the debt tax shield.
 - Pre-tax cost of debt, risk-free rate, beta, equity risk premium, and share price are explicit, individually sourced assumptions.
 
