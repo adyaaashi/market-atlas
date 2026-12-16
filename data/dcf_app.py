@@ -247,9 +247,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         if archive_db_path.exists():
             try:
                 try:
-                    from .dcf_database import table_counts, dcf_database
+                    from .dcf_database import table_counts, dcf_database, initialize_database
                 except ImportError:
-                    from dcf_database import table_counts, dcf_database
+                    from dcf_database import table_counts, dcf_database, initialize_database
+                initialize_database(archive_db_path)
                 archive_counts = table_counts(archive_db_path)
                 count_cols = st.columns(4)
                 for col, label, key in zip(
