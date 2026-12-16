@@ -803,6 +803,38 @@ if page == "Market Map":
                             st.write(item.get("discovery_reason","")); st.write(item.get("evidence_excerpt",""))
                             url=item.get("article_url","")
                             if url.startswith(("https://","http://")): st.markdown(f"[{item.get('article_title','Open evidence')}]({url})")
+                # Company-centered claims whose counterparty has not yet
+                # resolved to a canonical registry ID are reviewable here, but
+                # are intentionally excluded from the ecosystem graph.
+                unresolved_claims = [
+                    item for item in discovered_candidates
+                    if (item.get("source_id") == eid or item.get("target_id") == eid)
+                    and any(str(item.get(field, "")).startswith(("UNRESOLVED:", "AMBIGUOUS:"))
+                            for field in ("source_id", "target_id"))
+                ]
+                if unresolved_claims:
+                    st.markdown("**Extracted counterparties not yet in the registry**")
+                    st.caption("These claims were extracted from company-specific evidence before entity resolution. They are not map connections or verified relationships.")
+                    for item in unresolved_claims[:20]:
+                        other_name = item.get("target_name", "") if item.get("source_id") == eid else item.get("source_name", "")
+                        with st.expander(f"{item.get('relationship_type', 'Candidate')} · {other_name or 'Unresolved organization'}"):
+                            st.write(item.get("evidence_excerpt", ""))
+                            st.caption(f"{item.get('review_status', 'Needs review')} · score {item.get('confidence', '—')} · {item.get('claim_status', 'status unknown')}")
+                            if item.get("article_url", "").startswith(("https://", "http://")):
+                                st.markdown(f"[{item.get('article_title', 'Open evidence')}]({item['article_url']})")
+                unresolved_rows = [
+                    row for row in load_csv(DATA_DIR / "unresolved_organizations.csv")
+                    if row.get("focal_entity_id") == eid
+                    and row.get("resolution_status") == "unmatched_to_registry"
+                ]
+                if unresolved_rows:
+                    st.markdown("**Organization resolution queue**")
+                    for row in unresolved_rows:
+                        with st.expander(row.get("organization_name", "Unresolved organization")):
+                            st.write(row.get("context", ""))
+                            st.caption(f"First observed: {row.get('first_seen_in', '')} · {row.get('published', 'Date unavailable')}")
+                            if row.get("source_url", "").startswith(("https://", "http://")):
+                                st.markdown(f"[Open source evidence]({row['source_url']})")
                 adjacency_leads = [
                     c for c in discovered_candidates
                     if c.get("relationship_type") == "market_overlap"
