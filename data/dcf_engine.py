@@ -144,6 +144,63 @@ def build_financial_snapshot(facts: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def derive_discount_rate(model: str, snapshot: dict[str, Any], assumptions: dict[str, Any]) -> dict[str, Any]:
+    """Derive CAPM cost of equity and, for FCFF, market-value-weighted WACC."""
+    risk_free = _number(assumptions.get("risk_free_rate"))
+    beta = _number(assumptions.get("levered_beta"))
+    premium = _number(assumptions.get("equity_risk_premium"))
+    if risk_free is None or beta is None or premium is None:
+        return {"status": "blocked", "errors": ["Risk-free rate, levered beta and equity risk premium are required to derive CAPM cost of equity."]}
+    cost_of_equity = risk_free + beta * premium
+    if not 0 < cost_of_equity < 1:
+        return {"status": "blocked", "errors": ["CAPM cost of equity must be between 0% and 100%; review risk-free rate, beta and equity risk premium."]}
+    details = {
+        "risk_free_rate": risk_free, "levered_beta": beta,
+        "equity_risk_premium": premium, "cost_of_equity": cost_of_equity,
+        "capm_formula": "Risk-free rate + levered beta × equity risk premium",
+    }
+    if model != "fcff_wacc":
+        return {"status": "calculated", "discount_rate": cost_of_equity,
+                "discount_rate_label": "Cost of equity", "details": details}
+    metrics = snapshot.get("metrics", {})
+    debt_keys = ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent")
+    if any(key not in metrics for key in debt_keys) or "diluted_shares" not in metrics:
+        return {"status": "blocked", "errors": ["WACC requires eligible SEC debt components and diluted shares."]}
+    debt = sum(metrics[key]["value"] for key in debt_keys)
+    shares = metrics["diluted_shares"]["value"]
+    price = _number(assumptions.get("market_price_per_share"))
+    cost_of_debt = _number(assumptions.get("pre_tax_cost_of_debt"))
+    forecast = assumptions.get("forecast", [])
+    tax_rate = _number(forecast[0].get("tax_rate")) if forecast else None
+    if price is None or price <= 0:
+        return {"status": "blocked", "errors": ["A positive current share price is required to calculate market capitalization for WACC."]}
+    if cost_of_debt is None or not 0 <= cost_of_debt < 1:
+        return {"status": "blocked", "errors": ["Pre-tax cost of debt must be entered as a decimal between 0 and 1."]}
+    if tax_rate is None or not 0 <= tax_rate <= 1:
+        return {"status": "blocked", "errors": ["Year 1 cash tax rate is required for the WACC tax shield."]}
+    if debt < 0 or shares <= 0:
+        return {"status": "blocked", "errors": ["Reported debt and diluted shares must be non-negative, with diluted shares greater than zero."]}
+    market_equity = price * shares
+    capital = market_equity + debt
+    if capital <= 0:
+        return {"status": "blocked", "errors": ["Market equity value plus reported debt must be positive."]}
+    equity_weight = market_equity / capital
+    debt_weight = debt / capital
+    wacc = equity_weight * cost_of_equity + debt_weight * cost_of_debt * (1 - tax_rate)
+    if not 0 < wacc < 1:
+        return {"status": "blocked", "errors": ["Derived WACC must be between 0% and 100%; review capital structure and rates."]}
+    details.update({
+        "market_price_per_share": price, "diluted_shares": shares,
+        "market_equity_value": market_equity, "reported_total_debt": debt,
+        "equity_weight": equity_weight, "debt_weight": debt_weight,
+        "pre_tax_cost_of_debt": cost_of_debt, "tax_rate_for_debt_shield": tax_rate,
+        "wacc": wacc,
+        "wacc_formula": "E/(D+E) × Ke + D/(D+E) × Kd × (1 − tax rate)",
+    })
+    return {"status": "calculated", "discount_rate": wacc,
+            "discount_rate_label": "WACC", "details": details}
+
+
 def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict[str, Any]) -> list[str]:
     errors = []
     if model not in MODEL_LABELS:
@@ -179,11 +236,10 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
                 errors.append(f"Year {index}: {key.replace('_', ' ')} must be between 0% and 100%.")
             elif key.endswith("_pct_revenue") and not -2 <= value <= 2:
                 errors.append(f"Year {index}: {key.replace('_', ' ')} is outside the supported -200% to 200% range.")
-    discount_key = "wacc" if model == "fcff_wacc" else "cost_of_equity"
-    discount_rate = _number(assumptions.get(discount_key))
+    discount = derive_discount_rate(model, snapshot, assumptions)
+    errors.extend(discount.get("errors", []))
+    discount_rate = discount.get("discount_rate")
     terminal_growth = _number(assumptions.get("terminal_growth"))
-    if discount_rate is None or not 0 < discount_rate < 1:
-        errors.append(f"{discount_key.replace('_', ' ').upper()} must be entered as a decimal between 0 and 1.")
     if terminal_growth is None or not -0.05 <= terminal_growth <= 0.10:
         errors.append("Terminal growth must be entered as a decimal between -5% and 10%.")
     elif discount_rate is not None and terminal_growth >= discount_rate:
@@ -256,8 +312,8 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
         return {"status": "blocked", "errors": errors, "model": model,
                 "model_label": MODEL_LABELS.get(model, model)}
     forecast = _build_forecast(model, snapshot, assumptions)
-    discount_key = "wacc" if model == "fcff_wacc" else "cost_of_equity"
-    discount_rate = float(assumptions[discount_key])
+    discount_details = derive_discount_rate(model, snapshot, assumptions)
+    discount_rate = float(discount_details["discount_rate"])
     terminal_growth = float(assumptions["terminal_growth"])
     terminal_cash_flow = forecast[-1]["fcf"] * (1 + terminal_growth)
     terminal_value = terminal_cash_flow / (discount_rate - terminal_growth)
@@ -291,6 +347,12 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
             valuation_basis = "Equity value discounted directly from levered free cash flow to equity; no enterprise-value bridge is applied."
     per_share = equity_value / shares
     calculation_trace = [
+        {"step": "CAPM cost of equity", "formula": "Risk-free rate + levered beta × equity risk premium",
+         "value": discount_details["details"]["cost_of_equity"], "unit": "decimal",
+         "inputs": f"risk-free {discount_details['details']['risk_free_rate']:.6f}; beta {discount_details['details']['levered_beta']:.4f}; ERP {discount_details['details']['equity_risk_premium']:.6f}"},
+        *([{"step": "WACC", "formula": "E/(D+E) × Ke + D/(D+E) × Kd × (1 − tax rate)",
+            "value": discount_rate, "unit": "decimal",
+            "inputs": f"market equity {discount_details['details']['market_equity_value']:.2f}; reported debt {discount_details['details']['reported_total_debt']:.2f}; pre-tax cost of debt {discount_details['details']['pre_tax_cost_of_debt']:.6f}; tax rate {discount_details['details']['tax_rate_for_debt_shield']:.6f}"}] if model == "fcff_wacc" else []),
         {"step": "PV of explicit forecast", "formula": "Σ FCF_t / (1 + discount rate)^t",
          "value": pv_forecast, "unit": "USD", "inputs": f"{len(forecast)} annual cash flows; {discount_rate:.6f} discount rate"},
         {"step": "Terminal value", "formula": "FCF_n × (1 + g) / (discount rate − g)",
@@ -312,6 +374,8 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
         "status": "calculated", "model": model, "model_label": MODEL_LABELS[model],
         "base_period": snapshot["base_period"], "currency": "USD",
         "forecast": forecast, "discount_rate": discount_rate,
+        "discount_rate_label": discount_details["discount_rate_label"],
+        "discount_rate_details": discount_details["details"],
         "terminal_growth": terminal_growth, "pv_forecast": pv_forecast,
         "terminal_value": terminal_value, "pv_terminal": pv_terminal,
         "enterprise_value": enterprise_value, "equity_value": equity_value,
