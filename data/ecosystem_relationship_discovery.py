@@ -35,9 +35,7 @@ def _entity_patterns(entities):
         entity_id = entity.get("entity_id", "")
         if not entity_id:
             continue
-        aliases = aliases_for_entity(entity) if str(entity.get("entity_type", "")).casefold() == "company" else [
-            entity.get("name", "")
-        ]
+        aliases = aliases_for_entity(entity)
         for alias in aliases:
             alias = str(alias or "").strip()
             if len(alias) < 2:
