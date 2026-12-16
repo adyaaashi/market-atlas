@@ -783,7 +783,8 @@ def rebuild_normalizations_from_archive(database_path: Path = DATABASE_PATH,
                    JOIN dcf_raw_facts a
                      ON a.issuer_id=d.issuer_id
                     AND a.accession=d.accession
-                    AND a.context_id=d.context_id
+                    -- Context IDs are filing-local labels, not semantic identity.
+                    -- Equivalent consolidated contexts can have different IDs.
                     AND a.period_start IS d.period_start
                     AND a.period_end=d.period_end
                     AND a.unit=d.unit
