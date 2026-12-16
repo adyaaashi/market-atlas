@@ -7,6 +7,7 @@ from data.dcf_engine import (
     build_financial_snapshot, build_sensitivity_table, calculate_dcf, save_model_inputs,
     save_valuation_run, validate_assumptions,
 )
+from data.market_data_pipeline import extract_company_facts
 
 
 def fact(metric, value, unit="USD", period="annual", end="2025-12-31", fact_id=None):
@@ -59,6 +60,38 @@ def assumptions(model):
 
 
 class DCFEngineTests(unittest.TestCase):
+    def test_sec_extraction_preserves_audited_annual_facts_ahead_of_8k_exhibits(self):
+        observations = []
+        for index in range(30):
+            observations.append({
+                "start": f"2026-01-{(index % 27) + 1:02d}",
+                "end": "2026-09-30",
+                "filed": f"2026-10-{(index % 27) + 1:02d}",
+                "form": "8-K",
+                "fp": "Q3",
+                "accn": f"0000000000-26-{index:06d}",
+                "val": 999,
+            })
+        observations.append({
+            "start": "2025-01-01", "end": "2025-12-31",
+            "filed": "2026-02-05", "form": "10-K", "fp": "FY",
+            "accn": "0001652044-26-000018", "val": 129039000000,
+        })
+        payload = {
+            "cik": 1652044,
+            "facts": {
+                "us-gaap": {
+                    "OperatingIncomeLoss": {"units": {"USD": observations}}
+                }
+            },
+        }
+        entity = {"entity_id": "C001", "name": "Alphabet Inc."}
+        extracted = extract_company_facts(payload, entity, "GOOGL", "2026-12-16T00:00:00+00:00")
+        self.assertEqual(len(extracted), 1)
+        self.assertEqual(extracted[0]["form"], "10-K")
+        self.assertEqual(extracted[0]["period_start"], "2025-01-01")
+        self.assertEqual(float(extracted[0]["value"]), 129039000000)
+
     def setUp(self):
         self.snapshot = build_financial_snapshot(sample_facts())
 
