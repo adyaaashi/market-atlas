@@ -163,9 +163,11 @@ def apply_review_decision(candidate, decision, entities, relationships=None, evi
             "evidence_type": item.get("evidence_type", "primary_or_secondary_source"),
         })
         known.add(identity)
-    relation["last_confirmed"] = max(
-        [relation.get("last_confirmed", "")] + [item.get("published", "") for item in items]
-    )
+    confirmed_dates = [item.get("published", "") for item in items
+                       if (candidate.get("claim_status") or "").casefold() in {"asserted", "active", "confirmed"}]
+    relation["last_confirmed"] = max([relation.get("last_confirmed", "")] + confirmed_dates)
+    relation["source_entity_type"] = entity_by_id.get(source, {}).get("entity_type", "")
+    relation["target_entity_type"] = entity_by_id.get(target, {}).get("entity_type", "")
     relation["source_ids"] = json.dumps(sorted({row.get("source_url", "") for row in evidence if row.get("relationship_id") == relationship_id and row.get("source_url")}), ensure_ascii=False)
     return {"decision": review, "relationships": relationships, "evidence": evidence,
             "relationship_id": relationship_id, "validation_errors": []}
