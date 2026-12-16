@@ -155,15 +155,36 @@ def extract_company_claims(entity,documents,registry):
     claims=[]; unresolved={}
     for doc in enriched:
         corpus="\n".join(x for x in (doc.get("title",""),doc.get("summary",""),doc.get("full_text","")) if x)
-        for sentence in re.split(r"(?<=[.!?])\s+",corpus):
-            if not focal_re.search(sentence) or not RELATION_CONTEXT.search(sentence): continue
+        previous_company_ids=set()
+        for sentence in re.split(r"(?<=[.!?])\\s+",corpus):
+            if not sentence.strip(): continue
             # Stage 1 extracts organization spans without registry constraints.
             # Stage 2 resolves those spans against canonical entities.
             mentions=resolve_organization_mentions(extract_organization_mentions(sentence),registry)
-            if not any(m["entity_id"]==entity["entity_id"] for m in mentions):
-                m=focal_re.search(sentence); mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":m.start(),"end":m.end(),"surface":m.group(0),"registered":True})
-                mentions.sort(key=lambda x:x["start"])
-            if len({m["entity_id"] for m in mentions})<2: continue
+            focal_mention=next((m for m in mentions if m["entity_id"]==entity["entity_id"]),None)
+            if focal_mention is None:
+                # Inherit the focal issuer only when the immediately preceding
+                # sentence named that company and no other organization, and
+                # this sentence names one other organization plus an anaphor.
+                distinct_ids={m["entity_id"] for m in mentions}
+                anaphor=re.search(r"\\b(?:it|its|they|their|the company|the group|the issuer)\\b",sentence,re.I)
+                if previous_company_ids=={entity["entity_id"]} and len(distinct_ids)==1 and anaphor:
+                    mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":anaphor.start(),"end":anaphor.end(),"surface":anaphor.group(0),"registered":True,"contextual_reference":True})
+                    mentions.sort(key=lambda row:row["start"])
+                    focal_mention=next(m for m in mentions if m["entity_id"]==entity["entity_id"])
+                elif focal_re.search(sentence):
+                    match=focal_re.search(sentence)
+                    focal_mention={"entity_id":entity["entity_id"],"name":entity["name"],"start":match.start(),"end":match.end(),"surface":match.group(0),"registered":True}
+                    mentions.append(focal_mention)
+                    mentions.sort(key=lambda row:row["start"])
+                else:
+                    previous_company_ids=distinct_ids
+                    continue
+            else:
+                previous_company_ids={m["entity_id"] for m in mentions}
+            if len({m["entity_id"] for m in mentions})<2 or not RELATION_CONTEXT.search(sentence):
+                previous_company_ids={m["entity_id"] for m in mentions}
+                continue
             focal_mention=next((m for m in mentions if m["entity_id"]==entity["entity_id"]),None)
             if focal_mention is None: continue
             # Evaluate each focal-company/counterparty pair independently. A
