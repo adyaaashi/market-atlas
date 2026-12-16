@@ -319,7 +319,7 @@ def load_article_intelligence(fingerprint):
 # needed on Source Intelligence, so do not run it while opening the map or
 # other pages. Streamlit reruns this script for every widget interaction.
 active_page_for_intelligence = st.session_state.get("atlas_navigation", "Market Map")
-if active_page_for_intelligence == "Source Intelligence":
+if active_page_for_intelligence in {"Source Intelligence", "Trend Explorer"}:
     try:
         intelligence = load_article_intelligence(intelligence_fingerprint())
     except Exception as intelligence_error:
