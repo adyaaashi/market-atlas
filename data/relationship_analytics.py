@@ -181,5 +181,8 @@ def evidence_strength_index(kind, features, weights):
         "score_is_probability": False,
         "feature_values": {name: round(value, 4) for name, value in zip(names, normalized)},
         "normalized_weights": {name: round(value, 4) for name, value in zip(names, safe_weights)},
+        # Backward-compatible weighted contributions for the existing UI/tests.
+        **{name: round(value * weight * 100, 1)
+           for name, value, weight in zip(names, normalized, safe_weights)},
         "weakest_dimension": names[normalized.index(min(normalized))],
     }
