@@ -9,7 +9,14 @@ from collections import defaultdict
 
 def _is_verified(row):
     status = str(row.get("evidence_status") or row.get("review_status") or "").casefold()
-    return status in {"documented", "verified", "accepted", "confirmed"}
+    claim_status = str(row.get("claim_status") or "").casefold()
+    if status not in {"documented", "verified", "accepted", "confirmed"}:
+        return False
+    if claim_status in {"planned", "uncertain", "ended", "disputed", "rejected", "not_established"}:
+        return False
+    if row.get("valid_to"):
+        return False
+    return True
 
 
 def build_ecosystem_graph(entities, relationships, include_structural=True):
