@@ -76,6 +76,7 @@ def _parameter_rows(model: str, years: int = 5) -> list[dict]:
     if model == "fcff_wacc":
         add("market_price_per_share", "Current share price", unit="USD / share")
         add("pre_tax_cost_of_debt", "Pre-tax cost of debt", unit="%")
+        add("preferred_cost", "Cost of preferred equity (if applicable)", unit="%")
     add("terminal_growth", "Perpetual terminal growth", unit="%")
     if model == "fcff_wacc":
         add("minority_interest", "Non-controlling interest", unit="USD")
@@ -128,7 +129,7 @@ def _parse_editor(model: str, edited: pd.DataFrame, years: int):
             assumptions[key] = value
         elif key == "levered_beta":
             assumptions[key] = value
-        elif key in {"risk_free_rate", "equity_risk_premium", "pre_tax_cost_of_debt", "terminal_growth"}:
+        elif key in {"risk_free_rate", "equity_risk_premium", "pre_tax_cost_of_debt", "preferred_cost", "terminal_growth"}:
             assumptions[key] = value / 100.0
         elif str(year_value).strip():
             if not 1 <= int(year_value) <= years:
