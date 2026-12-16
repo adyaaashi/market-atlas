@@ -282,6 +282,12 @@ def initialize_database(path: str | Path) -> None:
     """Create the DCF schema without modifying existing CSV source data."""
     with dcf_database(path) as connection:
         connection.executescript(SCHEMA)
+        # Additive migration for databases initialized by the first schema draft.
+        issuer_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(dcf_issuers)")
+        }
+        if "source_payload_hash" not in issuer_columns:
+            connection.execute("ALTER TABLE dcf_issuers ADD COLUMN source_payload_hash TEXT")
         connection.execute(
             "INSERT INTO dcf_schema_meta(key, value) VALUES('schema_version', ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
