@@ -12,8 +12,10 @@ import re
 from collections import Counter, defaultdict
 try:
     from .relationship_algorithms import extract_relationships, score_relationship
+    from .relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
 except ImportError:  # Support direct execution as a script.
     from relationship_algorithms import extract_relationships, score_relationship
+    from relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
 
 try:
     from .relationship_inference import discover_market_overlap_candidates
@@ -122,6 +124,9 @@ def write_csv(path, rows):
 
 def compile_entity_patterns(entities):
     patterns = []
+    # Normalized legal-name variants are added only when the normalized key
+    # maps to exactly one tracked company; ambiguous aliases are excluded.
+    normalized_aliases = unique_normalized_aliases(entities)
     for entity in entities:
         entity_id = entity.get("entity_id", "")
         name = entity.get("name", "")
@@ -135,7 +140,10 @@ def compile_entity_patterns(entities):
         for field in ("aliases", "subsidiaries", "brands", "business_units"):
             value = entity.get(field, "") or ""
             registry_aliases.extend(part.strip() for part in re.split(r"[;|,]", value) if part.strip())
-        aliases = sorted(set([name] + ALIASES.get(entity_id, []) + registry_aliases), key=len, reverse=True)
+        aliases = sorted(set(
+            [name] + ALIASES.get(entity_id, []) + registry_aliases
+            + normalized_aliases.get(entity_id, [])
+        ), key=len, reverse=True)
         for alias in aliases:
             patterns.append((
                 entity_id, name,
@@ -436,10 +444,18 @@ def discover_from_records(entities, articles):
             if url:
                 unique_urls.setdefault(url, item)
         evidence_items = list(unique_urls.values())
+        # Near-duplicate reporting and syndicated copies are grouped before
+        # corroboration is counted. Different domains alone do not prove
+        # independent confirmation of the underlying claim.
+        evidence_clusters = cluster_near_duplicate_evidence(evidence_items)
         independent_domains = {
-            item["domain"] for item in evidence_items
-            if item["source_kind"] == "independent_publisher" and item["domain"]
+            next((
+                item["domain"] for item in cluster
+                if item["source_kind"] == "independent_publisher" and item["domain"]
+            ), "")
+            for cluster in evidence_clusters
         }
+        independent_domains.discard("")
         # Newest claim determines current lifecycle; do not hide termination behind an older, higher score.
         primary = max(items, key=lambda x: (
             x["article"].get("published", ""), x["score"]
@@ -452,6 +468,8 @@ def discover_from_records(entities, articles):
             corroboration, score_inputs["recency"],
             primary["relationship_type"], primary["excerpt"],
         )
+        components["independent_evidence_clusters"] = len(evidence_clusters)
+        components["independent_publisher_domains_after_deduplication"] = len(independent_domains)
         if primary["claim_status"] == "uncertain":
             score = round(score * 0.72, 1)
         elif primary["claim_status"] == "planned":
@@ -492,8 +510,9 @@ def discover_from_records(entities, articles):
             "matched_entities": primary["source_name"] + "; " + primary["target_name"],
             "discovery_reason": (
                 f"Detected explicit '{primary['trigger']}' language in the {primary['region']}; "
-                f"aggregated {len(evidence_items)} distinct article(s) from "
-                f"{len(independent_domains)} independent publisher domain(s). "
+                f"aggregated {len(evidence_items)} distinct article(s), "
+                f"{len(evidence_clusters)} near-duplicate evidence cluster(s), and "
+                f"{len(independent_domains)} independent publisher domain(s) after deduplication. "
                 "Score is a review-priority signal, not a verified probability."
             ),
             "claim_status": primary["claim_status"], "relationship_scope": "direct",
