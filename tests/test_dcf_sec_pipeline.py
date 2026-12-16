@@ -1,7 +1,8 @@
 """Tests for SEC DCF acquisition, taxonomy and period resolution."""
+from data.dcf_database import dcf_database, initialize_database
 from data.dcf_sec_pipeline import (
     CONCEPTS, classify_period, custom_metric_candidate, expand_submission_history,
-    issuer_universe, parse_inline_xbrl,
+    ingest_companyfacts, issuer_universe, parse_inline_xbrl,
 )
 
 
@@ -89,3 +90,52 @@ def test_inline_xbrl_parser_extracts_value_and_period_context():
     assert contexts["FY25"]["startdate"] == "2025-01-01"
     assert contexts["FY25"]["enddate"] == "2025-12-31"
     assert units["USD"] == "iso4217:USD"
+
+
+
+def test_unmapped_company_fact_is_preserved_and_queued(tmp_path):
+    database_path = tmp_path / "financial_data.sqlite"
+    initialize_database(database_path)
+    accession = "0001652044-26-000001"
+    with dcf_database(database_path) as connection:
+        connection.execute(
+            """INSERT INTO dcf_issuers
+               (issuer_id, cik, legal_name, created_at, updated_at)
+               VALUES ('C003', '0001652044', 'Alphabet Inc.', 'now', 'now')"""
+        )
+        connection.execute(
+            """INSERT INTO dcf_filings
+               (accession, issuer_id, form, filing_date, report_period_end,
+                filing_url, created_at)
+               VALUES (?, 'C003', '10-K', '2026-02-05', '2025-12-31',
+                       'https://www.sec.gov/example', 'now')""",
+            (accession,),
+        )
+        payload = {
+            "facts": {
+                "us-gaap": {
+                    "OperatingIncomeLoss": {
+                        "units": {"USD": [{
+                            "accn": accession, "form": "10-K", "filed": "2026-02-05",
+                            "fy": 2025, "fp": "FY", "start": "2025-01-01",
+                            "end": "2025-12-31", "val": 129039000000,
+                        }]}
+                    },
+                    "UnmappedOperatingExpenseDetail": {
+                        "units": {"USD": [{
+                            "accn": accession, "form": "10-K", "filed": "2026-02-05",
+                            "fy": 2025, "fp": "FY", "start": "2025-01-01",
+                            "end": "2025-12-31", "val": 123000000,
+                        }]}
+                    },
+                }
+            }
+        }
+        inserted, reviews = ingest_companyfacts(connection, "C003", "0001652044", payload)
+        raw_count = connection.execute("SELECT COUNT(*) FROM dcf_raw_facts").fetchone()[0]
+        review_count = connection.execute("SELECT COUNT(*) FROM dcf_review_queue").fetchone()[0]
+
+    assert inserted == 2
+    assert reviews == 1
+    assert raw_count == 2
+    assert review_count == 1
