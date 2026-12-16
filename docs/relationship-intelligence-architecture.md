@@ -69,3 +69,27 @@ Predicted links and repeated co-mentions remain separate investigative queues. N
 - GDELT and RSS availability, indexing, rate limits and full-text access affect acquisition coverage.
 - Candidate recall cannot be measured honestly until a human-reviewed benchmark is populated.
 - A company with no verified edges is “not yet evidenced in this dataset,” not “has no relationships.”
+
+### 8. Formal relationship direction
+
+The module data/relationship_ontology.py defines source and target roles for all ten canonical relationship types. Direction semantics are stored separately from the legacy directed/undirected flag, preserving compatibility with existing algorithms while making endpoint meaning explicit.
+
+### 9. Human-controlled promotion
+
+The module data/relationship_promotion.py validates canonical company endpoints and requires a source URL plus supporting excerpt before acceptance. A human decision is required. Acceptance writes a stable canonical relationship ID and evidence rows; rejection records a decision without creating an edge. Existing relationships are updated rather than duplicated when the same pair and type is reviewed again.
+
+The application exposes this process in Relationship Review. The candidate store remains separate from the canonical graph.
+
+### 10. Additional graph data science
+
+- data/graph_embeddings.py creates deterministic random-walk co-occurrence vectors, applies positive pointwise mutual information (PPMI), and uses singular value decomposition (SVD) to obtain low-dimensional embeddings. Similarity pairs are non-edge research leads only.
+- data/bipartite_analysis.py measures verified links between companies and technology entities, including shared technology nodes. It does not infer direct company relationships.
+- data/temporal_graph.py summarizes lifecycle transitions by month and distinguishes evidence observation dates from explicit real-world validity dates.
+- data/relationship_evaluation.py computes per-type precision, recall, F1, confusion counts, and threshold sweeps against human-labelled examples.
+
+The evaluation template is data/relationship_benchmark_template.csv. Until a reviewed benchmark is populated, the project makes no production accuracy claim.
+
+### 11. Tesla and market-scope controls
+
+Tesla is registered as C041 with its own Electric Vehicles subsector and TSLA/SEC issuer mapping. Boeing remains in Aerospace and Space. Competition candidates must pass the curated market-scope gate; broad industry participation or co-mention alone cannot connect the two as competitors.
+
