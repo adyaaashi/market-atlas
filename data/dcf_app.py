@@ -259,8 +259,15 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 ):
                     col.metric(label, f"{archive_counts.get(key, 0):,}")
                 review_cols = st.columns(2)
-                review_cols[0].metric("Unresolved concept reviews", f"{archive_counts.get('dcf_review_queue', 0):,}")
-                review_cols[1].metric("Issuer identity reviews", f"{archive_counts.get('dcf_issuer_resolution_queue', 0):,}")
+                with dcf_database(archive_db_path) as review_count_connection:
+                    open_concept_count = review_count_connection.execute(
+                        "SELECT COUNT(*) FROM dcf_review_queue WHERE status='open'"
+                    ).fetchone()[0]
+                    open_issuer_count = review_count_connection.execute(
+                        "SELECT COUNT(*) FROM dcf_issuer_resolution_queue WHERE status='open'"
+                    ).fetchone()[0]
+                review_cols[0].metric("Open financial-data reviews", f"{open_concept_count:,}")
+                review_cols[1].metric("Issuer identity reviews", f"{open_issuer_count:,}")
                 with dcf_database(archive_db_path) as archive_connection:
                     open_reviews = archive_connection.execute(
                         "SELECT company_name, ticker, reason FROM dcf_issuer_resolution_queue WHERE status='open' ORDER BY company_name"
@@ -269,8 +276,8 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                         st.markdown("**Companies needing SEC issuer identification**")
                         st.dataframe([dict(row) for row in open_reviews], use_container_width=True, hide_index=True)
                     concept_reviews = archive_connection.execute(
-                        """SELECT i.legal_name AS company, q.taxonomy, q.concept, q.period_end,
-                                  q.candidate_value, q.reason
+                        """SELECT i.legal_name AS company, q.review_type, q.canonical_metric,
+                                  q.taxonomy, q.concept, q.period_end, q.candidate_value, q.reason
                            FROM dcf_review_queue q JOIN dcf_issuers i USING (issuer_id)
                            WHERE q.status='open' ORDER BY i.legal_name, q.priority LIMIT 100"""
                     ).fetchall()
