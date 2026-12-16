@@ -980,6 +980,16 @@ elif page == "News Monitor":
         "Collected source documents and summaries. A collected record is not automatically relevant, "
         "independently verified, or an endorsement of its claims."
     )
+    market_context_article_count = sum(
+        1 for article in articles
+        if article.get("coverage_scope") == "market_context"
+    )
+    if market_context_article_count:
+        st.info(
+            f"{market_context_article_count} market-context documents are included. "
+            "Documents without a tracked-company mention remain review-only and may appear as sector research leads; "
+            "they are not direct company evidence."
+        )
     if not articles:
         st.info("No source documents have been collected yet. Use the refresh action in Source Intelligence when a source is due.")
     else:
@@ -1010,7 +1020,7 @@ elif page == "News Monitor":
             with st.expander(title):
                 st.caption(
                     f"{safe_text(article.get('source_name', ''))} · "
-                    f"{safe_text(article.get('published', ''), 'Publication date unavailable')}"
+                    f"{safe_text(article.get('published', ''), 'Publication date unavailable')}" + ( " · Market context — sector review only" if article.get("coverage_scope") == "market_context" else "" )
                 )
                 if article.get("summary"):
                     st.write(article["summary"][:1200])
@@ -1030,7 +1040,7 @@ elif page == "News Monitor":
                 )
                 st.write(
                     f"**{source.get('name', source.get('source_id', 'Source'))}** · "
-                    f"{state} · {source.get('source_type', 'Unclassified')}"
+                    f"{state} · {source.get('source_type', 'Unclassified')} · {source.get('coverage_scope', 'company').replace('_', ' ')}"
                 )
 
 
