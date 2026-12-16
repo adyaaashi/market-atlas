@@ -286,12 +286,27 @@ def collect_sec(source,entities,session):
     if sec_filings:
         write_csv(SEC_FILINGS,SEC_FILING_FIELDS,list(sec_filings.values()))
     return docs,facts
-def run_pipeline(max_articles=100,max_companies=100,include_sec=True,due_only=False):
+def select_sources_by_id(sources,source_ids=None):
+    """Optionally restrict collection to explicitly requested enabled source IDs."""
+    if not source_ids:
+        return list(sources)
+    if isinstance(source_ids,str):
+        requested={value.strip() for value in source_ids.split(",") if value.strip()}
+    else:
+        requested={str(value).strip() for value in source_ids if str(value).strip()}
+    known={source.get("source_id","") for source in sources}
+    unknown=requested-known
+    if unknown:
+        raise ValueError("Unknown or disabled source IDs: "+", ".join(sorted(unknown)))
+    return [source for source in sources if source.get("source_id") in requested]
+
+
+def run_pipeline(max_articles=100,max_companies=100,include_sec=True,due_only=False,source_ids=None):
     try:
         from .source_scheduler import available_sources, due_sources, read_state, update_source_state, write_state
     except ImportError:
         from source_scheduler import available_sources, due_sources, read_state, update_source_state, write_state
-    entities=load_entities(); all_sources=[s for s in read_csv(REGISTRY) if s.get("enabled","").lower()=="true"]
+    entities=load_entities(); all_sources=select_sources_by_id([s for s in read_csv(REGISTRY) if s.get("enabled","").lower()=="true"],source_ids)
     source_state=read_state(SOURCE_STATE)
     eligible_sources=available_sources(all_sources,source_state)
     sources=due_sources(eligible_sources,source_state) if due_only else eligible_sources
@@ -353,6 +368,6 @@ def run_pipeline(max_articles=100,max_companies=100,include_sec=True,due_only=Fa
     write_state(SOURCE_STATE,source_state)
     return {"documents_total":len(docs),"company_facts_total":len(facts_by_id),"normalized_financial_records":len(normalized),"derived_quarters":sum(1 for row in normalized if row["observation_type"]=="derived"),"conflicting_fact_observations":sum(1 for row in normalized if row["observation_type"]=="reported" and row["conflicting_values"]),"signals_total":len(signals),"runs":runs,"accepted_this_run":sum(r["records_accepted"] for r in runs),"needs_review_this_run":sum(r["records_needs_review"] for r in runs),"refreshed_this_run":sum(r["records_refreshed"] for r in runs),"rejected_this_run":sum(r["records_rejected"] for r in runs),"sources_skipped_not_due":len(all_sources)-len(sources)}
 def main():
-    p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=100); p.add_argument("--skip-sec",action="store_true"); p.add_argument("--due-only",action="store_true",help="Collect only sources whose refresh interval or failure cooldown permits a run")
-    a=p.parse_args(); print(json.dumps(run_pipeline(a.max_articles,a.max_companies,not a.skip_sec,a.due_only),indent=2))
+    p=argparse.ArgumentParser(description="Collect and filter real Market Atlas source data."); p.add_argument("--max-articles",type=int,default=100); p.add_argument("--max-companies",type=int,default=100); p.add_argument("--skip-sec",action="store_true"); p.add_argument("--due-only",action="store_true",help="Collect only sources whose refresh interval or failure cooldown permits a run"); p.add_argument("--source-ids",default="",help="Comma-separated enabled source IDs to collect, for targeted feed tests")
+    a=p.parse_args(); selected=[x.strip() for x in a.source_ids.split(",") if x.strip()]; print(json.dumps(run_pipeline(a.max_articles,a.max_companies,not a.skip_sec,a.due_only,selected or None),indent=2))
 if __name__=="__main__": main()
