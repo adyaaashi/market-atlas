@@ -94,6 +94,17 @@ class DCFEngineTests(unittest.TestCase):
         self.assertEqual(result["calculation_trace"][-1]["formula"],
                          "Enterprise value + cash − debt − minority interest − preferred equity − other claims")
 
+    def test_preferred_equity_is_included_in_wacc_weights(self):
+        inputs = assumptions("fcff_wacc")
+        inputs["preferred_equity"] = 100
+        inputs["preferred_cost"] = .08
+        result = calculate_dcf("fcff_wacc", self.snapshot, inputs)
+        self.assertEqual(result["status"], "calculated")
+        details = result["discount_rate_details"]
+        self.assertAlmostEqual(details["equity_weight"] + details["debt_weight"] + details["preferred_weight"], 1.0)
+        self.assertAlmostEqual(details["preferred_weight"], 100 / 1200)
+        self.assertAlmostEqual(result["equity_value"], result["enterprise_value"])
+
     def test_fcfe_is_direct_equity_cash_flow_and_does_not_double_subtract_debt(self):
         result = calculate_dcf("fcfe_cost_equity", self.snapshot, assumptions("fcfe_cost_equity"))
         self.assertEqual(result["status"], "calculated")
