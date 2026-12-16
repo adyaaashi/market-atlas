@@ -1852,7 +1852,7 @@ elif page == "Relationship Review":
                          disabled=bool(validation_errors), key="accept_relationship_candidate"):
                 try:
                     result = apply_review_decision(candidate, "accepted", nodes,
-                        valid_relationships, relationship_evidence, reason=reason)
+                        relationships, relationship_evidence, reason=reason)
                     persist_review_decision(result, DATA_DIR)
                     st.success("Accepted relationship and supporting evidence saved to the canonical graph.")
                     st.rerun()
@@ -1861,7 +1861,7 @@ elif page == "Relationship Review":
         with reject_col:
             if st.button("Reject candidate", key="reject_relationship_candidate"):
                 result = apply_review_decision(candidate, "rejected", nodes,
-                    valid_relationships, relationship_evidence, reason=reason)
+                    relationships, relationship_evidence, reason=reason)
                 persist_review_decision(result, DATA_DIR)
                 st.success("Candidate rejection recorded. No graph edge was created.")
                 st.rerun()
@@ -1960,7 +1960,8 @@ elif page == "Relationship Coverage":
         coverage_cols = st.columns(4)
         coverage_cols[0].metric("Categories with candidates", counts["evidence_found"])
         coverage_cols[1].metric("Searched, no candidate", counts["searched_no_candidate"])
-        coverage_cols[2].metric("Not searched", counts["not_searched"])
+        coverage_cols[2].metric("Search failed", counts["search_failed"])
+        coverage_cols[3].metric("Not searched", counts["not_searched"])
         selected_company = st.selectbox("Company", ["All companies"] + sorted({row.get("company", "") for row in coverage_rows}), key="relationship_coverage_company")
         filtered_coverage = coverage_rows if selected_company == "All companies" else [row for row in coverage_rows if row.get("company") == selected_company]
         st.dataframe(filtered_coverage, use_container_width=True, hide_index=True)
