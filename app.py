@@ -126,6 +126,9 @@ from relationship_analytics import rank_entity_matches
 from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
 from relationship_promotion import apply_review_decision, persist_review_decision, validate_candidate_for_acceptance
+from relationship_verification import evaluate_candidate
+from relationship_ontology import direction_schema
+from relationship_taxonomy import CANONICAL_RELATIONSHIP_TYPES, STRUCTURAL_RELATIONSHIP_TYPES
 from ecosystem_graph import build_ecosystem_graph, graph_coverage_summary
 from graph_embeddings import build_random_walk_embeddings, rank_embedding_similarity
 from bipartite_analysis import analyze_company_technology_bipartite
@@ -399,7 +402,7 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "Relationship Review", "Ecosystem Graph", "Relationship Coverage", "Relationship Evaluation", "Temporal Network Analysis", "About"],
+        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "Relationship Research Queue", "Verified Relationships", "Ecosystem Graph", "Relationship Coverage", "Relationship Evaluation", "Temporal Network Analysis", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
@@ -1846,60 +1849,254 @@ elif page == "Stock Similarity":
         elif stock_result:
             st.info("Change the company or period and run the comparison again.")
 
-elif page == "Relationship Review":
-    st.markdown('<div class="atlas-kicker">Human verification queue</div>', unsafe_allow_html=True)
-    st.title("Relationship Review")
-    st.caption("Candidates are not facts. Accepting a candidate is an explicit human action that promotes its cited evidence into the canonical relationship graph.")
+elif page == "Relationship Research Queue":
+    st.markdown('<div class="atlas-kicker">Evidence triage · classification · human verification</div>', unsafe_allow_html=True)
+    st.title("Relationship Research Queue")
+    st.caption(
+        "The verifier checks source traceability, entity resolution, predicate wording, "
+        "source quality, claim status and recency. Its score is a review-priority index, "
+        "not a probability. Nothing is promoted automatically."
+    )
     decisions = {row.get("candidate_id"): row for row in load_csv(REVIEW_DECISIONS_FILE)}
-    pending = [row for row in discovered_candidates + ecosystem_candidates
-               if decisions.get(row.get("candidate_id", ""), {}).get("decision") not in {"accepted", "rejected", "superseded"}]
-    review_cols = st.columns(3)
+    all_candidates = discovered_candidates + ecosystem_candidates
+    pending = [
+        row for row in all_candidates
+        if decisions.get(row.get("candidate_id", ""), {}).get("decision")
+        not in {"accepted", "rejected", "superseded"}
+    ]
+    evaluated = [(row, evaluate_candidate(row, nodes)) for row in pending]
+    evaluated.sort(key=lambda pair: pair[1]["triage_score"], reverse=True)
+    strong_count = sum(result["recommendation"] == "strong_candidate_for_human_review" for _, result in evaluated)
+    lead_count = sum(result["recommendation"] == "investigative_lead" for _, result in evaluated)
+    blocked_count = sum(result["recommendation"] == "blocked" for _, result in evaluated)
+    review_cols = st.columns(4)
     review_cols[0].metric("Awaiting review", len(pending))
-    review_cols[1].metric("Accepted", sum(row.get("decision") == "accepted" for row in decisions.values()))
-    review_cols[2].metric("Rejected", sum(row.get("decision") == "rejected" for row in decisions.values()))
+    review_cols[1].metric("Strong review candidates", strong_count)
+    review_cols[2].metric("Investigative leads", lead_count)
+    review_cols[3].metric("Blocked / incomplete", blocked_count)
+
     if not pending:
         st.info("No unreviewed relationship candidates are currently available.")
     else:
-        options = {
-            f"{row.get('source_name', row.get('source_id'))} → {row.get('target_name', row.get('target_id'))} · {row.get('relationship_type')} · {row.get('candidate_id')}": row
-            for row in pending
-        }
-        selected_label = st.selectbox("Select a candidate", list(options), key="relationship_review_candidate")
-        candidate = options[selected_label]
-        st.subheader(f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}")
-        st.write(f"**Relationship type:** {candidate.get('relationship_type', 'Unclassified')}")
-        st.write(f"**Claim status:** {candidate.get('claim_status', 'Unknown')} · **Endpoint roles:** {relationship_direction_label(candidate)}")
-        st.write(candidate.get("discovery_reason", "No discovery explanation supplied."))
-        if candidate.get("evidence_excerpt"):
-            st.markdown("**Evidence excerpt**")
-            st.write("> " + candidate["evidence_excerpt"])
-        if candidate.get("article_url", "").startswith(("https://", "http://")):
-            st.markdown(f"[Open original source]({candidate['article_url']})")
-        validation_errors = validate_candidate_for_acceptance(candidate, nodes)
-        if validation_errors:
-            st.warning("This candidate cannot be accepted yet:")
-            for error in validation_errors:
-                st.write("• " + error)
-        reason = st.text_area("Review note (optional)", key="relationship_review_note")
-        accept_col, reject_col = st.columns(2)
-        with accept_col:
-            if st.button("Accept as documented relationship", type="primary",
-                         disabled=bool(validation_errors), key="accept_relationship_candidate"):
-                try:
-                    result = apply_review_decision(candidate, "accepted", nodes,
-                        relationships, relationship_evidence, reason=reason)
+        search_term = st.text_input("Search companies or candidate IDs", key="relationship_queue_search").casefold().strip()
+        type_options = ["All types"] + sorted({str(row.get("relationship_type", "unclassified")) for row in pending})
+        selected_filter = st.selectbox("Filter by discovered type", type_options, key="relationship_queue_type")
+        filtered = [
+            (row, result) for row, result in evaluated
+            if (selected_filter == "All types" or row.get("relationship_type") == selected_filter)
+            and (not search_term or search_term in " ".join([
+                row.get("source_name", ""), row.get("target_name", ""),
+                row.get("candidate_id", ""), row.get("relationship_type", "")
+            ]).casefold())
+        ]
+        st.subheader("Candidate triage")
+        st.dataframe([{
+            "Candidate": row.get("candidate_id", ""),
+            "From": row.get("source_name", row.get("source_id", "")),
+            "To": row.get("target_name", row.get("target_id", "")),
+            "Discovered type": row.get("relationship_type", ""),
+            "Suggested type": result["suggested_type"],
+            "Triage index": result["triage_score"],
+            "Recommendation": result["recommendation"].replace("_", " "),
+        } for row, result in filtered], use_container_width=True, hide_index=True)
+        if not filtered:
+            st.info("No candidates match these filters.")
+        else:
+            options = {
+                f"{row.get('source_name', row.get('source_id'))} → {row.get('target_name', row.get('target_id'))} · {row.get('relationship_type')} · {row.get('candidate_id')}": (row, result)
+                for row, result in filtered
+            }
+            selected_label = st.selectbox("Inspect a candidate", list(options), key="relationship_review_candidate")
+            candidate, verification = options[selected_label]
+            st.divider()
+            st.subheader(f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}")
+            st.write(
+                f"**Discovered type:** {candidate.get('relationship_type', 'Unclassified')}  "
+                f"· **Suggested classification:** {verification['suggested_type']}"
+            )
+            st.caption(verification["classification_reason"])
+            st.write(
+                f"**Claim status:** {candidate.get('claim_status', 'Unknown')} "
+                f"· **Extracted endpoint roles:** {relationship_direction_label(candidate)}"
+            )
+            st.write(candidate.get("discovery_reason", "No discovery explanation supplied."))
+            if candidate.get("evidence_excerpt"):
+                st.markdown("**Evidence excerpt**")
+                st.write("> " + candidate["evidence_excerpt"])
+            evidence_items = []
+            try:
+                evidence_items = json.loads(candidate.get("evidence_items") or "[]")
+            except (TypeError, ValueError):
+                evidence_items = []
+            if not evidence_items and candidate.get("article_url"):
+                evidence_items = [{
+                    "url": candidate.get("article_url", ""),
+                    "title": candidate.get("article_title", ""),
+                    "publisher": candidate.get("source_name_publication", ""),
+                    "published": candidate.get("published", ""),
+                    "excerpt": candidate.get("evidence_excerpt", ""),
+                }]
+            for index, item in enumerate(evidence_items):
+                with st.expander(f"Evidence source {index + 1} · {item.get('title') or item.get('publisher') or 'Open source'}"):
+                    st.caption(f"{item.get('publisher', item.get('source_name', 'Source'))} · {item.get('published', item.get('publication_date', 'Date unavailable'))}")
+                    st.write(item.get("excerpt", item.get("evidence_summary", "No excerpt recorded.")))
+                    url = item.get("url", item.get("source_url", ""))
+                    if url.startswith(("https://", "http://")):
+                        st.markdown(f"[Open original source]({url})")
+            st.markdown("**Verification checklist**")
+            st.dataframe([{
+                "Check": item["check"],
+                "Passed": "Yes" if item["passed"] else "Review",
+                "Finding": item["detail"],
+            } for item in verification["checks"]], use_container_width=True, hide_index=True)
+            st.metric("Evidence-completeness triage index", f"{verification['triage_score']}/100")
+            st.caption(
+                f"Source tier: {verification['source_tier']} · "
+                f"Distinct corroborating domains: {verification['corroborating_domains']}. "
+                "This index prioritizes inspection; it does not prove a relationship."
+            )
+            if verification["hard_failures"]:
+                st.error("Acceptance is blocked: " + " ".join(verification["hard_failures"]))
+            if verification["recommendation"] == "investigative_lead":
+                st.info(
+                    "This is a sector/subsector overlap lead. It is useful for directing research, "
+                    "but it is not a direct relationship and cannot be promoted to the company graph."
+                )
+
+            canonical_choices = list(CANONICAL_RELATIONSHIP_TYPES)
+            default_type = verification["suggested_type"] if verification["suggested_type"] in canonical_choices else (
+                verification["current_type"] if verification["current_type"] in canonical_choices else canonical_choices[0]
+            )
+            default_index = canonical_choices.index(default_type)
+            selected_type = st.selectbox(
+                "Classify relationship",
+                canonical_choices,
+                index=default_index,
+                key="relationship_queue_classification",
+            )
+            direction_info = direction_schema(selected_type)
+            if direction_info["direction"] == "directed":
+                direction_choice = st.radio(
+                    "Confirm endpoint direction",
+                    [
+                        f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}",
+                        f"{candidate.get('target_name', candidate.get('target_id'))} → {candidate.get('source_name', candidate.get('source_id'))}",
+                    ],
+                    horizontal=True,
+                    key="relationship_queue_direction",
+                )
+            else:
+                direction_choice = "Undirected relationship"
+                st.caption("This relationship type is undirected; neither company is treated as the provider or recipient.")
+            confirmed = st.checkbox(
+                "I inspected the source and confirm that it supports this relationship, classification, and endpoint direction.",
+                key="relationship_queue_human_confirmation",
+            )
+            reason = st.text_area("Review note (optional)", key="relationship_review_note")
+            candidate_for_review = dict(candidate)
+            candidate_for_review["relationship_type"] = selected_type
+            candidate_for_review["direction"] = direction_info["direction"]
+            candidate_for_review["direction_semantics"] = direction_info
+            source_type = str(next((n.get("entity_type", "") for n in nodes if n.get("entity_id") == candidate.get("source_id")), "")).casefold()
+            target_type = str(next((n.get("entity_type", "") for n in nodes if n.get("entity_id") == candidate.get("target_id")), "")).casefold()
+            if source_type == "company" and target_type == "company":
+                candidate_for_review["relationship_scope"] = "direct"
+            if direction_info["direction"] == "directed" and direction_choice.startswith(
+                f"{candidate.get('target_name', candidate.get('target_id'))} →"
+            ):
+                candidate_for_review["source_id"], candidate_for_review["target_id"] = candidate.get("target_id"), candidate.get("source_id")
+                candidate_for_review["source_name"], candidate_for_review["target_name"] = candidate.get("target_name"), candidate.get("source_name")
+            validation_errors = validate_candidate_for_acceptance(candidate_for_review, nodes)
+            has_predicate = bool(verification["detected_predicates"])
+            if not has_predicate:
+                validation_errors.append("The excerpt does not contain a recognized direct-relationship predicate; keep this as a research lead.")
+            if verification["recommendation"] == "investigative_lead":
+                validation_errors.append("Taxonomy overlap alone cannot be promoted to a direct relationship.")
+            if validation_errors:
+                st.warning("This candidate cannot be accepted yet:")
+                for error in dict.fromkeys(validation_errors):
+                    st.write("• " + error)
+            accept_col, reject_col = st.columns(2)
+            with accept_col:
+                if st.button(
+                    "Verify and add to graph",
+                    type="primary",
+                    disabled=bool(validation_errors) or not confirmed,
+                    key="accept_relationship_candidate",
+                ):
+                    try:
+                        result = apply_review_decision(
+                            candidate_for_review, "accepted", nodes,
+                            relationships, relationship_evidence, reason=reason,
+                        )
+                        persist_review_decision(result, DATA_DIR)
+                        st.success("Human-verified relationship and evidence saved to the canonical graph.")
+                        st.rerun()
+                    except Exception as error:
+                        st.error(f"Could not accept candidate: {error}")
+            with reject_col:
+                if st.button("Reject candidate", key="reject_relationship_candidate"):
+                    result = apply_review_decision(
+                        candidate, "rejected", nodes,
+                        relationships, relationship_evidence, reason=reason,
+                    )
                     persist_review_decision(result, DATA_DIR)
-                    st.success("Accepted relationship and supporting evidence saved to the canonical graph.")
+                    st.success("Candidate rejection recorded. No graph edge was created.")
                     st.rerun()
-                except Exception as error:
-                    st.error(f"Could not accept this candidate: {error}")
-        with reject_col:
-            if st.button("Reject candidate", key="reject_relationship_candidate"):
-                result = apply_review_decision(candidate, "rejected", nodes,
-                    relationships, relationship_evidence, reason=reason)
-                persist_review_decision(result, DATA_DIR)
-                st.success("Candidate rejection recorded. No graph edge was created.")
-                st.rerun()
+
+elif page == "Verified Relationships":
+    st.markdown('<div class="atlas-kicker">Human-verified · evidence-backed network</div>', unsafe_allow_html=True)
+    st.title("Verified Relationships")
+    st.caption(
+        "Only relationships explicitly accepted by a reviewer and retained as current evidence are shown here. "
+        "Predicted links, taxonomy overlaps, and unreviewed candidates are excluded."
+    )
+    verified = list(current_verified_relationships)
+    verified_cols = st.columns(3)
+    verified_cols[0].metric("Current verified relationships", len(verified))
+    verified_cols[1].metric("Relationship types represented", len({row.get("relationship_type") for row in verified}))
+    verified_cols[2].metric("Linked evidence records", sum(
+        len([item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")])
+        for row in verified
+    ))
+    if not verified:
+        st.info("No currently verified relationships are available. Review and accept candidates in the Relationship Research Queue.")
+    else:
+        type_filter = st.selectbox(
+            "Relationship type",
+            ["All types"] + sorted({row.get("relationship_type", "") for row in verified}),
+            key="verified_relationship_type_filter",
+        )
+        entity_names = {row.get("entity_id"): row.get("name", row.get("entity_id")) for row in nodes}
+        filtered_verified = [
+            row for row in verified
+            if type_filter == "All types" or row.get("relationship_type") == type_filter
+        ]
+        st.dataframe([{
+            "From": entity_names.get(row.get("source_id"), row.get("source_id")),
+            "Relationship": row.get("relationship_type", "").replace("_", " "),
+            "To": entity_names.get(row.get("target_id"), row.get("target_id")),
+            "Direction": relationship_direction_label(row),
+            "Evidence status": row.get("evidence_status", ""),
+            "Last confirmed": row.get("last_confirmed", ""),
+            "Sources": len([item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")]),
+        } for row in filtered_verified], use_container_width=True, hide_index=True)
+        st.subheader("Relationship evidence and explanations")
+        for row in filtered_verified:
+            source_name = entity_names.get(row.get("source_id"), row.get("source_id"))
+            target_name = entity_names.get(row.get("target_id"), row.get("target_id"))
+            linked = [item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")]
+            with st.expander(f"{source_name} · {row.get('relationship_type', '').replace('_', ' ')} · {target_name}"):
+                st.write(row.get("description", "No explanation recorded."))
+                st.caption(f"{relationship_direction_label(row)} · Lifecycle: {row.get('current_validity', 'active evidence')}")
+                if linked:
+                    for item in linked:
+                        st.markdown(f"**{item.get('source_name', 'Source')}** · {item.get('publication_date', 'Date unavailable')}")
+                        st.write(item.get("evidence_summary", "No evidence excerpt stored."))
+                        if item.get("source_url", "").startswith(("https://", "http://")):
+                            st.markdown(f"[Open source]({item['source_url']})")
+                elif row.get("source_url", "").startswith(("https://", "http://")):
+                    st.markdown(f"[Open source]({row['source_url']})")
 
 elif page == "Ecosystem Graph":
     st.markdown('<div class="atlas-kicker">Companies, technologies and infrastructure</div>', unsafe_allow_html=True)
