@@ -757,11 +757,13 @@ def rebuild_normalizations_from_archive(database_path: Path = DATABASE_PATH,
                         fiscal_period, is_consolidated, transformation,
                         transformation_note, mapping_version, normalizer_version, created_at)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'identity',
-                               'Backfilled from preserved SEC raw fact using updated concept mapping.',
-                               'sec-concept-map-v1', ?, ?)""",
+                               ?, 'sec-concept-map-v1', ?, ?)""",
                     (norm_id, row["raw_fact_id"], issuer_id, metric, value,
                      normalized_unit, period_class, str(row["period_end"])[:4],
                      row["fiscal_period"] or "", int(not dimensions),
+                     ("Depreciation-only proxy; intangible amortization may be separately reported and is not included."
+                      if row["taxonomy"] == "us-gaap" and row["concept"] == "Depreciation"
+                      else "Backfilled from preserved SEC raw fact using updated concept mapping."),
                      PIPELINE_VERSION, utcnow()),
                 )
                 inserted += connection.execute("SELECT changes()").fetchone()[0]
