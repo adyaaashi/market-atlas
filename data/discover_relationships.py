@@ -321,9 +321,8 @@ def score_candidate(language_strength, role_clarity, context_quality, source_sco
     )
 
 
-def discover_from_records(entities, articles, subsectors=None):
+def discover_from_records(entities, articles):
     patterns = compile_entity_patterns(entities)
-    subsector_index = build_subsector_index(subsectors) if subsectors is not None else None
     entity_lookup = {entity["entity_id"]: entity for entity in entities}
     raw = []
 
@@ -553,12 +552,12 @@ def discover_relationships():
     # recent documents from canonical URLs and cache extracted article bodies.
     articles = enrich_articles_with_full_text(articles, limit=80)
     subsectors = read_csv(SUBSECTORS_FILE)
-    article_candidates = discover_from_records(entities, articles, subsectors=subsectors)
+    article_candidates = discover_from_records(entities, articles)
     filings = read_csv(SEC_FILINGS_FILE)
     # SEC annual-report text is a primary-source corpus for every relationship
     # profile, not only competitor extraction. Reuse the independent
     # relationship-specific predicates and retain filing-level provenance.
-    sec_narrative_candidates = discover_from_records(entities, sec_filing_records(filings), subsectors=subsectors)
+    sec_narrative_candidates = discover_from_records(entities, sec_filing_records(filings))
     sec_patterns = compile_entity_patterns(entities)
     sec_competitor_candidates = discover_from_sec_filings(
         entities,
