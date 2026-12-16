@@ -27,7 +27,7 @@ UNRESOLVED_FIELDS = ["organization_id","focal_entity_id","focal_company","organi
 ORG_SUFFIX = re.compile(r"\b(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|PLC|GmbH|Holdings|Technologies|Technology|Systems|Semiconductor|Networks|Telecom|University|Institute|Bank|Group|Labs|Laboratories|Foundation)\b", re.I)
 CAPITALIZED = re.compile(r"(?<![\w])(?:[A-Z][A-Za-z0-9&'.-]*(?:\s+(?:of|the|&|[A-Z][A-Za-z0-9&'.-]*)){0,4})")
 RELATION_CONTEXT = re.compile(r"\b(acquir\w*|merg\w*|partner\w*|alliance|invest\w*|fund\w*|supplier|suppl\w*|manufactur\w*|fabricat\w*|customer|deploy\w*|adopt\w*|host\w*|cloud|compute|integrat\w*|licen[cs]\w*|research collaboration|joint research|co-develop\w*|compet\w*|rival\w*)\b", re.I)
-STOP = {"The","This","That","These","Those","According","However","Meanwhile","Today","Yesterday","Reuters","Bloomberg","The Verge","TechCrunch","United States","Europe","Asia","GPU","CPU","AI","ML","API","LLM","LLMs","SaaS","PaaS","IaaS","IPO","CEO","CFO","CTO","SEC","NYSE","NASDAQ","USD","Cloud Computing","Artificial Intelligence","Data Center","Data Centers"}
+STOP = {"The","This","That","These","Those","It","Its","They","Their","We","Our","The Company","The Group","The Issuer","According","However","Meanwhile","Today","Yesterday","Reuters","Bloomberg","The Verge","TechCrunch","United States","Europe","Asia","GPU","CPU","AI","ML","API","LLM","LLMs","SaaS","PaaS","IaaS","IPO","CEO","CFO","CTO","SEC","NYSE","NASDAQ","USD","Cloud Computing","Artificial Intelligence","Data Center","Data Centers"}
 
 def _read(path):
     if not path.exists(): return []
