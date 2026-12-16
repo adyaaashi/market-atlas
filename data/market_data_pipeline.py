@@ -225,16 +225,22 @@ def extract_company_facts(payload,entity,ticker,collected_at):
         taxonomy=dei if metric == "common_shares_outstanding" else gaap
         unit=METRIC_UNITS[metric]
         entries=[]
-        selected_tag=""
+        seen_periods=set()
         for tag in tags:
             candidate=taxonomy.get(tag,{}).get("units",{}).get(unit,[])
-            if candidate:
-                entries=candidate
-                selected_tag=tag
-                break
-        seen=set()
+            for source_item in candidate:
+                period_key=(source_item.get("start",""),source_item.get("end",""),
+                            source_item.get("fp",""),source_item.get("accn",""),
+                            source_item.get("form",""),unit)
+                if period_key in seen_periods:
+                    continue
+                seen_periods.add(period_key)
+                tagged_item=dict(source_item)
+                tagged_item["_taxonomy_tag"]=tag
+                entries.append(tagged_item)
         count=0
         for item in sorted(entries,key=lambda x:(x.get("filed",""),x.get("end","")),reverse=True):
+            selected_tag=item.get("_taxonomy_tag","")
             form=item.get("form","")
             if form not in FORMS or not item.get("end"):
                 continue
