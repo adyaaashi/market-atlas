@@ -1076,6 +1076,11 @@ elif page == "Source Intelligence":
             "Accepted domains": row["accepted_source_domains"],
             "Core financial metrics": f'{len(row["financial_metrics"])}/6',
             "Evidence-backed relationships": row["evidence_backed_relationships"],
+            "Depth score": row["coverage_components"]["document_depth"],
+            "Diversity score": row["coverage_components"]["source_diversity"],
+            "Freshness score": row["coverage_components"]["freshness"],
+            "Financial score": row["coverage_components"]["financial_breadth"],
+            "Relationship score": row["coverage_components"]["documented_relationships"],
             "Latest accepted source": row["latest_accepted_publication"],
         } for row in data_quality["company_coverage"]],
             use_container_width=True, hide_index=True)
