@@ -74,6 +74,42 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         # Manufacturing/supply assigns 30% to role clarity; partnership uses 10%.
         self.assertEqual(components["role_clarity"], 27.0)
 
+
+    def test_multiple_relationship_types_in_one_sentence_are_not_discarded(self):
+        rows = discover_from_records(self.entities, [{
+            "article_id": "A8",
+            "title": "Microsoft invested in OpenAI and provides compute capacity to OpenAI.",
+            "summary": "",
+            "url": "https://example.com/multiple",
+        }])
+        self.assertEqual(
+            {row["relationship_type"] for row in rows},
+            {"investment", "compute_or_cloud"},
+        )
+
+    def test_relationships_in_full_article_body_are_discovered(self):
+        rows = discover_from_records(self.entities, [{
+            "article_id": "A9",
+            "title": "Technology infrastructure expansion",
+            "summary": "A short unrelated summary.",
+            "full_text": "Microsoft announced a strategic partnership with OpenAI to expand AI infrastructure.",
+            "url": "https://example.com/full-text",
+        }])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["relationship_type"], "strategic_partnership")
+        self.assertIn("strategic partnership", rows[0]["evidence_excerpt"])
+
+    def test_single_company_anaphora_uses_unambiguous_previous_sentence(self):
+        rows = discover_from_records(self.entities, [{
+            "article_id": "A10",
+            "title": "OpenAI is expanding its infrastructure. It runs on Microsoft Azure.",
+            "summary": "",
+            "url": "https://example.com/anaphora",
+        }])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["relationship_type"], "compute_or_cloud")
+        self.assertEqual((rows[0]["source_id"], rows[0]["target_id"]), ("C002", "C003"))
+
     def test_candidate_has_article_provenance(self):
         articles = [{
             "article_id": "A3",

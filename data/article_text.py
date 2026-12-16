@@ -4,7 +4,7 @@ import hashlib
 import html
 import json
 import re
-import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -144,13 +144,22 @@ def enrich_articles_with_full_text(articles, limit=80, fetcher=None):
         key=lambda i: enriched[i].get("published", ""), reverse=True,
     )[:max(0, limit)]
     changed = False
-    for index in eligible:
-        url = enriched[index].get("url", "")
-        text = fetcher(url)
-        if text and len(text) >= 120:
-            cache[url] = text[:MAX_TEXT]
-            changed = True
-        time.sleep(0.15)
+    # A small bounded worker pool avoids making discovery take many minutes
+    # when several publishers have slow response times.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {
+            pool.submit(fetcher, enriched[index].get("url", "")): enriched[index].get("url", "")
+            for index in eligible
+        }
+        for future in as_completed(futures):
+            url = futures[future]
+            try:
+                text = future.result()
+            except Exception:
+                text = ""
+            if text and len(text) >= 120:
+                cache[url] = text[:MAX_TEXT]
+                changed = True
     if changed:
         _write_cache(cache)
     for article in enriched:

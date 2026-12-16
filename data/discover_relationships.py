@@ -127,7 +127,15 @@ def compile_entity_patterns(entities):
         name = entity.get("name", "")
         if not entity_id or not name or entity.get("entity_type", "").casefold() != "company":
             continue
-        aliases = sorted(set([name] + ALIASES.get(entity_id, [])), key=len, reverse=True)
+        # Registry-provided aliases let parent-company records resolve
+        # subsidiaries, brands and business units without hardcoding each one
+        # in the discovery code. Ambiguous ticker symbols are intentionally
+        # excluded from automatic alias matching.
+        registry_aliases = []
+        for field in ("aliases", "subsidiaries", "brands", "business_units"):
+            value = entity.get(field, "") or ""
+            registry_aliases.extend(part.strip() for part in re.split(r"[;|,]", value) if part.strip())
+        aliases = sorted(set([name] + ALIASES.get(entity_id, []) + registry_aliases), key=len, reverse=True)
         for alias in aliases:
             patterns.append((
                 entity_id, name,
@@ -299,8 +307,27 @@ def discover_from_records(entities, articles):
             if not region_text:
                 continue
             sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", region_text) if part.strip()]
+            previous_company_ids = set()
             for sentence in sentences:
                 mentions = detect_mentions(sentence, patterns)
+                explicit_ids = {mention["entity_id"] for mention in mentions}
+                # Resolve limited cross-sentence references only when the
+                # immediately preceding sentence identifies exactly one
+                # tracked company and the current sentence contains exactly
+                # one different company plus a genuine anaphoric reference.
+                # Ambiguous two-company antecedents are deliberately skipped.
+                if len(explicit_ids) == 1 and len(previous_company_ids) == 1:
+                    current_id = next(iter(explicit_ids))
+                    antecedent_id = next(iter(previous_company_ids))
+                    anaphor = re.search(r"\b(?:it|its|they|their|the company|the group|the issuer|the provider|the customer)\b", sentence, re.I)
+                    if antecedent_id != current_id and anaphor:
+                        mentions.append({
+                            "entity_id": antecedent_id,
+                            "name": entity_lookup.get(antecedent_id, {}).get("name", antecedent_id),
+                            "start": anaphor.start(), "end": anaphor.end(),
+                            "surface": anaphor.group(0), "contextual_reference": True,
+                        })
+                        mentions.sort(key=lambda item: (item["start"], -(item["end"]-item["start"])))
                 # SEC filing prose routinely uses first-person issuer language
                 # ("we", "our", "us") instead of repeating the legal company
                 # name. Add a position-aware implicit issuer mention while
@@ -319,8 +346,10 @@ def discover_from_records(entities, articles):
                         mentions.sort(key=lambda item: (item["start"], -(item["end"]-item["start"])))
                         distinct.add(issuer_id)
                 if len(distinct) < 2:
+                    previous_company_ids = explicit_ids
                     continue
                 claims = extract_relationships(sentence, mentions)
+                previous_company_ids = explicit_ids
                 if not claims:
                     continue
                 for claim in claims:
