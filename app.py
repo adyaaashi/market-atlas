@@ -115,6 +115,7 @@ from data_quality import build_data_quality_report
 from relationship_taxonomy import normalize_relationship_record
 from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
 from network_analysis import analyze_company_network
+from relationship_analytics import rank_entity_matches
 from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
 
@@ -1543,6 +1544,19 @@ elif page == "Company View":
                 with st.expander(unresolved.get("organization_name", "Unresolved organization")):
                     st.write(unresolved.get("context", ""))
                     st.caption(f"First observed in: {unresolved.get('first_seen_in', 'Source unavailable')} · {unresolved.get('published', 'Date unavailable')}")
+                    possible_matches = rank_entity_matches(
+                        unresolved.get("organization_name", ""), nodes, limit=3
+                    )
+                    if possible_matches:
+                        st.caption(
+                            "Possible registry matches · fuzzy matches are suggestions only "
+                            "and do not create or merge graph nodes."
+                        )
+                        st.dataframe([{
+                            "Possible company": item["entity_name"],
+                            "Similarity": f"{item['similarity']:.1%}",
+                            "Matched alias": item["matched_alias"],
+                        } for item in possible_matches], use_container_width=True, hide_index=True)
                     if unresolved.get("source_url", "").startswith(("https://", "http://")):
                         st.markdown(f"[Open source evidence]({unresolved['source_url']})")
         else:
