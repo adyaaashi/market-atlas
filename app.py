@@ -769,16 +769,16 @@ if page == "Market Map":
             else:
                 st.info("No repeated multi-source co-mention leads meet the current criteria.")
             if visible_rejections:
-                with st.expander("Suppressed competition claims · audit"):
-                    st.dataframe(
-                        [{
-                            "Company A": row.get("source_name", ""),
-                            "Company B": row.get("target_name", ""),
-                            "Reason": row.get("rejection_reason", ""),
-                            "Source": row.get("article_url", ""),
-                        } for row in visible_rejections[:30]],
-                        use_container_width=True, hide_index=True,
-                    )
+                st.markdown("**Suppressed competition claims · audit**")
+                st.dataframe(
+                    [{
+                        "Company A": row.get("source_name", ""),
+                        "Company B": row.get("target_name", ""),
+                        "Reason": row.get("rejection_reason", ""),
+                        "Source": row.get("article_url", ""),
+                    } for row in visible_rejections[:30]],
+                    use_container_width=True, hide_index=True,
+                )
         if scope == "Entire ecosystem":
             st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are review leads from article evidence or shared market-segment inference. Node size reflects evidence-backed network centrality and observed events.")
     else:
