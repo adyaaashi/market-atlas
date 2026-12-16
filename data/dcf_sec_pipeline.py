@@ -24,9 +24,13 @@ from typing import Any
 import requests
 
 try:
-    from .dcf_database import dcf_database, initialize_database, rebuild_fact_selections
+    from .dcf_database import (
+        dcf_database, initialize_database, rebuild_fact_selections, derive_quarterly_facts,
+    )
 except ImportError:
-    from dcf_database import dcf_database, initialize_database, rebuild_fact_selections
+    from dcf_database import (
+        dcf_database, initialize_database, rebuild_fact_selections, derive_quarterly_facts,
+    )
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -787,10 +791,12 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
         facts_count += inline_count
         review_count += inline_review_count
     selected_count = rebuild_fact_selections(database_path, issuer["entity_id"])
+    derived_quarters = derive_quarterly_facts(database_path, issuer["entity_id"])
     return {
         "entity_id": issuer["entity_id"], "company": issuer["name"], "cik": cik,
         "filings_discovered": len(filings), "filings_upserted": filing_count,
         "selected_fact_periods": selected_count,
+        "derived_quarters": derived_quarters,
         "filing_documents_retrieved": documents_retrieved,
         "facts_ingested": facts_count, "review_items_created": review_count,
     }
@@ -900,6 +906,7 @@ def refresh_all(database_path: Path = DATABASE_PATH,
         "facts_ingested": sum(item["facts_ingested"] for item in results),
         "review_items_created": sum(item["review_items_created"] for item in results),
         "selected_fact_periods": sum(item["selected_fact_periods"] for item in results),
+        "derived_quarters": sum(item["derived_quarters"] for item in results),
         "filing_documents_retrieved": sum(item["filing_documents_retrieved"] for item in results),
     }
     with dcf_database(database_path) as connection:
@@ -918,7 +925,7 @@ def refresh_all(database_path: Path = DATABASE_PATH,
         "companies_refreshed": len(results), "errors": errors,
         **{key: sum(item[key] for item in results) for key in
            ("filings_discovered", "facts_ingested", "review_items_created",
-            "selected_fact_periods", "filing_documents_retrieved")},
+            "selected_fact_periods", "derived_quarters", "filing_documents_retrieved")},
         "issuer_results": results,
     }
 
