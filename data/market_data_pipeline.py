@@ -239,12 +239,18 @@ def collect_sec(source,entities,session):
             if limit and text_filing_counts.get(form,0)<limit:
                 text_filing_counts[form]=text_filing_counts.get(form,0)+1
                 if accession not in sec_filings:
-                    filing_text=fetch_sec_filing_text(session,url,headers)
-                    sec_filings[accession]={
-                        "entity_id":entity_id,"company_name":entity["name"],"form":form,
-                        "filing_date":filing,"accession":accession,"filing_url":url,
-                        "text":filing_text,"collected_at":now(),
-                    }
+                    try:
+                        filing_text=fetch_sec_filing_text(session,url,headers)
+                    except requests.RequestException:
+                        # One inaccessible filing must not abort collection for
+                        # every other issuer; leave it uncached so a later run retries.
+                        continue
+                    if filing_text:
+                        sec_filings[accession]={
+                            "entity_id":entity_id,"company_name":entity["name"],"form":form,
+                            "filing_date":filing,"accession":accession,"filing_url":url,
+                            "text":filing_text,"collected_at":now(),
+                        }
         payload=get_json(session,f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",headers=headers,retries=2,backoff=2)
         facts.extend(extract_company_facts(payload,entity,ticker,now())); time.sleep(.15)
     if sec_filings:
