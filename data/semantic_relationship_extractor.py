@@ -149,23 +149,24 @@ def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None
                     resolved_kind = kind
                     if kind == "compute_or_cloud" and re.search(r"\bprovid(?:e|es|ed|ing)\b", trigger.group(0), re.I) and re.search(r"\b(?:processor|chip|semiconductor|component|memory|xeon|gaudi|epyc|hbm|dram|nand)\b", sentence, re.I):
                         resolved_kind = "manufacturing_or_supply"
-                    if any(existing.get("type") == resolved_kind and
-                           {existing.get("source", {}).get("entity_id"), existing.get("target", {}).get("entity_id")} == {left["entity_id"], right["entity_id"]}
-                           for existing in claims):
-                        continue
+                    existing = next((item for item in claims
+                        if item.get("type") == resolved_kind and
+                        {item.get("source", {}).get("entity_id"), item.get("target", {}).get("entity_id")} == {left["entity_id"], right["entity_id"]}), None)
                     source, target, direction, role_method = _orient(resolved_kind, sentence, left, right, trigger)
-                    if resolved_kind in {"manufacturing_or_supply", "compute_or_cloud", "customer_or_deployment"}:
-                        pass
                     if direction == "undirected" or resolved_kind in {"strategic_partnership", "research_collaboration", "competition", "technology_integration"}:
                         if source["entity_id"] > target["entity_id"]:
                             source, target = target, source
                         direction = "undirected"
-                    claims.append({
+                    normalized_claim = {
                         "type": resolved_kind, "source": source, "target": target,
                         "direction": direction, "direction_type": "undirected" if direction == "undirected" else "directed",
                         "role_clarity": 0.78, "trigger": {"start": trigger.start(), "end": trigger.end(), "text": trigger.group(0)},
                         "role_method": role_method,
-                    })
+                    }
+                    if existing is not None:
+                        existing.update(normalized_claim)
+                    else:
+                        claims.append(normalized_claim)
             for claim in claims:
                 source, target = claim.get("source", {}), claim.get("target", {})
                 if not source.get("entity_id") or not target.get("entity_id") or source["entity_id"] == target["entity_id"]:
