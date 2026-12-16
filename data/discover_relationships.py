@@ -582,7 +582,7 @@ def discover_from_records(entities, articles):
                     "evidence_quality": "unrated_pending_source_assessment",
                     "corroboration_count": "0", "current_validity": claim.get("current_validity", "unknown"),
                     "valid_from": "", "valid_to": "", "first_observed": "",
-                    "last_confirmed": article.get("published", ""), "source_ids": "",
+                    "last_confirmed": article.get("published", "") if claim.get("claim_status") == "asserted" else "", "source_ids": "",
                 }
                 results.append(candidate)
                 existing_by_key[key] = candidate
