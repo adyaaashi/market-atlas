@@ -69,6 +69,15 @@ class SemanticRelationshipExtractorTests(unittest.TestCase):
         self.assertTrue(any(row["relationship_type"] == "manufacturing_or_supply" for row in rows))
         self.assertTrue(all(row["review_status"].startswith("Needs review") for row in rows))
 
+    def test_sec_adapter_includes_quarterly_and_material_event_filings(self):
+        records = sec_filing_records([
+            {"entity_id": "C009", "company_name": "Intel", "form": "10-Q",
+             "filing_url": "https://www.sec.gov/quarterly", "text": "We source components from Microsoft."},
+            {"entity_id": "C009", "company_name": "Intel", "form": "8-K",
+             "filing_url": "https://www.sec.gov/event", "text": "We entered a supply agreement with Microsoft."},
+        ])
+        self.assertEqual({row["form"] for row in records}, {"10-Q", "8-K"})
+
     def test_sec_adapter_preserves_issuer_context_for_first_person_extraction(self):
         records = sec_filing_records([{
             "entity_id": "C009", "company_name": "Intel", "form": "10-K",
