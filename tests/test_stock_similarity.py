@@ -1,0 +1,96 @@
+import unittest
+
+from data.stock_similarity import (
+    PERIODS, compare_price_series, normalized_series,
+    parse_historical_payload, parse_intraday_payload, rank_similar_companies,
+)
+
+
+class NasdaqPriceParsingTests(unittest.TestCase):
+    def test_parses_historical_rows_and_removes_duplicate_dates(self):
+        payload = {"data": {"tradesTable": {"rows": [
+            {"date": "12/15/2026", "close": "$120.50"},
+            {"date": "12/14/2026", "close": "119.00"},
+            {"date": "12/15/2026", "close": "121.00"},
+            {"date": "12/13/2026", "close": "N/A"},
+        ]}}}
+        self.assertEqual(parse_historical_payload(payload), [
+            ("2026-12-14", 119.0), ("2026-12-15", 121.0)
+        ])
+
+    def test_parses_common_intraday_chart_shape(self):
+        payload = {"data": {"chart": [
+            {"x": "2026-12-15T15:00:00Z", "y": 100.0},
+            {"x": "2026-12-15T15:05:00Z", "y": 101.0},
+        ]}}
+        self.assertEqual(len(parse_intraday_payload(payload)), 2)
+
+    def test_normalizes_price_series_to_one_hundred(self):
+        self.assertEqual(normalized_series([
+            ("2026-01-01", 50), ("2026-01-02", 55)
+        ]), [("2026-01-01", 100.0), ("2026-01-02", 110.00000000000001)])
+
+
+class StockSimilarityTests(unittest.TestCase):
+    def test_identical_return_paths_score_one_hundred(self):
+        target = [(str(i), value) for i, value in enumerate(
+            [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
+        )]
+        candidate = [(str(i), value * 3) for i, value in enumerate(
+            [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
+        )]
+        result = compare_price_series(target, candidate, minimum_observations=10)
+        self.assertIsNotNone(result)
+        self.assertAlmostEqual(result["similarity_score"], 100.0, places=6)
+
+    def test_inverse_return_paths_are_negative_similarity(self):
+        target_values = [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
+        candidate_values = [100]
+        for previous, current in zip(target_values, target_values[1:]):
+            candidate_values.append(candidate_values[-1] * (previous / current))
+        target = [(str(i), value) for i, value in enumerate(target_values)]
+        candidate = [(str(i), value) for i, value in enumerate(candidate_values)]
+        result = compare_price_series(target, candidate, minimum_observations=10)
+        self.assertIsNotNone(result)
+        self.assertLess(result["correlation"], -0.99)
+
+    def test_insufficient_overlap_is_not_ranked(self):
+        target = [(str(i), 100 + i) for i in range(8)]
+        candidate = [(str(i), 200 + i) for i in range(8)]
+        self.assertIsNone(compare_price_series(target, candidate, minimum_observations=10))
+
+    def test_ranker_excludes_target_and_orders_by_return_correlation(self):
+        entities = [
+            {"entity_id": "C1", "name": "Target", "entity_type": "Company"},
+            {"entity_id": "C2", "name": "Close match", "entity_type": "Company"},
+            {"entity_id": "C3", "name": "Opposite", "entity_type": "Company"},
+        ]
+        tickers = [
+            {"entity_id": "C1", "ticker": "AAA", "enabled": "true"},
+            {"entity_id": "C2", "ticker": "BBB", "enabled": "true"},
+            {"entity_id": "C3", "ticker": "CCC", "enabled": "true"},
+        ]
+        base = [100, 101, 99, 103, 102, 105, 104, 108, 107, 110, 112, 111]
+        opposite = [100]
+        for previous, current in zip(base, base[1:]):
+            opposite.append(opposite[-1] * previous / current)
+        data = {
+            "AAA": [(str(i), value) for i, value in enumerate(base)],
+            "BBB": [(str(i), value * 2) for i, value in enumerate(base)],
+            "CCC": [(str(i), value) for i, value in enumerate(opposite)],
+        }
+
+        def loader(symbol, period, session=None, today=None):
+            return data[symbol]
+
+        result = rank_similar_companies("C1", entities, tickers, "Month", price_loader=loader)
+        self.assertEqual(result["matches"][0]["ticker"], "BBB")
+        self.assertEqual(len(result["matches"]), 2)
+        self.assertNotIn("AAA", [row["ticker"] for row in result["matches"]])
+
+    def test_all_requested_periods_are_available(self):
+        self.assertEqual(set(PERIODS), {"Day", "Month", "6 Months", "Year", "All Time"})
+
+
+if __name__ == "__main__":
+    unittest.main()
