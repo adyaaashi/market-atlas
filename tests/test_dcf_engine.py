@@ -70,6 +70,7 @@ class DCFEngineTests(unittest.TestCase):
             row.pop("period_class", None)
             row.pop("normalized_period_start", None)
             row.pop("normalized_period_end", None)
+            row["period_end"] = "2025-12-31"
             if row["metric"] in {"revenue", "operating_income", "net_income",
                                  "operating_cash_flow", "capital_expenditures",
                                  "depreciation_and_amortization", "diluted_shares"}:
