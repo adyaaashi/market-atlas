@@ -44,18 +44,24 @@ def competition_scope_decision(source_id, target_id, sentence, subsector_index=N
 
 
 def discover_co_mention_leads(entities, articles, min_distinct_articles=2,
-                              min_distinct_domains=2, max_pairs=500):
+                              min_distinct_domains=2, max_pairs=500,
+                              pattern_compiler=None, mention_detector=None,
+                              domain_resolver=None):
     """Find repeated company co-mentions for research triage, never graph edges.
 
     Pair co-mentions are deduplicated within each article. They are emitted
     separately from relationship candidates and carry no relationship type.
     """
-    try:
-        from .discover_relationships import compile_entity_patterns, detect_mentions, source_domain
-    except ImportError:
-        from discover_relationships import compile_entity_patterns, detect_mentions, source_domain
+    if pattern_compiler is None or mention_detector is None or domain_resolver is None:
+        try:
+            from .discover_relationships import compile_entity_patterns, detect_mentions, source_domain
+        except ImportError:
+            from discover_relationships import compile_entity_patterns, detect_mentions, source_domain
+        pattern_compiler = pattern_compiler or compile_entity_patterns
+        mention_detector = mention_detector or detect_mentions
+        domain_resolver = domain_resolver or source_domain
 
-    patterns = compile_entity_patterns(entities)
+    patterns = pattern_compiler(entities)
     lookup = {e.get("entity_id"): e.get("name", e.get("entity_id", ""))
               for e in entities if e.get("entity_type", "").casefold() == "company"}
     observed = defaultdict(dict)
