@@ -48,6 +48,7 @@ def test_filing_requires_a_registered_issuer(tmp_path):
 
     with pytest.raises(sqlite3.IntegrityError):
         with sqlite3.connect(database_path) as connection:
+            connection.execute("PRAGMA foreign_keys = ON")
             connection.execute(
                 """INSERT INTO dcf_filings
                    (accession, issuer_id, form, filing_date, filing_url, created_at)
