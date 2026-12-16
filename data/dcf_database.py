@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -256,6 +256,22 @@ CREATE TABLE IF NOT EXISTS dcf_issuer_resolution_queue (
 """
 
 
+SCHEMA += """
+CREATE TABLE IF NOT EXISTS dcf_issuer_artifacts (
+    artifact_id TEXT PRIMARY KEY,
+    issuer_id TEXT NOT NULL REFERENCES dcf_issuers(issuer_id),
+    artifact_type TEXT NOT NULL,
+    media_type TEXT,
+    source_url TEXT NOT NULL,
+    local_path TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    retrieved_at TEXT NOT NULL,
+    retrieval_status TEXT NOT NULL,
+    UNIQUE(issuer_id, artifact_type, sha256)
+);
+"""
+
+
 def connect_database(path: str | Path) -> sqlite3.Connection:
     """Open a DCF database with foreign keys and a bounded busy timeout."""
     database_path = Path(path)
@@ -298,7 +314,7 @@ def initialize_database(path: str | Path) -> None:
 def table_counts(path: str | Path) -> dict[str, int]:
     """Return row counts for the core DCF tables, useful for diagnostics."""
     tables = (
-        "dcf_issuers", "dcf_filings", "dcf_filing_artifacts",
+        "dcf_issuers", "dcf_issuer_artifacts", "dcf_filings", "dcf_filing_artifacts",
         "dcf_raw_facts", "dcf_metric_concepts", "dcf_normalized_facts",
         "dcf_fact_selections", "dcf_quality_checks", "dcf_derived_facts",
         "dcf_review_queue", "dcf_refresh_runs", "dcf_issuer_resolution_queue",
