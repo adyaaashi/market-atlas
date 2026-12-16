@@ -144,3 +144,63 @@ To run the app locally:
 ```bash
 python -m streamlit run app.py --server.headless true
 ```
+
+## Dedicated DCF financial-data architecture (next-generation design)
+
+The DCF collector must become an independent financial-data subsystem. It must not depend on the general Market Atlas news/event pipeline or on a small, preselected set of facts. Its purpose is to preserve the filing record first, then produce a complete, auditable analytical layer for valuation.
+
+### Design principles
+
+1. **Filing completeness before metric selection.** Discover every available annual and quarterly filing for each mapped issuer, including 10-K, 10-Q, 20-F, 40-F and applicable 6-K filings. Keep filing metadata and accession identifiers even when no usable metric is extracted.
+2. **Immutable source archive.** Preserve SEC filing metadata, filing URLs, accession numbers, filing dates, report periods, forms, and downloaded source artifacts/checksums. Do not overwrite a prior filing when a company amends or restates a report.
+3. **Raw facts are never discarded.** Retain all relevant companyfacts observations and inline-XBRL facts, including custom taxonomy concepts, units, dimensions, contexts, start/end dates, frame, form, filed date, accession, and source location.
+4. **Normalize separately from extraction.** Map reported concepts to canonical financial metrics in a versioned taxonomy map. Preserve the original concept and reported value alongside any normalized value.
+5. **Make selection explainable.** Every selected DCF observation must identify the source filing, accession, taxonomy concept, context, period, unit, selection rule, and any transformation. Rejected alternatives must remain inspectable with a reason.
+6. **Never hide a gap.** Distinguish not reported, not collected, unsupported tag, ambiguous context, unit mismatch, period mismatch, conflicting facts, and extraction failure. Never silently replace missing data with zero.
+7. **Support multiple issuers.** Prefer standard US-GAAP concepts, but support issuer-specific extensions and IFRS concepts through explicit mapping and filing-level validation.
+
+### Proposed storage layers
+
+| Layer | Suggested store | Purpose |
+|---|---|---|
+| Issuer registry | `dcf_issuers` | CIK, ticker history, legal name, fiscal year-end, exchange, reporting basis |
+| Filing catalog | `dcf_filings` | One record per accession/form/report period, filing URL, acceptance/filed dates, amendment status, retrieval status |
+| Filing artifacts | `dcf_filing_artifacts` | Cached filing/XBRL artifact path, checksum, media type, retrieval timestamp |
+| Raw XBRL facts | `dcf_raw_facts` | Unmodified observations with concept, taxonomy, context, dimensions, unit, value, accession and source |
+| Concept map | `dcf_metric_concepts` | Versioned mapping from taxonomy concepts to canonical DCF metrics, including issuer-specific overrides |
+| Normalized facts | `dcf_normalized_facts` | Canonical metric, normalized value/unit, period class, fiscal period, source-fact link and transformation |
+| Fact decisions | `dcf_fact_selections` | Selected fact plus rejected alternatives, rule version and reason |
+| Quality checks | `dcf_data_quality_checks` | Coverage, conflicts, missing metrics, period alignment and extraction diagnostics |
+| Valuation runs | Existing run tables, migrated to relational records | Immutable assumptions, fact IDs, methodology version and outputs |
+
+SQLite is the initial recommended database: it is local, free, transactional, queryable, and suitable for the current single-user Streamlit deployment. CSV exports can remain available for inspection, but should no longer be the authoritative store for the DCF subsystem.
+
+### Acquisition and normalization pipeline
+
+1. **Issuer resolution:** validate CIK, current ticker, historical tickers, legal name, fiscal year-end, and reporting basis against SEC issuer data.
+2. **Filing discovery:** ingest the SEC submissions history and paginate older filing records so the archive is not limited to the latest response window.
+3. **Filing retrieval:** record every relevant filing; retrieve filing index/XBRL artifacts with SEC-compliant request headers, retry/backoff, caching, and checksums.
+4. **Fact extraction:** ingest Company Facts as a broad source, then parse filing-level Inline XBRL to recover issuer extensions, dimensions, contexts, and facts that Company Facts does not expose cleanly.
+5. **Concept resolution:** map standard and custom concepts to canonical metrics using a versioned concept dictionary. Store unmapped concepts for review instead of dropping them.
+6. **Context resolution:** distinguish annual, quarterly, year-to-date, instant, segment, and comparative contexts. Exclude segment facts from consolidated company totals unless explicitly requested.
+7. **Period construction:** derive standalone quarters from YTD observations only when periods and contexts reconcile. Preserve the reported YTD fact and link the derived quarter to both source observations.
+8. **Duplicate/conflict resolution:** compare accession, form, filing date, context, dimensions, unit, and amendment status. Preserve conflicting observations; select one only through a documented rule.
+9. **Metric coverage:** generate a per-company, per-fiscal-year matrix for core DCF inputs and disclose the reason for every missing cell.
+10. **Valuation interface:** consume only selected normalized facts, but allow analysts to inspect the raw fact, source filing, alternatives, and transformation trail.
+
+### Core coverage target
+
+For each issuer and fiscal year, test for at least: revenue; operating income/EBIT; pretax income; income tax expense; net income attributable to common; depreciation and amortization; capital expenditures; operating cash flow; cash and equivalents; current assets and liabilities; short-term borrowings; current and non-current long-term debt; diluted weighted-average shares; and common shares outstanding. Not every metric is required by every valuation model, but each should have an explicit availability status and provenance.
+
+### Validation gates
+
+- Alphabet and Apple become mandatory end-to-end regression issuers, not one-off manual checks.
+- Tests assert that known annual filing facts are extracted from real SEC fixtures, mapped to canonical metrics, aligned to the correct fiscal year, and selected over incompatible contexts.
+- Tests cover custom tags, amended filings, 10-K/A, duplicate facts, quarterly/YTD conversion, segment dimensions, unit scaling, negative capex signs, and conflicting comparative facts.
+- A coverage report must show filing count, years covered, core-metric coverage, unmapped concepts, conflicts, and last successful refresh for every issuer.
+- No PR is considered complete until automated tests pass and the DCF page has been visually inspected.
+
+### Migration and rollout
+
+The new database is additive at first. Existing CSVs remain untouched as a rollback source. A migration imports current raw/normalized facts and valuation history, marks legacy records with their origin, then performs a fresh SEC backfill. The DCF UI switches to the new repository only after parity checks pass. The old CSV path is removed only after the database reproduces existing valuation inputs and audit trails.
+
