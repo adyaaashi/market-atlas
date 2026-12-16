@@ -60,7 +60,7 @@ Acceptance is a deliberate human action. Candidate scores are review-priority in
 
 Open **Ecosystem Graph**.
 
-It is separate from the company-only map and can represent company, technology, industry, event and other entity types. It only draws documented/verified current edges. Planned, uncertain, disputed and ended claims are excluded from the current graph but remain available through lifecycle/history views. Illustrative sector associations and predicted links are excluded.
+It is separate from the company-only map and can represent company, technology, industry, event and other entity types. It only draws documented/verified current edges. Planned, uncertain, disputed and ended claims are excluded from the current graph. Evidence older than two years is marked review-due and evidence older than three years is marked stale; both remain in lifecycle/history views rather than being silently treated as current. Illustrative sector associations and predicted links are excluded.
 
 The page also reports:
 - **Random-walk graph embeddings**: co-occurrence vectors learned from verified graph walks. Similar pairs are research leads only.
