@@ -1,6 +1,7 @@
 import unittest
 
 from data.semantic_relationship_extractor import extract_paragraph_relationships
+from data.discover_relationships import discover_semantic_from_records, sec_filing_records
 
 
 class SemanticRelationshipExtractorTests(unittest.TestCase):
@@ -25,6 +26,39 @@ class SemanticRelationshipExtractorTests(unittest.TestCase):
         rows = extract_paragraph_relationships(text, self.entities)
         row = next(item for item in rows if item["relationship_type"] == "manufacturing_or_supply")
         self.assertEqual((row["source_id"], row["target_id"]), ("C009", "C002"))
+
+    def test_passive_acquisition_is_oriented_acquirer_to_acquired(self):
+        rows = extract_paragraph_relationships("Intel was acquired by Microsoft.", self.entities)
+        acquisitions = [row for row in rows if row["relationship_type"] == "acquisition"]
+        self.assertTrue(acquisitions)
+        self.assertEqual((acquisitions[0]["source_id"], acquisitions[0]["target_id"]), ("C002", "C009"))
+
+    def test_technology_integration_has_canonical_undirected_type(self):
+        rows = extract_paragraph_relationships("Intel integrates with Microsoft technology.", self.entities)
+        integrations = [row for row in rows if row["relationship_type"] == "technology_integration"]
+        self.assertTrue(integrations)
+        self.assertEqual(integrations[0]["direction"], "undirected")
+
+    def test_main_discovery_pipeline_emits_semantic_candidates(self):
+        rows = discover_semantic_from_records(self.entities, [{
+            "title": "Infrastructure agreement",
+            "summary": "Intel will provide Xeon processor capacity to support Microsoft's infrastructure requirements.",
+            "url": "https://example.com/intel-microsoft",
+            "published": "2026-12-15", "source_name": "Example",
+        }])
+        self.assertTrue(any(row["relationship_type"] == "manufacturing_or_supply" for row in rows))
+        self.assertTrue(all(row["review_status"].startswith("Needs review") for row in rows))
+
+    def test_sec_adapter_preserves_issuer_context_for_first_person_extraction(self):
+        records = sec_filing_records([{
+            "entity_id": "C009", "company_name": "Intel", "form": "10-K",
+            "filing_date": "2026-02-01", "filing_url": "https://www.sec.gov/filing",
+            "text": "We source components from Microsoft.",
+        }])
+        self.assertEqual(records[0]["entity_id"], "C009")
+        self.assertEqual(records[0]["collection_method"], "sec_issuer_filing")
+        semantic = discover_semantic_from_records(self.entities, records)
+        self.assertTrue(any(row["relationship_type"] == "manufacturing_or_supply" for row in semantic))
 
     def test_negated_relationship_is_not_emitted(self):
         text = "Intel does not supply processors to Microsoft."
