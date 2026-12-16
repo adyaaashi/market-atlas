@@ -96,3 +96,32 @@ The generated candidate CSV retains the existing output schema for
 compatibility and includes claim status, relationship scope, direction,
 evidence excerpts, corroboration counts, score components, and serialized
 evidence items.
+
+
+## Quantitative quality-control and discovery layers
+
+The relationship pipeline now keeps three outputs separate:
+
+1. **Direct relationship candidates** — explicit relationship predicates supported by source evidence.
+2. **Co-mention research leads** — pairs repeatedly named in at least two distinct articles and two publisher domains. These have no relationship type and are never drawn as edges.
+3. **Graph link-prediction leads** — unconnected pairs ranked from the documented/verified graph using common-neighbor topology. These are investigative priorities only.
+
+### Competition market-scope gate
+
+The word "rival" by itself is no longer a competition trigger. Competition candidates must first match a specific competition predicate. The final candidate set is then checked against the curated subsector map: both companies must share at least one mapped subsector. Rejected candidates are written to `data/competition_scope_rejections.csv` with their reason, so this conservative gate is auditable. This can reduce recall when the subsector map is incomplete; the correct remedy is to improve the market taxonomy or manually review the rejection, not weaken the gate indiscriminately.
+
+### Graph link-prediction mathematics
+
+The separate `data/relationship_link_prediction_leads.csv` queue uses only `Documented` or `Verified` company-company edges to construct an undirected neighborhood graph. For an unconnected pair \((u,v)\), it computes:
+
+- Common neighbors: \(|\Gamma(u) \cap \Gamma(v)|\)
+- Jaccard similarity: \(|\Gamma(u) \cap \Gamma(v)| / |\Gamma(u) \cup \Gamma(v)|\)
+- Adamic–Adar: \(\sum_{w \in \Gamma(u) \cap \Gamma(v)} 1/\log |\Gamma(w)|\)
+- Resource allocation: \(\sum_{w \in \Gamma(u) \cap \Gamma(v)} 1/|\Gamma(w)|\)
+- Preferential attachment: \(|\Gamma(u)|\,|\Gamma(v)|\)
+
+The components are bounded and combined with repeated co-mention support into an investigative score. Co-mention support allows a node with no confirmed neighbors (for example, an isolated company) to surface when independent sources repeatedly mention it alongside another tracked company. The score is not a probability, and it is not sufficient to create a relationship edge.
+
+### Evaluation metrics
+
+`data/relationship_science.py` provides confusion counts, precision, recall, F1, and one-vs-rest metrics by relationship type. A manually labelled benchmark is still required before these metrics can measure real-world model performance. Until that benchmark exists, the new tests validate implementation behavior, not production precision or recall.
