@@ -208,12 +208,24 @@ def extract_paragraph_relationships(text, entities, alias_rows=None, issuer=None
         # Add adjacent role-reference sentences only as supporting context for
         # an already extracted pair. No new edge is inferred from coreference.
         for claim in paragraph_claims:
-            for sentence in sentences:
-                if sentence == claim["evidence_excerpt"]:
-                    continue
-                if re.search(r"\b(?:the supplier|the customer|the provider|the manufacturer|the agreement|the partnership)\b", sentence, re.I) and re.search(r"\b(?:will|would|has|have|is|are|began|starts?|covers?)\b", sentence, re.I):
-                    claim["relationship_context"] = (claim["relationship_context"] + " " + sentence)[:1800]
-                    claim["contextual_support"] = "role_reference_in_same_paragraph"
-                    break
+            # Attach a role-reference sentence only when this paragraph contains
+            # one unambiguous established pair and the reference fits its type.
+            role_terms = {
+                "manufacturing_or_supply": r"\b(?:the supplier|the manufacturer|the component provider)\b",
+                "compute_or_cloud": r"\b(?:the provider|the cloud provider|the infrastructure provider)\b",
+                "customer_or_deployment": r"\b(?:the customer|the deployer|the recipient)\b",
+                "strategic_partnership": r"\b(?:the agreement|the partnership|the alliance)\b",
+                "research_collaboration": r"\b(?:the research team|the collaboration|the project)\b",
+            }
+            if len(paragraph_claims) == 1:
+                role_pattern = role_terms.get(claim["relationship_type"])
+                if role_pattern:
+                    for sentence in sentences:
+                        if sentence == claim["evidence_excerpt"]:
+                            continue
+                        if re.search(role_pattern, sentence, re.I) and re.search(r"\b(?:will|would|has|have|is|are|began|starts?|covers?)\b", sentence, re.I):
+                            claim["relationship_context"] = (claim["relationship_context"] + " " + sentence)[:1800]
+                            claim["contextual_support"] = "unambiguous_role_reference_in_same_paragraph"
+                            break
             results.append(claim)
     return results
