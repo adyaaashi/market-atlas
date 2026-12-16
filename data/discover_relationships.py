@@ -297,7 +297,7 @@ def discover_semantic_from_records(entities, documents):
     entity_by_id = {row.get("entity_id"): row for row in entities or []}
     output = []
     for document in documents or []:
-        text = "\\n".join(str(document.get(field) or "") for field in
+        text = "\\n\\n".join(str(document.get(field) or "") for field in
                            ("title", "summary", "full_text", "text", "content"))
         if not text.strip():
             continue
