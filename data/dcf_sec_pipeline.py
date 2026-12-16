@@ -743,6 +743,8 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
                    analysis_years: int = ANALYSIS_YEARS) -> dict[str, Any]:
     cik = issuer["cik"]
     base = ARCHIVE / cik
+    with dcf_database(database_path) as connection:
+        upsert_issuer(connection, issuer)
     submissions = sec_get(session, SUBMISSIONS_URL.format(cik=cik)).json()
     filings = expand_submission_history(session, cik, submissions)
     submissions_hash = write_json(base / "submissions.json", submissions)
@@ -875,7 +877,13 @@ def resolve_missing_ciks(session: requests.Session, universe: list[dict[str, str
     unresolved = [item for item in universe if not item.get("cik")]
     if not unresolved:
         return universe
-    payload = sec_get(session, "https://www.sec.gov/files/company_tickers.json").json()
+    try:
+        payload = sec_get(session, "https://www.sec.gov/files/company_tickers.json").json()
+    except Exception:
+        with dcf_database(database_path) as connection:
+            for issuer in unresolved:
+                queue_unresolved_issuer(connection, issuer)
+        return universe
     by_ticker = {}
     by_name = {}
     for item in payload.values():
