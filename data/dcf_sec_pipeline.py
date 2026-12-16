@@ -515,6 +515,25 @@ def download_primary_filing(session: requests.Session, issuer_id: str, cik: str,
     }
 
 
+def queue_fact_review(connection, issuer_id: str, accession: str | None,
+                      review_type: str, taxonomy: str, concept: str,
+                      period_end: str, value: Any, reason: str,
+                      evidence: dict[str, Any] | None = None) -> bool:
+    now = utcnow()
+    review_id = stable_id(issuer_id, accession, review_type, taxonomy, concept, period_end)
+    connection.execute(
+        """INSERT OR IGNORE INTO dcf_review_queue
+           (review_id, issuer_id, accession, review_type, taxonomy, concept,
+            period_end, candidate_value, status, priority, reason, evidence_json,
+            created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', 35, ?, ?, ?, ?)""",
+        (review_id, issuer_id, accession, review_type, taxonomy, concept,
+         period_end, str(value), reason, json.dumps(evidence or {}, sort_keys=True),
+         now, now),
+    )
+    return connection.execute("SELECT changes()").fetchone()[0] > 0
+
+
 def record_unmapped_concept(connection, issuer_id: str, accession: str | None,
                             taxonomy: str, concept: str, period_end: str,
                             value: Any, evidence: dict[str, Any]) -> bool:
@@ -623,6 +642,14 @@ def ingest_companyfacts(connection, issuer_id: str, cik: str,
                     if period_class == "unknown_duration":
                         continue
                     normalized_unit = canonical_unit(metric, unit)
+                    if metric not in SHARE_METRICS | PER_SHARE_METRICS and normalized_unit != "USD":
+                        if queue_fact_review(
+                            connection, issuer_id, accession, "unsupported_currency_unit",
+                            taxonomy, concept, end, value,
+                            "Fact is preserved in its reported currency; current DCF engine requires USD and does not silently convert FX.",
+                            {"reported_unit": unit, "form": form, "filed": filed},
+                        ):
+                            review_count += 1
                     try:
                         normalized_value = float(value)
                     except (TypeError, ValueError):
