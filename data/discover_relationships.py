@@ -418,7 +418,7 @@ def discover_from_records(entities, articles):
                         "target_name": target_node.get("name", ""),
                         "relationship_type": claim["type"], "score": score,
                         "components": components, "score_inputs": score_inputs, "claim_status": claim_status,
-                        "direction": claim["direction"], "direction_semantics": direction_schema(claim["type"]), "domain": domain,
+                        "direction": claim["direction"], "direction_semantics": json.dumps(direction_schema(claim["type"]), sort_keys=True), "domain": domain,
                         "source_kind": source_kind, "article": article,
                         "excerpt": sentence[:900], "trigger": claim["trigger"]["text"],
                         "region": region_name,
@@ -512,7 +512,7 @@ def discover_from_records(entities, articles):
                 "Score is a review-priority signal, not a verified probability."
             ),
             "claim_status": primary["claim_status"], "relationship_scope": "direct",
-            "direction": primary["direction"], "direction_semantics": direction_schema(primary["relationship_type"]), "evidence_excerpt": primary["excerpt"],
+            "direction": primary["direction"], "direction_semantics": json.dumps(direction_schema(primary["relationship_type"]), sort_keys=True), "evidence_excerpt": primary["excerpt"],
             "evidence_count": str(len(evidence_items)),
             "independent_source_count": str(len(independent_domains)),
             "source_domain": primary["domain"],
@@ -567,7 +567,7 @@ def discover_from_records(entities, articles):
                     "discovery_reason": "Hybrid role-aware predicate extraction; not automatically accepted.",
                     "claim_status": claim.get("claim_status", "asserted"),
                     "relationship_scope": claim.get("relationship_scope", "direct"),
-                    "direction": claim.get("direction", "undetermined"), "direction_semantics": direction_schema(claim["relationship_type"]),
+                    "direction": claim.get("direction", "undetermined"), "direction_semantics": json.dumps(direction_schema(claim["relationship_type"]), sort_keys=True),
                     "evidence_excerpt": excerpt, "evidence_count": "1",
                     "independent_source_count": "0", "source_domain": domain,
                     "score_components": json.dumps(components, sort_keys=True),
@@ -715,6 +715,28 @@ def discover_relationships():
         key=lambda item: (float(item.get("confidence") or 0), item.get("published", "")),
         reverse=True,
     )
+    for candidate in result:
+        try:
+            components = json.loads(candidate.get("score_components") or "{}")
+            features = components.get("feature_values", {})
+        except (TypeError, ValueError):
+            features = {}
+        if not candidate.get("extraction_confidence"):
+            candidate["extraction_confidence"] = features.get("role_clarity", "")
+        if not candidate.get("evidence_quality"):
+            candidate["evidence_quality"] = features.get("source", "")
+        candidate["corroboration_count"] = candidate.get("independent_source_count", candidate.get("corroboration_count", "0"))
+        if not candidate.get("current_validity"):
+            status = (candidate.get("claim_status") or "").casefold()
+            candidate["current_validity"] = status if status in {"planned", "uncertain", "ended", "disputed"} else "unverified"
+        if not candidate.get("last_confirmed"):
+            candidate["last_confirmed"] = candidate.get("published", "")
+        if not candidate.get("source_ids"):
+            try:
+                items = json.loads(candidate.get("evidence_items") or "[]")
+            except (TypeError, ValueError):
+                items = []
+            candidate["source_ids"] = json.dumps(sorted({item.get("url", "") for item in items if item.get("url")}), ensure_ascii=False)
     # Record company-by-relationship-category research coverage. Search logs
     # distinguish a completed search with no candidate from a category never searched.
     search_log = read_csv(DATA_DIR / "company_research_searches.csv")
