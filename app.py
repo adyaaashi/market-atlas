@@ -111,6 +111,8 @@ LINK_PREDICTION_LEADS_FILE = DATA_DIR / "relationship_link_prediction_leads.csv"
 COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
 RELATIONSHIP_COVERAGE_FILE = DATA_DIR / "relationship_coverage.csv"
 REVIEW_DECISIONS_FILE = DATA_DIR / "relationship_review_decisions.csv"
+RELATIONSHIP_BENCHMARK_FILE = DATA_DIR / "relationship_benchmark.csv"
+RELATIONSHIP_HISTORY_FILE = DATA_DIR / "relationship_history.csv"
 sys.path.insert(0, str(DATA_DIR))
 from relationship_lifecycle import build_relationship_lifecycle
 from event_intelligence import build_events
@@ -125,6 +127,10 @@ from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
 from relationship_promotion import apply_review_decision, persist_review_decision, validate_candidate_for_acceptance
 from ecosystem_graph import build_ecosystem_graph, graph_coverage_summary
+from graph_embeddings import build_random_walk_embeddings, rank_embedding_similarity
+from bipartite_analysis import analyze_company_technology_bipartite
+from temporal_graph import build_temporal_relationship_summary
+from relationship_evaluation import evaluate_benchmark
 
 COLORS = {
     "Company": "#27B89A",
@@ -374,7 +380,7 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "Relationship Review", "Ecosystem Graph", "Relationship Coverage", "About"],
+        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "Relationship Review", "Ecosystem Graph", "Relationship Coverage", "Relationship Evaluation", "Temporal Network Analysis", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
@@ -1914,6 +1920,32 @@ elif page == "Ecosystem Graph":
             "Source": edge["source_url"],
         } for edge in ecosystem["edges"]], use_container_width=True, hide_index=True)
     st.caption("The graph does not manufacture product nodes. A product or technology appears as a connected node only after it is registered and an evidence-backed edge is accepted.")
+    st.subheader("Structural similarity research leads")
+    embeddings = build_random_walk_embeddings(nodes, valid_relationships)
+    embedding_leads = rank_embedding_similarity(embeddings, top_n=20)
+    lead_names = {node["entity_id"]: node["name"] for node in nodes}
+    if embedding_leads:
+        st.caption("Random-walk co-occurrence embeddings use documented/verified edges only. These scores identify structural similarity, not direct relationships.")
+        st.dataframe([{
+            "Company / entity A": lead_names.get(row["source_id"], row["source_id"]),
+            "Company / entity B": lead_names.get(row["target_id"], row["target_id"]),
+            "Cosine similarity": row["embedding_similarity"],
+            "Status": "Research lead only",
+        } for row in embedding_leads], use_container_width=True, hide_index=True)
+    else:
+        st.info("The verified graph is currently too sparse to produce positive embedding-similarity leads.")
+    bipartite = analyze_company_technology_bipartite(nodes, valid_relationships)
+    st.subheader("Company ↔ technology structure")
+    st.metric("Verified company–technology links", bipartite["verified_bipartite_edge_count"])
+    if bipartite["shared_technology_leads"]:
+        st.dataframe([{
+            "Company A": lead_names.get(row["company_a"], row["company_a"]),
+            "Company B": lead_names.get(row["company_b"], row["company_b"]),
+            "Shared technologies": "; ".join(lead_names.get(value, value) for value in row["shared_technology_ids"]),
+            "Count": row["shared_technology_count"],
+        } for row in bipartite["shared_technology_leads"]], use_container_width=True, hide_index=True)
+    else:
+        st.caption("No verified company-to-technology edges are recorded yet. Illustrative sector links are deliberately excluded.")
 
 elif page == "Relationship Coverage":
     st.markdown('<div class="atlas-kicker">Where evidence exists — and where it does not</div>', unsafe_allow_html=True)
@@ -1924,14 +1956,51 @@ elif page == "Relationship Coverage":
         st.info("No relationship coverage report has been generated yet. Run relationship discovery after company-specific research searches.")
     else:
         counts = {status: sum(row.get("search_status") == status for row in coverage_rows)
-                  for status in ("evidence_found", "searched_no_candidate", "not_searched")}
-        coverage_cols = st.columns(3)
+                  for status in ("evidence_found", "searched_no_candidate", "search_failed", "not_searched")}
+        coverage_cols = st.columns(4)
         coverage_cols[0].metric("Categories with candidates", counts["evidence_found"])
         coverage_cols[1].metric("Searched, no candidate", counts["searched_no_candidate"])
         coverage_cols[2].metric("Not searched", counts["not_searched"])
         selected_company = st.selectbox("Company", ["All companies"] + sorted({row.get("company", "") for row in coverage_rows}), key="relationship_coverage_company")
         filtered_coverage = coverage_rows if selected_company == "All companies" else [row for row in coverage_rows if row.get("company") == selected_company]
         st.dataframe(filtered_coverage, use_container_width=True, hide_index=True)
+
+elif page == "Relationship Evaluation":
+    st.markdown('<div class="atlas-kicker">Measured algorithm performance</div>', unsafe_allow_html=True)
+    st.title("Relationship Evaluation")
+    st.caption("Precision, recall and F1 are calculated only against manually reviewed benchmark labels. No accuracy is claimed from the number of candidates discovered.")
+    benchmark_rows = load_csv(RELATIONSHIP_BENCHMARK_FILE)
+    if not benchmark_rows:
+        st.info("The benchmark template is ready, but it has no reviewed examples yet. Add manually labelled positive and negative examples before interpreting performance metrics.")
+        st.caption("Template: data/relationship_benchmark_template.csv. Copy reviewed rows into data/relationship_benchmark.csv.")
+    else:
+        metrics = evaluate_benchmark(benchmark_rows)
+        st.write("One-vs-rest metrics by relationship type")
+        st.dataframe([{"Relationship type": kind, **values} for kind, values in sorted(metrics.items())],
+                     use_container_width=True, hide_index=True)
+        st.caption("Support is the number of human-labelled examples for each type. Small samples produce unstable metrics; review false positives and false negatives before adjusting thresholds.")
+
+elif page == "Temporal Network Analysis":
+    st.markdown('<div class="atlas-kicker">How the evidence-backed network changes</div>', unsafe_allow_html=True)
+    st.title("Temporal Network Analysis")
+    st.caption("This view summarizes recorded lifecycle transitions. It does not infer a relationship start or end date from a news article's publication date.")
+    history_rows = load_csv(RELATIONSHIP_HISTORY_FILE)
+    temporal = build_temporal_relationship_summary(valid_relationships, history_rows)
+    temporal_cols = st.columns(3)
+    temporal_cols[0].metric("Lifecycle transitions", sum(temporal["transition_counts_by_month"].values()))
+    temporal_cols[1].metric("Recorded relationships", len(temporal["relationship_records"]))
+    temporal_cols[2].metric("Unknown validity dates", temporal["unknown_validity_date_count"])
+    if temporal["transition_counts_by_month"]:
+        st.subheader("Observed lifecycle transitions by month")
+        st.dataframe([{"Month": month, "Transitions": count}
+                      for month, count in temporal["transition_counts_by_month"].items()],
+                     use_container_width=True, hide_index=True)
+    else:
+        st.info("No lifecycle transition history has been recorded yet. The first lifecycle build will establish observation history.")
+    if temporal["relationship_records"]:
+        st.subheader("Relationship date coverage")
+        st.dataframe(temporal["relationship_records"], use_container_width=True, hide_index=True)
+    st.caption("Unknown valid_from and valid_to fields remain unknown. First observed and last confirmed describe Market Atlas's evidence history, not the legal start or termination of a contract.")
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
