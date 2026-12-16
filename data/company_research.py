@@ -3,17 +3,17 @@
 The focal company is searched independently. Organization discovery is performed
 before registry resolution so unregistered counterparties are retained for review.
 """
-import csv, hashlib, re
+import csv, hashlib, json, re
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
 
 try:
     from .article_text import enrich_articles_with_full_text
-    from .relationship_algorithms import extract_relationships
+    from .relationship_algorithms import extract_relationships, score_relationship
 except ImportError:
     from article_text import enrich_articles_with_full_text
-    from relationship_algorithms import extract_relationships
+    from relationship_algorithms import extract_relationships, score_relationship
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -131,9 +131,9 @@ def resolve_organization_mentions(mentions, registry):
 
 def extract_company_claims(entity,documents,registry):
     try:
-        from .discover_relationships import classify_claim,source_domain,source_quality
+        from .discover_relationships import classify_claim,source_domain,source_quality,recency_score
     except ImportError:
-        from discover_relationships import classify_claim,source_domain,source_quality
+        from discover_relationships import classify_claim,source_domain,source_quality,recency_score
     aliases=_aliases(entity)
     focal_re=re.compile(r"(?<![A-Za-z0-9])(?:"+"|".join(re.escape(x) for x in aliases)+r")(?![A-Za-z0-9])",re.I)
     enriched=enrich_articles_with_full_text(documents,limit=min(100,len(documents)))
@@ -168,36 +168,80 @@ def extract_company_claims(entity,documents,registry):
                 status=classify_claim(sentence,{"start":claim["trigger"]["start"],"end":claim["trigger"]["end"],"trigger":claim["trigger"]["text"]})
                 if status=="negated": continue
                 domain=source_domain(doc.get("url",""))
+                source_score,source_kind=source_quality(domain)
+                score,score_parts=score_relationship(
+                    claim["type"],1.0,claim.get("role_clarity",0.7),0.9,
+                    source_score,0.0,recency_score(doc.get("published","")),sentence,
+                )
                 if not other.get("registered"):
                     key=(entity["entity_id"],other["name"].casefold())
                     unresolved[key]={"organization_id":other["entity_id"],"focal_entity_id":entity["entity_id"],"focal_company":entity["name"],"organization_name":other["name"],"first_seen_in":doc.get("title",""),"source_url":doc.get("url",""),"published":doc.get("published",""),"context":sentence[:900],"resolution_status":"unmatched_to_registry","matched_entity_id":""}
                 source=entity if left["entity_id"]==entity["entity_id"] else other
                 target=other if left["entity_id"]==entity["entity_id"] else entity
-                claims.append({"candidate_id":"CR"+_id(entity["entity_id"],other["entity_id"],claim["type"],doc.get("url"),sentence)[:14].upper(),"source_id":source["entity_id"],"target_id":target["entity_id"],"source_name":source["name"],"target_name":target["name"],"relationship_type":claim["type"],"confidence":"70.0","review_status":"Needs review - unresolved organization" if not other.get("registered") else "Needs review - company-specific evidence","article_title":doc.get("title",""),"article_url":doc.get("url",""),"published":doc.get("published",""),"source_name_publication":doc.get("source_name",""),"matched_entities":entity["name"]+"; "+other["name"],"discovery_reason":"Company-specific search; explicit relationship predicate in a sentence naming the focal company and extracted organization. Human review required.","claim_status":status,"relationship_scope":"direct","direction":claim.get("direction","undetermined"),"evidence_excerpt":sentence[:900],"evidence_count":"1","independent_source_count":"0","source_domain":domain,"score_components":"{}","evidence_items":"[]"})
+                claims.append({"candidate_id":"CR"+_id(entity["entity_id"],other["entity_id"],claim["type"],doc.get("url"),sentence)[:14].upper(),"source_id":source["entity_id"],"target_id":target["entity_id"],"source_name":source["name"],"target_name":target["name"],"relationship_type":claim["type"],"confidence":str(score),"review_status":"Needs review - unresolved organization" if not other.get("registered") else "Needs review - company-specific evidence","article_title":doc.get("title",""),"article_url":doc.get("url",""),"published":doc.get("published",""),"source_name_publication":doc.get("source_name",""),"matched_entities":entity["name"]+"; "+other["name"],"discovery_reason":"Company-specific search; explicit relationship predicate in a sentence naming the focal company and extracted organization. Human review required.","claim_status":status,"relationship_scope":"direct","direction":claim.get("direction","undetermined"),"evidence_excerpt":sentence[:900],"evidence_count":"1","independent_source_count":"0","source_domain":domain,"score_components":json.dumps(score_parts,sort_keys=True),"evidence_items":json.dumps([{"title":doc.get("title",""),"url":doc.get("url",""),"published":doc.get("published",""),"publisher":doc.get("source_name",""),"excerpt":sentence[:900],"domain":domain,"source_kind":source_kind}],ensure_ascii=False)})
     return claims,list(unresolved.values())
 
 def research_company(entity,registry_entities,max_records=100,session=None):
-    """Search, retain, extract, and persist evidence for one selected company."""
+    """Build a focal company's corpus from targeted search, collected news, and SEC filings."""
     fetched=search_company_documents(entity,max_records=max_records,session=session)
-    existing=_read(DOCUMENTS_FILE); by_url={r.get("url"):r for r in existing if r.get("url")}
+    by_key={}
+    def retain(row):
+        key=(row.get("focal_entity_id",""),row.get("url",""))
+        current=by_key.get(key)
+        if current is None:
+            by_key[key]=row
+            return
+        for field in ("summary","full_text"):
+            if len(row.get(field,"") or "")>len(current.get(field,"") or ""):
+                current[field]=row[field]
+        if row.get("trust_tier")=="high":
+            current["trust_tier"]="high"
+            current["source_type"]=row.get("source_type",current.get("source_type",""))
+            current["source_name"]=row.get("source_name",current.get("source_name",""))
+    for row in _read(DOCUMENTS_FILE):
+        retain(row)
     for row in fetched:
-        if row["url"] in by_url:
-            current=by_url[row["url"]]
-            if len(row["summary"])>len(current.get("summary","")): current["summary"]=row["summary"]
-            current["collected_at"]=row["collected_at"]
-        else: by_url[row["url"]]=row
-    company_docs=[r for r in by_url.values() if r.get("focal_entity_id")==entity.get("entity_id")]
-    # Persist fetched article bodies, not merely the GDELT snippets. The cache
-    # prevents repeat downloads and the CSV remains the auditable research corpus.
+        retain(row)
+    # Bring existing multi-company collection into the focal corpus without
+    # requiring the focal company to have been the only entity in the article.
+    for row in _read(DATA/"collected_documents.csv"):
+        ids=set(filter(None,(row.get("entity_ids","") or "").split("|")))
+        if entity.get("entity_id") not in ids or row.get("filter_status") not in {"accepted","needs_review"}:
+            continue
+        retain({
+            "document_id":row.get("document_id") or _id(entity.get("entity_id"),row.get("url")),
+            "focal_entity_id":entity.get("entity_id",""),"focal_company":entity.get("name",""),
+            "source_name":row.get("source_name",""),"source_type":row.get("source_type","news"),
+            "trust_tier":row.get("trust_tier","medium"),"title":row.get("title",""),
+            "published":row.get("published",""),"url":row.get("url",""),
+            "domain":row.get("domain",""),"language":row.get("language","English"),
+            "summary":row.get("summary",""),"full_text":row.get("full_text",""),
+            "collected_at":row.get("collected_at",""),"collection_method":row.get("collection_method","existing_collection"),
+        })
+    # SEC issuer filings are primary-source documents and are reused directly.
+    for filing in _read(DATA/"sec_filings.csv"):
+        if filing.get("entity_id")!=entity.get("entity_id") or not filing.get("filing_url"):
+            continue
+        retain({
+            "document_id":_id(entity.get("entity_id"),filing.get("accession") or filing.get("filing_url")),
+            "focal_entity_id":entity.get("entity_id",""),"focal_company":entity.get("name",""),
+            "source_name":"SEC EDGAR","source_type":"regulatory","trust_tier":"high",
+            "title":f"{entity.get('name','')} {filing.get('form','')} filing ({filing.get('filing_date','')})",
+            "published":filing.get("filing_date",""),"url":filing.get("filing_url",""),
+            "domain":"sec.gov","language":"English","summary":"",
+            "full_text":filing.get("text",""),"collected_at":filing.get("collected_at",""),
+            "collection_method":"sec_issuer_filing",
+        })
+    company_docs=[row for row in by_key.values() if row.get("focal_entity_id")==entity.get("entity_id")]
     company_docs=enrich_articles_with_full_text(company_docs,limit=min(100,len(company_docs)))
     for row in company_docs:
-        by_url[row.get("url")]=row
-    _write(DOCUMENTS_FILE,DOCUMENT_FIELDS,list(by_url.values()))
+        by_key[(row.get("focal_entity_id",""),row.get("url",""))]=row
+    _write(DOCUMENTS_FILE,DOCUMENT_FIELDS,list(by_key.values()))
     new_claims,unmatched=extract_company_claims(entity,company_docs,registry_entities)
-    old_claims={r.get("candidate_id"):r for r in _read(CANDIDATES_FILE) if r.get("candidate_id")}
-    old_claims.update({r["candidate_id"]:r for r in new_claims})
+    old_claims={row.get("candidate_id"):row for row in _read(CANDIDATES_FILE) if row.get("candidate_id")}
+    old_claims.update({row["candidate_id"]:row for row in new_claims})
     _write(CANDIDATES_FILE,CANDIDATE_FIELDS,list(old_claims.values()))
-    unresolved={(r.get("focal_entity_id"),r.get("organization_name","").casefold()):r for r in _read(UNRESOLVED_FILE)}
-    unresolved.update({(r["focal_entity_id"],r["organization_name"].casefold()):r for r in unmatched})
+    unresolved={(row.get("focal_entity_id"),row.get("organization_name","").casefold()):row for row in _read(UNRESOLVED_FILE)}
+    unresolved.update({(row["focal_entity_id"],row["organization_name"].casefold()):row for row in unmatched})
     _write(UNRESOLVED_FILE,UNRESOLVED_FIELDS,list(unresolved.values()))
     return {"searched":len(fetched),"stored":len(company_docs),"claims":len(new_claims),"unresolved_organizations":len(unmatched),"documents":company_docs,"candidates":new_claims}
