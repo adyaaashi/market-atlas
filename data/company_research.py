@@ -3,7 +3,7 @@
 The focal company is searched independently. Organization discovery is performed
 before registry resolution so unregistered counterparties are retained for review.
 """
-import csv, hashlib, json, re
+import csv, hashlib, json, re, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
@@ -63,10 +63,23 @@ def build_company_query(entity):
 def search_company_documents(entity,max_records=100,session=None,timeout=45):
     """Issue one focused query for the selected company; never batch unrelated companies."""
     session=session or requests.Session()
-    response=session.get(GDELT_ENDPOINT,params={"query":build_company_query(entity),"mode":"ArtList","format":"json","maxrecords":max(1,min(int(max_records),250)),"sort":"DateDesc","timespan":"1y"},headers={"User-Agent":"MarketAtlas/0.4 (company research)"},timeout=timeout)
-    response.raise_for_status()
+    params={"query":build_company_query(entity),"mode":"ArtList","format":"json","maxrecords":max(1,min(int(max_records),250)),"sort":"DateDesc","timespan":"1y"}
+    response=None
+    for attempt in range(4):
+        response=session.get(GDELT_ENDPOINT,params=params,headers={"User-Agent":"MarketAtlas/0.4 (company research)"},timeout=timeout)
+        if response.status_code in {429,500,502,503,504} and attempt<3:
+            retry_after=response.headers.get("Retry-After","")
+            try: delay=max(float(retry_after),2**attempt)
+            except (TypeError,ValueError): delay=2**attempt
+            time.sleep(min(delay,20))
+            continue
+        response.raise_for_status()
+        break
+    payload=response.json()
+    if "articles" not in payload and payload.get("error"):
+        raise RuntimeError(f"GDELT company search failed: {payload['error']}")
     rows=[]
-    for item in response.json().get("articles",[]):
+    for item in payload.get("articles",[]):
         url=(item.get("url") or "").strip()
         title=re.sub(r"\s+"," ",item.get("title") or "").strip()
         if not title or not url.startswith(("https://","http://")): continue
