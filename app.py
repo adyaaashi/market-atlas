@@ -615,10 +615,46 @@ if page == "Market Map":
                 "connections. Select any node to inspect its profile and evidence."
             )
 
+        # In the full ecosystem, searching for a company should reveal its
+        # immediate recorded connections as well as the matching company.
+        # Previously the name filter removed every counterparty, leaving an
+        # isolated focal node and hiding the very relationships being searched.
+        search_context_ids = set()
+        if search and scope == "Entire ecosystem":
+            matched_ids = {
+                n["entity_id"] for n in company_nodes
+                if search.casefold() in n.get("name", "").casefold()
+            }
+            search_context_ids.update(matched_ids)
+            for relationship in company_relationships:
+                if (
+                    relationship.get("source_id") in matched_ids
+                    or relationship.get("target_id") in matched_ids
+                ):
+                    search_context_ids.update(
+                        [relationship.get("source_id"), relationship.get("target_id")]
+                    )
+            for candidate in graph_candidates:
+                if (
+                    candidate.get("source_id") in matched_ids
+                    or candidate.get("target_id") in matched_ids
+                ):
+                    search_context_ids.update(
+                        [candidate.get("source_id"), candidate.get("target_id")]
+                    )
+            search_context_ids.discard(None)
+
         visible_nodes = [
             n for n in company_nodes
             if n["entity_id"] in visible_positions
-            and (not search or search.casefold() in n["name"].casefold())
+            and (
+                not search
+                or (
+                    n["entity_id"] in search_context_ids
+                    if scope == "Entire ecosystem"
+                    else search.casefold() in n.get("name", "").casefold()
+                )
+            )
         ]
         visible_ids = {n["entity_id"] for n in visible_nodes}
         visible_relationships = [
@@ -1140,10 +1176,13 @@ elif page == "Entity Directory":
                         source_url = evidence.get("source_url", "")
                         if source_url.startswith(("https://", "http://")):
                             st.markdown(f"[{source_title}]({source_url})")
-                        st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')}")
+                        st.caption(
+                            f"{evidence.get('source_name', 'Source')} · "
+                            f"{evidence.get('publication_date', 'Date unavailable')} · "
+                            f"{evidence.get('evidence_type', 'Source')}"
+                        )
                 else:
                     st.caption("No linked source record is available for this relationship.")
-                    st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
 
 elif page == "News Monitor":
     st.markdown('<div class="atlas-kicker">Signals from the world</div>', unsafe_allow_html=True)
