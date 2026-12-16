@@ -413,6 +413,45 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
     }
 
 
+def build_sensitivity_table(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Revalue the same forecast across transparent discount-rate / terminal-growth shocks."""
+    if result.get("status") != "calculated":
+        return []
+    forecast = result["forecast"]
+    base_rate = float(result["discount_rate"])
+    base_growth = float(result["terminal_growth"])
+    shares = float(result["diluted_shares"])
+    rows = []
+    for rate_shift in (-0.02, -0.01, 0.0, 0.01, 0.02):
+        rate = base_rate + rate_shift
+        if not 0 < rate < 1:
+            continue
+        for growth_shift in (-0.01, 0.0, 0.01):
+            growth = base_growth + growth_shift
+            if growth >= rate or growth < -0.05 or growth > 0.10:
+                continue
+            pv_explicit = sum(_pv(row["fcf"], rate, row["year"]) for row in forecast)
+            terminal = forecast[-1]["fcf"] * (1 + growth) / (rate - growth)
+            pv_terminal = _pv(terminal, rate, len(forecast))
+            equity = pv_explicit + pv_terminal
+            if result["model"] == "fcff_wacc":
+                bridge = result.get("equity_bridge_adjustments", {})
+                equity += (
+                    bridge.get("cash", 0) - bridge.get("debt", 0)
+                    - bridge.get("minority_interest", 0)
+                    - bridge.get("preferred_equity", 0)
+                    - bridge.get("other_claims", 0)
+                )
+            rows.append({
+                "Discount rate": rate, "Terminal growth": growth,
+                "Equity value (USD)": equity,
+                "Value / diluted share (USD)": equity / shares,
+                "PV explicit cash flows (USD)": pv_explicit,
+                "PV terminal value (USD)": pv_terminal,
+            })
+    return rows
+
+
 def save_valuation_run(path: str | Path, company: str, entity_id: str, ticker: str,
                        result: dict[str, Any], assumptions: dict[str, Any],
                        assumption_sources: dict[str, dict[str, str]]) -> dict[str, str]:
