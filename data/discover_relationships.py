@@ -19,6 +19,7 @@ try:
     from .semantic_relationship_extractor import extract_paragraph_relationships
     from .sec_relationship_discovery import discover_from_sec_sections
     from .relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
+    from .relationship_ontology import direction_schema
 except ImportError:  # Support direct execution as a script.
     from relationship_algorithms import extract_relationships, score_relationship
     from relationship_analytics import unique_normalized_aliases, cluster_near_duplicate_evidence
@@ -28,6 +29,7 @@ except ImportError:  # Support direct execution as a script.
     from semantic_relationship_extractor import extract_paragraph_relationships
     from sec_relationship_discovery import discover_from_sec_sections
     from relationship_source_acquisition import build_relationship_coverage, write_relationship_coverage
+    from relationship_ontology import direction_schema
 
 try:
     from .relationship_inference import discover_market_overlap_candidates
@@ -71,7 +73,7 @@ FIELDS = [
     "source_domain", "score_components", "evidence_items",
     "relationship_context", "extraction_method", "extraction_confidence",
     "evidence_quality", "corroboration_count", "current_validity",
-    "valid_from", "valid_to", "first_observed", "last_confirmed", "source_ids",
+    "valid_from", "valid_to", "first_observed", "last_confirmed", "source_ids", "direction_semantics",
 ]
 
 # Additional aliases are intentionally conservative. Add aliases only when
@@ -416,7 +418,7 @@ def discover_from_records(entities, articles):
                         "target_name": target_node.get("name", ""),
                         "relationship_type": claim["type"], "score": score,
                         "components": components, "score_inputs": score_inputs, "claim_status": claim_status,
-                        "direction": claim["direction"], "domain": domain,
+                        "direction": claim["direction"], "direction_semantics": direction_schema(claim["type"]), "domain": domain,
                         "source_kind": source_kind, "article": article,
                         "excerpt": sentence[:900], "trigger": claim["trigger"]["text"],
                         "region": region_name,
@@ -510,7 +512,7 @@ def discover_from_records(entities, articles):
                 "Score is a review-priority signal, not a verified probability."
             ),
             "claim_status": primary["claim_status"], "relationship_scope": "direct",
-            "direction": primary["direction"], "evidence_excerpt": primary["excerpt"],
+            "direction": primary["direction"], "direction_semantics": direction_schema(primary["relationship_type"]), "evidence_excerpt": primary["excerpt"],
             "evidence_count": str(len(evidence_items)),
             "independent_source_count": str(len(independent_domains)),
             "source_domain": primary["domain"],
@@ -565,7 +567,7 @@ def discover_from_records(entities, articles):
                     "discovery_reason": "Hybrid role-aware predicate extraction; not automatically accepted.",
                     "claim_status": claim.get("claim_status", "asserted"),
                     "relationship_scope": claim.get("relationship_scope", "direct"),
-                    "direction": claim.get("direction", "undetermined"),
+                    "direction": claim.get("direction", "undetermined"), "direction_semantics": direction_schema(claim["relationship_type"]),
                     "evidence_excerpt": excerpt, "evidence_count": "1",
                     "independent_source_count": "0", "source_domain": domain,
                     "score_components": json.dumps(components, sort_keys=True),
