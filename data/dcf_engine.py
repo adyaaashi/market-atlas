@@ -338,13 +338,20 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
     if shares <= 0:
         return {"status": "blocked", "errors": ["Diluted weighted-average shares must be positive."],
                 "model": model, "model_label": MODEL_LABELS[model]}
+    bridge_adjustments = {}
     if model == "fcff_wacc":
         enterprise_value = total_value
+        bridge_adjustments = {
+            "cash": cash, "debt": debt,
+            "minority_interest": float(assumptions["minority_interest"]),
+            "preferred_equity": float(assumptions["preferred_equity"]),
+            "other_claims": float(assumptions["other_claims"]),
+        }
         equity_value = (enterprise_value + cash - debt
-                        - float(assumptions["minority_interest"])
-                        - float(assumptions["preferred_equity"])
-                        - float(assumptions["other_claims"]))
-        valuation_basis = "Enterprise value discounted from unlevered free cash flow; bridge adds cash and subtracts reported debt."
+                        - bridge_adjustments["minority_interest"]
+                        - bridge_adjustments["preferred_equity"]
+                        - bridge_adjustments["other_claims"])
+        valuation_basis = "Enterprise value discounted from unlevered free cash flow; bridge adds cash and subtracts reported debt, minority interest, preferred equity and other claims."
     else:
         enterprise_value = None
         equity_value = total_value
@@ -388,13 +395,20 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
         "terminal_growth": terminal_growth, "pv_forecast": pv_forecast,
         "terminal_value": terminal_value, "pv_terminal": pv_terminal,
         "enterprise_value": enterprise_value, "equity_value": equity_value,
-        "cash": cash, "total_debt": debt, "diluted_shares": shares,
+        "cash": cash, "total_debt": debt, "equity_bridge_adjustments": bridge_adjustments,
+        "diluted_shares": shares,
         "diluted_shares_period": m["diluted_shares"]["period_end"],
         "cash_period": m.get("cash_and_equivalents", {}).get("period_end", ""),
         "debt_periods": {metric: m.get(metric, {}).get("period_end", "") for metric in debt_metrics},
         "value_per_share": per_share, "valuation_basis": valuation_basis,
         "calculation_trace": calculation_trace,
-        "source_fact_ids": sorted({item.get("fact_id", "") for item in m.values() if item.get("fact_id")}),
+        "source_fact_ids": sorted({m[key].get("fact_id", "") for key in (
+            ("revenue", "operating_income", "depreciation_and_amortization", "capital_expenditures",
+             "cash_and_equivalents", "short_term_debt", "long_term_debt_current",
+             "long_term_debt_noncurrent", "diluted_shares") if model == "fcff_wacc" else
+            ("revenue", "net_income", "depreciation_and_amortization",
+             "capital_expenditures", "diluted_shares")
+        ) if key in m and m[key].get("fact_id")}),
         "methodology_version": METHODOLOGY_VERSION,
     }
 
