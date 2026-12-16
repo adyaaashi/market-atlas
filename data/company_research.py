@@ -1,0 +1,158 @@
+"""Company-centered acquisition and relationship extraction.
+
+The focal company is searched independently. Organization discovery is performed
+before registry resolution so unregistered counterparties are retained for review.
+"""
+import csv, hashlib, re
+from datetime import datetime, timezone
+from pathlib import Path
+import requests
+
+try:
+    from .article_text import enrich_articles_with_full_text
+    from .relationship_algorithms import extract_relationships
+except ImportError:
+    from article_text import enrich_articles_with_full_text
+    from relationship_algorithms import extract_relationships
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+DOCUMENTS_FILE = DATA / "company_research_documents.csv"
+CANDIDATES_FILE = DATA / "company_research_candidates.csv"
+UNRESOLVED_FILE = DATA / "unresolved_organizations.csv"
+GDELT_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc"
+DOCUMENT_FIELDS = ["document_id","focal_entity_id","focal_company","source_name","source_type","trust_tier","title","published","url","domain","language","summary","full_text","collected_at","collection_method"]
+CANDIDATE_FIELDS = ["candidate_id","source_id","target_id","source_name","target_name","relationship_type","confidence","review_status","article_title","article_url","published","source_name_publication","matched_entities","discovery_reason","claim_status","relationship_scope","direction","evidence_excerpt","evidence_count","independent_source_count","source_domain","score_components","evidence_items"]
+UNRESOLVED_FIELDS = ["organization_id","focal_entity_id","focal_company","organization_name","first_seen_in","source_url","published","context","resolution_status","matched_entity_id"]
+ORG_SUFFIX = re.compile(r"\b(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|PLC|GmbH|Holdings|Technologies|Technology|Systems|Semiconductor|Networks|Telecom|University|Institute|Bank|Group|Labs|Laboratories|Foundation)\b", re.I)
+CAPITALIZED = re.compile(r"(?<![\w])(?:[A-Z][A-Za-z0-9&'.-]*(?:\s+(?:of|the|and|&|[A-Z][A-Za-z0-9&'.-]*)){0,4})")
+RELATION_CONTEXT = re.compile(r"\b(acquir\w*|merg\w*|partner\w*|alliance|invest\w*|fund\w*|supplier|suppl\w*|manufactur\w*|fabricat\w*|customer|deploy\w*|adopt\w*|host\w*|cloud|compute|integrat\w*|licen[cs]\w*|research collaboration|joint research|co-develop\w*|compet\w*|rival\w*)\b", re.I)
+STOP = {"The","This","That","These","Those","According","However","Meanwhile","Today","Yesterday","Reuters","Bloomberg","The Verge","TechCrunch","United States","Europe","Asia"}
+
+def _read(path):
+    if not path.exists(): return []
+    with path.open(encoding="utf-8-sig", newline="") as handle: return list(csv.DictReader(handle))
+
+def _write(path, fields, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp=path.with_suffix(path.suffix+".tmp")
+    with tmp.open("w",encoding="utf-8",newline="") as handle:
+        writer=csv.DictWriter(handle,fieldnames=fields,extrasaction="ignore")
+        writer.writeheader(); writer.writerows(rows)
+    tmp.replace(path)
+
+def _id(*parts):
+    return hashlib.sha256("|".join(str(p or "") for p in parts).encode()).hexdigest()[:20]
+
+def _aliases(entity):
+    values=[entity.get("name","")]
+    for field in ("aliases","subsidiaries","brands","business_units"):
+        raw=entity.get(field,"") or ""
+        values.extend(raw if isinstance(raw,(list,tuple,set)) else re.split(r"[;|]",raw))
+    return sorted({str(v).strip() for v in values if str(v).strip()},key=len,reverse=True)
+
+def build_company_query(entity):
+    aliases=_aliases(entity)
+    if not aliases: raise ValueError("Selected company has no searchable name or aliases.")
+    phrases=[]
+    for alias in aliases:
+        clean=re.sub(r'["\\\\]'," ",alias).strip()
+        if clean and clean.casefold() not in {p.casefold() for p in phrases}: phrases.append(clean)
+    return "("+" OR ".join(f'"{p}"' for p in phrases[:8])+") sourcelang:english"
+
+def search_company_documents(entity,max_records=100,session=None,timeout=45):
+    """Issue one focused query for the selected company; never batch unrelated companies."""
+    session=session or requests.Session()
+    response=session.get(GDELT_ENDPOINT,params={"query":build_company_query(entity),"mode":"ArtList","format":"json","maxrecords":max(1,min(int(max_records),250)),"sort":"DateDesc","timespan":"1y"},headers={"User-Agent":"MarketAtlas/0.4 (company research)"},timeout=timeout)
+    response.raise_for_status()
+    rows=[]
+    for item in response.json().get("articles",[]):
+        url=(item.get("url") or "").strip()
+        title=re.sub(r"\s+"," ",item.get("title") or "").strip()
+        if not title or not url.startswith(("https://","http://")): continue
+        rows.append({"document_id":_id(entity.get("entity_id"),url),"focal_entity_id":entity.get("entity_id",""),"focal_company":entity.get("name",""),"source_name":item.get("domain") or "GDELT indexed publication","source_type":"independent_discovery","trust_tier":"medium","title":title,"published":item.get("seendate",""),"url":url,"domain":item.get("domain",""),"language":item.get("language") or "English","summary":item.get("excerpt") or "","full_text":"","collected_at":datetime.now(timezone.utc).isoformat(),"collection_method":"gdelt_company_specific"})
+    return rows
+
+def _mentions(sentence, focal, registry):
+    mentions=[]; occupied=[]; aliases_seen=set()
+    for company in registry:
+        for alias in _aliases(company):
+            pattern=re.compile(r"(?<![A-Za-z0-9])"+re.escape(alias)+r"(?![A-Za-z0-9])",re.I)
+            for match in pattern.finditer(sentence):
+                mentions.append({"entity_id":company["entity_id"],"name":company.get("name",alias),"start":match.start(),"end":match.end(),"surface":match.group(0),"registered":True})
+                occupied.append((match.start(),match.end())); aliases_seen.add(alias.casefold())
+    # Unregistered names are accepted conservatively: a legal/institutional
+    # suffix, or a distinctive CamelCase/acronym name, is required.
+    possible=[]
+    for suffix in ORG_SUFFIX.finditer(sentence):
+        boundary=max(sentence.rfind(".",0,suffix.start()),sentence.rfind(";",0,suffix.start()),sentence.rfind(",",0,suffix.start()))+1
+        prefix=sentence[boundary:suffix.end()]
+        spans=list(CAPITALIZED.finditer(prefix))
+        if spans:
+            m=spans[-1]; possible.append((boundary+m.start(),boundary+m.end(),m.group(0)))
+    for match in CAPITALIZED.finditer(sentence):
+        name=match.group(0).strip()
+        if len(name)<3 or name in STOP or len(name.split())>4: continue
+        if re.search(r"[a-z][A-Z]",name) or re.search(r"\b[A-Z]{2,}\b",name):
+            possible.append((match.start(),match.end(),name))
+    for start,end,name in sorted(possible,key=lambda x:(x[0],-(x[1]-x[0]))):
+        if name.casefold() in aliases_seen or any(start<right and end>left for left,right in occupied): continue
+        if name.casefold()==focal.get("name","").casefold(): continue
+        uid="UNRESOLVED:"+_id(name.casefold())
+        mentions.append({"entity_id":uid,"name":name,"start":start,"end":end,"surface":name,"registered":False})
+        occupied.append((start,end)); aliases_seen.add(name.casefold())
+    return sorted(mentions,key=lambda m:(m["start"],m["end"]))
+
+def extract_company_claims(entity,documents,registry):
+    try:
+        from .discover_relationships import classify_claim,source_domain,source_quality
+    except ImportError:
+        from discover_relationships import classify_claim,source_domain,source_quality
+    aliases=_aliases(entity)
+    focal_re=re.compile(r"(?<![A-Za-z0-9])(?:"+"|".join(re.escape(x) for x in aliases)+r")(?![A-Za-z0-9])",re.I)
+    enriched=enrich_articles_with_full_text(documents,limit=min(100,len(documents)))
+    claims=[]; unresolved={}
+    for doc in enriched:
+        corpus="\n".join(x for x in (doc.get("title",""),doc.get("summary",""),doc.get("full_text","")) if x)
+        for sentence in re.split(r"(?<=[.!?])\s+",corpus):
+            if not focal_re.search(sentence) or not RELATION_CONTEXT.search(sentence): continue
+            mentions=_mentions(sentence,entity,registry)
+            if not any(m["entity_id"]==entity["entity_id"] for m in mentions):
+                m=focal_re.search(sentence); mentions.append({"entity_id":entity["entity_id"],"name":entity["name"],"start":m.start(),"end":m.end(),"surface":m.group(0),"registered":True})
+                mentions.sort(key=lambda x:x["start"])
+            if len({m["entity_id"] for m in mentions})<2: continue
+            for claim in extract_relationships(sentence,mentions):
+                left,right=claim["source"],claim["target"]
+                if entity["entity_id"] not in {left["entity_id"],right["entity_id"]}: continue
+                other=right if left["entity_id"]==entity["entity_id"] else left
+                status=classify_claim(sentence,{"start":claim["trigger"]["start"],"end":claim["trigger"]["end"],"trigger":claim["trigger"]["text"]})
+                if status=="negated": continue
+                domain=source_domain(doc.get("url",""))
+                if not other.get("registered"):
+                    key=(entity["entity_id"],other["name"].casefold())
+                    unresolved[key]={"organization_id":other["entity_id"],"focal_entity_id":entity["entity_id"],"focal_company":entity["name"],"organization_name":other["name"],"first_seen_in":doc.get("title",""),"source_url":doc.get("url",""),"published":doc.get("published",""),"context":sentence[:900],"resolution_status":"unmatched_to_registry","matched_entity_id":""}
+                source=entity if left["entity_id"]==entity["entity_id"] else other
+                target=other if left["entity_id"]==entity["entity_id"] else entity
+                claims.append({"candidate_id":"CR"+_id(entity["entity_id"],other["entity_id"],claim["type"],doc.get("url"),sentence)[:14].upper(),"source_id":source["entity_id"],"target_id":target["entity_id"],"source_name":source["name"],"target_name":target["name"],"relationship_type":claim["type"],"confidence":"70.0","review_status":"Needs review - unresolved organization" if not other.get("registered") else "Needs review - company-specific evidence","article_title":doc.get("title",""),"article_url":doc.get("url",""),"published":doc.get("published",""),"source_name_publication":doc.get("source_name",""),"matched_entities":entity["name"]+"; "+other["name"],"discovery_reason":"Company-specific search; explicit relationship predicate in a sentence naming the focal company and extracted organization. Human review required.","claim_status":status,"relationship_scope":"direct","direction":claim.get("direction","undetermined"),"evidence_excerpt":sentence[:900],"evidence_count":"1","independent_source_count":"0","source_domain":domain,"score_components":"{}","evidence_items":"[]"})
+    return claims,list(unresolved.values())
+
+def research_company(entity,registry_entities,max_records=100,session=None):
+    """Search, retain, extract, and persist evidence for one selected company."""
+    fetched=search_company_documents(entity,max_records=max_records,session=session)
+    existing=_read(DOCUMENTS_FILE); by_url={r.get("url"):r for r in existing if r.get("url")}
+    for row in fetched:
+        if row["url"] in by_url:
+            current=by_url[row["url"]]
+            if len(row["summary"])>len(current.get("summary","")): current["summary"]=row["summary"]
+            current["collected_at"]=row["collected_at"]
+        else: by_url[row["url"]]=row
+    company_docs=[r for r in by_url.values() if r.get("focal_entity_id")==entity.get("entity_id")]
+    _write(DOCUMENTS_FILE,DOCUMENT_FIELDS,list(by_url.values()))
+    new_claims,unmatched=extract_company_claims(entity,company_docs,registry_entities)
+    old_claims={r.get("candidate_id"):r for r in _read(CANDIDATES_FILE) if r.get("candidate_id")}
+    old_claims.update({r["candidate_id"]:r for r in new_claims})
+    _write(CANDIDATES_FILE,CANDIDATE_FIELDS,list(old_claims.values()))
+    unresolved={(r.get("focal_entity_id"),r.get("organization_name","").casefold()):r for r in _read(UNRESOLVED_FILE)}
+    unresolved.update({(r["focal_entity_id"],r["organization_name"].casefold()):r for r in unmatched})
+    _write(UNRESOLVED_FILE,UNRESOLVED_FIELDS,list(unresolved.values()))
+    return {"searched":len(fetched),"stored":len(company_docs),"claims":len(new_claims),"unresolved_organizations":len(unmatched),"documents":company_docs,"candidates":new_claims}
