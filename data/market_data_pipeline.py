@@ -41,6 +41,10 @@ METRICS={
 }
 METRIC_UNITS={metric:("shares" if metric in {"diluted_shares","common_shares_outstanding"} else "USD") for metric in METRICS}
 FORMS={"10-K","10-Q","20-F","40-F","6-K","8-K"}
+# 8-K earnings exhibits can flood companyfacts with repeated quarterly snapshots.
+# Prefer audited annual/quarterly reports for valuation history; 8-Ks remain
+# available in the filing/document monitor but do not crowd out 10-K facts.
+FINANCIAL_FACT_FORMS={"10-K","10-Q","20-F","40-F","6-K"}
 def now(): return datetime.now(timezone.utc).isoformat()
 def read_csv(path):
     if not path.exists(): return []
@@ -240,10 +244,17 @@ def extract_company_facts(payload,entity,ticker,collected_at):
                 entries.append(tagged_item)
         seen=set()
         count=0
-        for item in sorted(entries,key=lambda x:(x.get("filed",""),x.get("end","")),reverse=True):
+        def fact_priority(item):
+            start_date=parse_date(item.get("start",""))
+            end_date=parse_date(item.get("end",""))
+            duration=(end_date-start_date).days+1 if start_date and end_date and end_date>=start_date else 0
+            form_priority={"10-K":5,"20-F":5,"40-F":5,"10-Q":4,"6-K":4}.get(item.get("form",""),0)
+            annual_priority=1 if 350<=duration<=380 else 0
+            return (annual_priority,form_priority,item.get("filed",""),item.get("end",""))
+        for item in sorted(entries,key=fact_priority,reverse=True):
             selected_tag=item.get("_taxonomy_tag","")
             form=item.get("form","")
-            if form not in FORMS or not item.get("end"):
+            if form not in FINANCIAL_FACT_FORMS or not item.get("end"):
                 continue
             period=(item.get("start",""),item["end"],item.get("fp",""),item.get("accn",""),form,unit)
             if period in seen:
@@ -261,7 +272,10 @@ def extract_company_facts(payload,entity,ticker,collected_at):
                 "source_url":archive,"collected_at":collected_at,
             })
             count+=1
-            if count>=24:
+            # Preserve a wider issuer history after prioritizing audited
+            # annual facts, then quarterly reports. This prevents 8-K exhibits
+            # and repeated comparative facts from displacing annual DCF inputs.
+            if count>=48:
                 break
     return out
 
