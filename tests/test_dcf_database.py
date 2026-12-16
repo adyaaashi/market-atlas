@@ -171,3 +171,56 @@ def test_ytd_facts_derive_source_linked_standalone_quarters(tmp_path):
         ).fetchall()
     assert [row["normalized_value"] for row in derived] == [130.0, 160.0, 210.0]
     assert all(len(row["source_fact_ids_json"]) > 2 for row in derived)
+
+
+
+def test_fact_selection_uses_period_end_year_not_sec_filing_fy(tmp_path):
+    database_path = tmp_path / "financial_data.sqlite"
+    initialize_database(database_path)
+    with dcf_database(database_path) as connection:
+        connection.execute(
+            """INSERT INTO dcf_issuers
+               (issuer_id, cik, legal_name, created_at, updated_at)
+               VALUES ('C001', '0001045810', 'NVIDIA Corporation', 'now', 'now')"""
+        )
+        connection.execute(
+            """INSERT INTO dcf_filings
+               (accession, issuer_id, form, filing_date, report_period_end,
+                filing_url, created_at)
+               VALUES ('0001045810-24-000001', 'C001', '10-K', '2024-02-21',
+                       '2024-01-28', 'https://www.sec.gov/example', 'now')"""
+        )
+        connection.execute(
+            """INSERT INTO dcf_raw_facts
+               (raw_fact_id, issuer_id, accession, taxonomy, concept, unit,
+                value_text, numeric_value, period_start, period_end, filed_date,
+                form, fiscal_year, fiscal_period, dimensions_json, source_kind,
+                source_url, source_location, raw_payload_json, ingested_at)
+               VALUES ('raw-capex', 'C001', '0001045810-24-000001', 'us-gaap',
+                       'PaymentsToAcquireProductiveAssets', 'USD', '976000000',
+                       976000000, '2021-02-01', '2022-01-30', '2024-02-21',
+                       '10-K', '2024', 'FY', '{}', 'companyfacts',
+                       'https://www.sec.gov/example', 'PaymentsToAcquireProductiveAssets',
+                       '{}', 'now')"""
+        )
+        connection.execute(
+            """INSERT INTO dcf_normalized_facts
+               (normalized_fact_id, raw_fact_id, issuer_id, canonical_metric,
+                normalized_value, normalized_unit, period_class, fiscal_year,
+                fiscal_period, is_consolidated, transformation, mapping_version,
+                normalizer_version, created_at)
+               VALUES ('norm-capex', 'raw-capex', 'C001', 'capital_expenditures',
+                       976000000, 'USD', 'annual', '2024', 'FY', 1, 'identity',
+                       'test-map', 'test-normalizer', 'now')"""
+        )
+
+    assert rebuild_fact_selections(database_path, "C001") == 1
+    with dcf_database(database_path) as connection:
+        selection = connection.execute(
+            """SELECT fiscal_year, rule_version FROM dcf_fact_selections
+               WHERE issuer_id='C001' AND canonical_metric='capital_expenditures'
+                 AND selection_status='selected'"""
+        ).fetchone()
+
+    assert selection["fiscal_year"] == "2022"
+    assert selection["rule_version"] == "selection-v2"
