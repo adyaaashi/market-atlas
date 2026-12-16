@@ -710,6 +710,7 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
         )
         inline_count = 0
         inline_review_count = 0
+        documents_retrieved = 0
         cutoff_year = datetime.now(timezone.utc).year - analysis_years
         for filing in filings:
             if filing.get("form") not in FINANCIAL_FORMS:
@@ -729,6 +730,7 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
                 )
                 inline_count += inline_facts
                 inline_review_count += inline_reviews
+                documents_retrieved += 1
                 connection.execute(
                     """INSERT OR REPLACE INTO dcf_filing_artifacts
                        (artifact_id, accession, artifact_type, media_type, source_url,
@@ -769,6 +771,7 @@ def archive_issuer(session: requests.Session, issuer: dict[str, str],
         "entity_id": issuer["entity_id"], "company": issuer["name"], "cik": cik,
         "filings_discovered": len(filings), "filings_upserted": filing_count,
         "selected_fact_periods": selected_count,
+        "filing_documents_retrieved": documents_retrieved,
         "facts_ingested": facts_count, "review_items_created": review_count,
     }
 
@@ -876,6 +879,8 @@ def refresh_all(database_path: Path = DATABASE_PATH,
         "filings_discovered": sum(item["filings_discovered"] for item in results),
         "facts_ingested": sum(item["facts_ingested"] for item in results),
         "review_items_created": sum(item["review_items_created"] for item in results),
+        "selected_fact_periods": sum(item["selected_fact_periods"] for item in results),
+        "filing_documents_retrieved": sum(item["filing_documents_retrieved"] for item in results),
     }
     with dcf_database(database_path) as connection:
         connection.execute(
@@ -892,7 +897,8 @@ def refresh_all(database_path: Path = DATABASE_PATH,
         "companies_needing_cik_resolution": sum(not row["cik"] for row in universe),
         "companies_refreshed": len(results), "errors": errors,
         **{key: sum(item[key] for item in results) for key in
-           ("filings_discovered", "facts_ingested", "review_items_created")},
+           ("filings_discovered", "facts_ingested", "review_items_created",
+            "selected_fact_periods", "filing_documents_retrieved")},
         "issuer_results": results,
     }
 
