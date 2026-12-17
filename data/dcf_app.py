@@ -395,7 +395,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     ticker_by_id = {
         row.get("entity_id", ""): row.get("ticker", "")
         for row in ticker_rows
-        if row.get("enabled", "").casefold() in {"true", "1", "yes"}
+        if row.get("market_enabled", row.get("enabled", "")).casefold() in {"true", "1", "yes"}
     }
     selected_name = st.selectbox("Company", [item["name"] for item in companies], key="dcf_company")
     company = next(item for item in companies if item["name"] == selected_name)
