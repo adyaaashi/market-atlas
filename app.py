@@ -431,8 +431,8 @@ with title_col:
 
 NAVIGATION_GROUPS = {
     "Explore": ["Market Map", "Company Explorer", "News Monitor"],
-    "Analyze": ["Stock Similarity", "DCF Valuation"],
-    "Additional Structure": ["Relationship Tracker", "Ecosystem Graph", "Relationship Evaluation", "Methodology", "About"],
+    "Analyze": ["Stock Similarity", "DCF Valuation", "Methodology"],
+    "Additional Structure": ["Relationship Tracker", "Ecosystem Graph", "Relationship Evaluation", "About"],
 }
 LEGACY_PAGE_ALIASES = {
     "Company View": "Company Explorer",
