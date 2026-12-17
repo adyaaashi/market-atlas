@@ -6,6 +6,8 @@ The DCF workspace is an analytical valuation tool for tracked public companies. 
 
 All financial facts are stored in USD or shares as reported. Market Atlas does not convert currencies. The initial SEC collector uses the SEC Company Facts API and selected US-GAAP / DEI taxonomy tags; issuer coverage varies, especially for foreign private issuers and companies that use custom tags.
 
+**Current interface status:** The DCF page currently exposes two models: FCFE discounted at cost of equity and owner earnings discounted at cost of equity. The FCFF/WACC section below documents a retained legacy engine path; it is not selectable in the current interface. Market Atlas intentionally does not retrieve or display a current market price in DCF, so the legacy FCFF/WACC path is not presented as an available valuation workflow.
+
 ## Historical data controls
 
 - Raw SEC Company Facts observations and filing-level Inline XBRL facts are archived in the dedicated SQLite financial database; source filing metadata and cached artifacts are retained separately.
@@ -20,7 +22,7 @@ All financial facts are stored in USD or shares as reported. Market Atlas does n
 
 The DCF interface also displays multiple annual observations where available so assumptions can be compared with reported historical trends.
 
-## Model 1: Unlevered FCFF discounted at WACC
+## Legacy engine model (not currently selectable): Unlevered FCFF discounted at WACC
 
 Annual unlevered free cash flow:
 
@@ -65,13 +67,13 @@ WACC = E/(E+D+P) × Ke
      + P/(E+D+P) × Kp
 ```
 
-- The current share price must have a source URL and source date.
+- The legacy FCFF/WACC engine path would require a current share price with a source URL and source date; the current DCF interface does not collect this input and does not expose this model.
 - Common shares outstanding are acquired from the SEC DEI taxonomy and used for market capitalization.
 - Diluted weighted-average shares are used for per-share valuation.
 - Debt is the sum of collected short-term debt, current long-term debt, and non-current long-term debt components. If a required component is not reported, WACC is blocked rather than assuming it is zero.
 - Preferred equity is included in the WACC capital weights when non-zero; a sourced preferred cost of capital is then required. If no preferred equity exists, explicitly enter zero and explain the basis.
 - The Year 1 forecast cash tax rate is used for the debt tax shield.
-- Pre-tax cost of debt, risk-free rate, beta, equity risk premium, and share price are explicit, individually sourced assumptions.
+- For the legacy FCFF/WACC path, pre-tax cost of debt, risk-free rate, beta, equity risk premium, and share price are explicit, individually sourced assumptions. This path is not available in the current interface.
 
 ## Model 2: Levered FCFE discounted at cost of equity
 
@@ -135,7 +137,7 @@ Saved valuation runs additionally record the company, model, base period, method
 
 ## Refresh and run
 
-From the DCF Valuation page, use **Refresh SEC financial data for all mapped companies** to run the SEC-only collection pass. This updates raw company facts and the normalized analytical file. No paid market-data API is required.
+From the DCF Valuation page, use **Build / refresh complete SEC financial archive** to run the dedicated filing-history and Company Facts archive refresh. This is a separate operation from the legacy CSV refresh control. Do not run either refresh merely to open the application; SEC collection can take several minutes and should be intentional. No paid market-data API is required.
 
 To run the app locally:
 
