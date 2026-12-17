@@ -1,5 +1,6 @@
 import base64
 import csv
+import json
 import math
 import sys
 from pathlib import Path
@@ -111,6 +112,7 @@ from event_intelligence import build_events
 from market_views import build_sector_view, build_company_view
 from financial_analysis import build_financial_profile
 from data_quality import build_data_quality_report
+from relationship_taxonomy import normalize_relationship_record
 from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
 from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
@@ -205,7 +207,7 @@ def safe_text(value, fallback="Not provided"):
 
 try:
     nodes = load_csv(ENTITIES_FILE)
-    relationships = load_csv(RELATIONSHIPS_FILE)
+    relationships = [normalize_relationship_record(row) for row in load_csv(RELATIONSHIPS_FILE)]
 except (OSError, csv.Error) as error:
     st.error(f"Market Atlas could not read its database: {error}")
     st.stop()
@@ -247,6 +249,7 @@ try:
 except Exception as discovery_error:
     discovered_candidates = load_csv(CANDIDATES_FILE)
     st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
+discovered_candidates = [normalize_relationship_record(row) for row in discovered_candidates]
 def intelligence_fingerprint():
     watched_files = [
         ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE
@@ -408,7 +411,9 @@ source_state_rows = load_csv(DATA_DIR / "source_state.csv")
 collection_run_rows = load_csv(DATA_DIR / "collection_runs.csv")
 data_quality = build_data_quality_report(
     collected_documents, nodes, source_state_rows, collection_run_rows,
-    normalized_financials
+    normalized_financials, relationships=valid_relationships,
+    relationship_candidates=discovered_candidates,
+    relationship_evidence=relationship_evidence,
 )
 event_documents = list(collected_documents)
 for signal in signal_rows:
@@ -976,6 +981,16 @@ elif page == "News Monitor":
         "Collected source documents and summaries. A collected record is not automatically relevant, "
         "independently verified, or an endorsement of its claims."
     )
+    market_context_article_count = sum(
+        1 for article in articles
+        if article.get("coverage_scope") == "market_context"
+    )
+    if market_context_article_count:
+        st.info(
+            f"{market_context_article_count} market-context documents are included. "
+            "Documents without a tracked-company mention remain review-only and may appear as sector research leads; "
+            "they are not direct company evidence."
+        )
     if not articles:
         st.info("No source documents have been collected yet. Use the refresh action in Source Intelligence when a source is due.")
     else:
@@ -1006,7 +1021,7 @@ elif page == "News Monitor":
             with st.expander(title):
                 st.caption(
                     f"{safe_text(article.get('source_name', ''))} · "
-                    f"{safe_text(article.get('published', ''), 'Publication date unavailable')}"
+                    f"{safe_text(article.get('published', ''), 'Publication date unavailable')}" + ( " · Market context — sector review only" if article.get("coverage_scope") == "market_context" else "" )
                 )
                 if article.get("summary"):
                     st.write(article["summary"][:1200])
@@ -1026,7 +1041,7 @@ elif page == "News Monitor":
                 )
                 st.write(
                     f"**{source.get('name', source.get('source_id', 'Source'))}** · "
-                    f"{state} · {source.get('source_type', 'Unclassified')}"
+                    f"{state} · {source.get('source_type', 'Unclassified')} · {source.get('coverage_scope', 'company').replace('_', ' ')}"
                 )
 
 
@@ -1035,12 +1050,13 @@ elif page == "Source Intelligence":
     st.title("Source Intelligence")
     st.caption("Company-organized findings extracted from collected source titles and summaries. Every finding links back to its originating article; extracted mentions are not independently verified facts.")
 
-    quality_cols = st.columns(4)
+    quality_cols = st.columns(5)
     quality_cols[0].metric("Collected documents", data_quality["document_count"])
     quality_cols[1].metric("Accepted", data_quality["status_counts"].get("accepted", 0))
     quality_cols[2].metric("Needs review", data_quality["status_counts"].get("needs_review", 0))
     quality_cols[3].metric("Companies with financials",
                            f"{data_quality['companies_with_financials']} / {len(data_quality['company_coverage'])}")
+    quality_cols[4].metric("Market-context documents", data_quality["market_context_document_count"])
     with st.expander("Document freshness"):
         st.dataframe([{"Publication age": label, "Documents": count}
                       for label, count in data_quality["freshness"].items()],
@@ -1052,15 +1068,86 @@ elif page == "Source Intelligence":
                        "Latest publication": row["latest_publication"]}
                       for row in data_quality["source_coverage"]],
                      use_container_width=True, hide_index=True)
-    with st.expander("Company coverage gaps"):
-        st.dataframe([{"Company": row["company"], "Documents": row["documents"],
-                       "Independent source domains": row["independent_source_domains"],
-                       "Latest publication": row["latest_publication"]}
-                      for row in data_quality["company_coverage"]],
-                     use_container_width=True, hide_index=True)
+    coverage = data_quality["coverage_summary"]
+    coverage_cols = st.columns(4)
+    coverage_cols[0].metric("Strong profiles", coverage["strong"])
+    coverage_cols[1].metric("Developing", coverage["developing"])
+    coverage_cols[2].metric("Limited", coverage["limited"])
+    coverage_cols[3].metric("Average coverage score", f'{coverage["average_score"]}/100')
+    with st.expander("Company intelligence coverage and research priorities", expanded=True):
+        st.caption(
+            "Coverage measures the depth and diversity of available evidence, not company quality. "
+            "Profiles are ranked from weakest to strongest so research effort can be directed at the largest gaps."
+        )
+        st.dataframe([{
+            "Company": row["company"],
+            "Coverage score": row["coverage_score"],
+            "Status": row["coverage_tier"],
+            "Accepted docs": row["accepted_documents"],
+            "Review-only docs": row["review_documents"],
+            "Accepted independent domains": row["accepted_independent_source_domains"],
+            "Core financial metrics": f'{len(row["financial_metrics"])}/6',
+            "Evidence-backed relationships": row["evidence_backed_relationships"],
+            "Depth score": row["coverage_components"]["document_depth"],
+            "Diversity score": row["coverage_components"]["source_diversity"],
+            "Freshness score": row["coverage_components"]["freshness"],
+            "Financial score": row["coverage_components"]["financial_breadth"],
+            "Relationship score": row["coverage_components"]["documented_relationships"],
+            "Latest accepted source": row["latest_accepted_publication"],
+        } for row in data_quality["company_coverage"]],
+            use_container_width=True, hide_index=True)
+        priority_rows = [row for row in data_quality["company_coverage"] if row["coverage_gaps"]]
+        if priority_rows:
+            selected_priority = st.selectbox(
+                "Inspect a company's missing evidence",
+                [row["company"] for row in priority_rows],
+                key="coverage_gap_company",
+            )
+            selected_coverage = next(row for row in priority_rows if row["company"] == selected_priority)
+            st.write("**Research gaps for " + selected_priority + "**")
+            for gap in selected_coverage["coverage_gaps"]:
+                st.markdown("- " + gap)
+            with st.expander("How the coverage score is calculated"):
+                st.markdown(
+                    "- **25% source depth:** accepted documents count fully; review-only documents count at 35%. Target: 8 accepted-equivalent documents.\n"
+                    "- **20% source diversity:** distinct independent publisher domains among accepted documents (excluding company-controlled and regulatory sources). Target: 3.\n"
+                    "- **15% freshness:** age of the latest accepted document; full credit through 30 days, declining to zero after one year.\n"
+                    "- **20% financial breadth:** coverage of six core financial metrics.\n"
+                    "- **20% relationship evidence:** documented company-to-company relationships with linked evidence. Target: 3.\n\n"
+                    "A missing relationship means the platform lacks qualifying evidence; it does not prove that no relationship exists."
+                )
         if data_quality["companies_without_documents"]:
             st.warning("No collected documents currently match: " +
                        ", ".join(data_quality["companies_without_documents"]))
+
+    with st.expander("Relationship taxonomy and classification quality"):
+        recorded_audit = data_quality["relationship_type_audit"]
+        candidate_audit = data_quality["candidate_type_audit"]
+        canonical_rows = [
+            {"Canonical relationship": kind, "Recorded rows": count}
+            for kind, count in recorded_audit["canonical_counts"].items()
+        ]
+        st.dataframe(canonical_rows, use_container_width=True, hide_index=True)
+        st.caption(
+            "Structural entity-graph predicates, neutral market-overlap leads, "
+            "and unknown labels are counted separately; none are silently treated "
+            "as one of the ten direct company relationship types."
+        )
+        audit_cols = st.columns(4)
+        audit_cols[0].metric("Structural predicates", sum(recorded_audit["structural_type_counts"].values()))
+        audit_cols[1].metric("Legacy labels", sum(recorded_audit["legacy_alias_counts"].values()))
+        audit_cols[2].metric("Unknown recorded labels", sum(recorded_audit["unknown_type_counts"].values()))
+        audit_cols[3].metric("Market-overlap leads", sum(candidate_audit["investigative_lead_counts"].values()))
+        if recorded_audit["legacy_alias_counts"] or recorded_audit["unknown_type_counts"]:
+            st.warning(
+                "Relationship registry labels need review: "
+                + str({
+                    "legacy_aliases": recorded_audit["legacy_alias_counts"],
+                    "unknown": recorded_audit["unknown_type_counts"],
+                })
+            )
+        if candidate_audit["unknown_type_counts"]:
+            st.warning("Unknown candidate labels: " + str(candidate_audit["unknown_type_counts"]))
 
     company_nodes = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
@@ -1255,7 +1342,7 @@ elif page == "Sector View":
         c1.metric("Mapped companies", selected_sector["company_count"])
         c2.metric("Subsectors", len(selected_sector["subsectors"]))
         c3.metric("Recorded connections", sum(selected_sector["relationship_counts"].values()))
-        c4.metric("Observed events", len(selected_sector["events"]))
+        c4.metric("Events and context leads", len(selected_sector["events"]))
         st.subheader("Sector structure")
         for sub in selected_sector["subsectors"]:
             with st.expander(f"{sub['name']} · {len(sub['company_ids'])} mapped companies"):
@@ -1273,13 +1360,27 @@ elif page == "Sector View":
                          use_container_width=True, hide_index=True)
         else:
             st.info("No recorded company-to-company relationships currently intersect this sector.")
-        st.subheader("Events affecting mapped companies")
+        st.subheader("Sector events and context leads")
         if selected_sector["events"]:
             for event in selected_sector["events"][:20]:
                 with st.expander(f"{event['title']} · {event['last_published']}"):
-                    st.caption(f"{event['event_type']} · {event['impact_direction']} · {event['evidence_count']} evidence record(s)")
+                    if event.get("event_status") == "context_only_review":
+                        st.caption(f"Context-only review lead · {event['event_type']} · keyword-tagged sector relevance")
+                    else:
+                        st.caption(f"Company-linked source event · {event['event_type']} · {event['impact_direction']} · {event['evidence_count']} evidence record(s)")
                     st.write(event["impact_summary"])
-                    st.write("Companies: " + event["company_names"])
+                    if event.get("company_names"):
+                        st.write("Companies: " + event["company_names"])
+                    else:
+                        st.caption("No tracked company is identified in this context-only source.")
+                    try:
+                        evidence_items = json.loads(event.get("evidence_items", "[]"))
+                    except (TypeError, ValueError):
+                        evidence_items = []
+                    for evidence_item in evidence_items:
+                        source_url = evidence_item.get("url", "")
+                        if source_url.startswith(("https://", "http://")):
+                            st.markdown(f"[Open source: {evidence_item.get('source', 'Publisher')}]({source_url})")
         else:
             st.info("No source-backed events have been mapped to this sector yet.")
         st.caption("Sector membership is curated taxonomy. Relationship counts are recorded links, not a measure of economic dependence. Event pathways are hypotheses unless supported by explicit relationship evidence.")

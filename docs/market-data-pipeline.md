@@ -3,7 +3,18 @@
 ## Collection sources
 - GDELT: broad news discovery across tracked companies, queried in small batches with bounded retries and request pacing for HTTP 429/5xx responses.
 - SEC EDGAR: filing metadata and selected standardized XBRL facts (revenue, net income, assets, cash, operating income, and R&D where reported).
-- Official RSS feeds: the configured company and technology feeds.
+- Official company and technology RSS feeds.
+- Official market-context RSS feeds: Federal Reserve press releases and monetary policy, EIA energy reporting and press releases, ECB press releases, and BLS statistical releases. These are marked market-context sources and may be retained as review-only documents without a tracked-company mention.
+
+
+
+## Market-context documents and sector review leads
+
+Sources with coverage_scope=market_context are allowed to retain a document without a tracked-company match. Such a document remains needs_review and receives no company entity ID. Company-scoped sources retain the stricter rule: a document without a tracked-company match is rejected.
+
+Unassigned context documents are compared with the curated keyword lists in subsectors.csv. Matching terms can create context_only_review events attached to sector nodes, including macro/financial conditions and trade/industrial policy. The event stores the matched terms and source URL. These are sector-relevance leads only: they do not establish company exposure, causation, financial impact, or a company-to-company relationship.
+
+The News Monitor labels these records as market context. Sector View separates context-only review leads from company-linked events. Unmatched context documents remain available in the News Monitor but are not forced into a sector.
 
 ## SEC issuer crosswalk and access
 The entity-to-ticker/CIK mapping is in `company_tickers.csv`. The collector uses this local crosswalk and the SEC's `data.sec.gov` submissions and company-facts endpoints.
@@ -71,7 +82,13 @@ The 0-100 score is a type-specific review-priority score, not a probability or v
 ```bash
 python data/market_data_pipeline.py --max-companies 30 --max-articles 100
 ```
-Use `--skip-sec` to test news collectors alone. SEC and GDELT failures are logged per source and do not stop remaining collectors.
+
+To test only the new macro/market-context feeds without collecting SEC filings or querying GDELT:
+
+```bash
+python data/market_data_pipeline.py --source-ids S014,S015,S016,S017,S018,S019 --max-articles 100
+```
+Use `--skip-sec` to test news collectors alone. Use `--source-ids` to restrict a run to selected enabled feeds. SEC and GDELT failures are logged per source and do not stop remaining collectors.
 
 ## Known limitations
 SEC facts cover mapped public issuers only; private companies and some foreign issuers lack equivalent coverage. GDELT is a discovery index and may omit publishers or snippets. The normalizer does not yet perform currency conversion, scale conversion, comprehensive fiscal-calendar reconciliation, or formal restatement adjudication. Scheduling remains deferred until live collection is reliable.

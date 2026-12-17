@@ -24,8 +24,20 @@ class PipelineTests(unittest.TestCase):
         ]
         feed = SimpleNamespace(entries=entries, bozo=False)
         with patch.object(p.feedparser, "parse", return_value=feed):
-            rows = p.collect_rss({"source_id":"T","name":"Test","source_type":"news","trust_tier":"high","endpoint":"https://example.com/feed"}, 2)
+            rows = p.collect_rss({"source_id":"T","name":"Test","source_type":"regulatory","coverage_scope":"market_context","trust_tier":"high","endpoint":"https://example.com/feed"}, 2)
         self.assertEqual([row["title"] for row in rows], ["Newest", "Middle"])
+        self.assertEqual({row["coverage_scope"] for row in rows}, {"market_context"})
+
+    def test_source_selection_can_limit_collection_to_requested_enabled_feeds(self):
+        sources = [
+            {"source_id": "S014", "name": "Federal Reserve"},
+            {"source_id": "S016", "name": "EIA"},
+            {"source_id": "S_GDELT", "name": "GDELT"},
+        ]
+        selected = p.select_sources_by_id(sources, ["S014", "S016"])
+        self.assertEqual([row["source_id"] for row in selected], ["S014", "S016"])
+        with self.assertRaisesRegex(ValueError, "Unknown or disabled"):
+            p.select_sources_by_id(sources, ["S999"])
 
     def test_alias_detection(self):
         self.assertEqual(
@@ -52,6 +64,20 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(d["filter_status"], "rejected")
         self.assertIn("duplicate_url", d["filter_reasons"])
         self.assertIn("no_tracked_company_match", d["filter_reasons"])
+
+    def test_market_context_without_company_match_is_retained_for_sector_review(self):
+        d = p.filter_document({
+            "source_id": "MACRO", "source_name": "Official macro source",
+            "source_type": "regulatory", "coverage_scope": "market_context",
+            "trust_tier": "high", "title": "Electricity demand rises as data centers expand",
+            "url": "https://macro.example/electricity", "published": "2026-12-14",
+            "summary": "The report discusses electricity demand and data center expansion.",
+            "language": "English",
+        }, self.entities, set(), "2026-12-15T00:00:00+00:00")
+        self.assertEqual(d["filter_status"], "needs_review")
+        self.assertEqual(d["entity_ids"], "")
+        self.assertEqual(d["coverage_scope"], "market_context")
+        self.assertIn("unassigned_market_context_requires_sector_review", d["filter_reasons"])
 
     def test_signal_is_not_misrepresented_as_fact(self):
         d = {

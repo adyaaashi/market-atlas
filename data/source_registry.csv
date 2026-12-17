@@ -1,16 +1,22 @@
-source_id,name,source_type,collector,endpoint,trust_tier,enabled,refresh_minutes,coverage
-S_GDELT,GDELT Global News Database,news_aggregator,gdelt,https://api.gdeltproject.org/api/v2/doc/doc,medium,true,60,Global news discovery across tracked companies
-S_SEC,SEC EDGAR,regulatory,sec,https://data.sec.gov,high,true,360,Public issuer filings and standardized XBRL facts
-S001,OpenAI News,official_company,rss,https://openai.com/news/rss.xml,high,true,360,OpenAI announcements
-S002,NVIDIA Blog,official_company,rss,https://blogs.nvidia.com/feed/,high,true,360,NVIDIA announcements
-S003,Hugging Face Blog,official_company,rss,https://huggingface.co/blog/feed.xml,high,true,360,AI ecosystem announcements
-S004,AWS Machine Learning Blog,official_company,rss,https://aws.amazon.com/blogs/machine-learning/feed/,high,true,360,AWS announcements
-S005,Microsoft Azure,official_company,rss,https://azure.microsoft.com/en-us/blog/feed/,high,true,360,Microsoft Azure announcements
-S006,Microsoft Official Blog,official_company,rss,https://blogs.microsoft.com/feed/,high,true,360,Microsoft announcements
-S007,Google DeepMind,official_company,rss,https://deepmind.google/blog/rss.xml,high,true,360,Google DeepMind announcements
-S008,Google AI,official_company,rss,https://blog.google/technology/ai/rss/,high,true,360,Google AI announcements
-S009,The Verge,independent_publisher,rss,https://www.theverge.com/rss/index.xml,high,true,180,Independent technology reporting across platforms and AI
-S010,TechCrunch,independent_publisher,rss,https://techcrunch.com/feed/,high,true,180,Technology company reporting funding products and partnerships
-S011,Ars Technica,independent_publisher,rss,https://feeds.arstechnica.com/arstechnica/index,high,true,180,Technology reporting and technical analysis
-S012,MIT Technology Review,independent_publisher,rss,https://www.technologyreview.com/feed/,high,true,180,Independent technology research and industry reporting
-S013,CNBC Technology,independent_publisher,rss,https://www.cnbc.com/id/100003114/device/rss/rss.html,high,true,180,Technology business and market reporting
+source_id,name,source_type,collector,endpoint,trust_tier,enabled,refresh_minutes,coverage,coverage_scope
+S_GDELT,GDELT Global News Database,news_aggregator,gdelt,https://api.gdeltproject.org/api/v2/doc/doc,medium,true,60,Global news discovery across tracked companies,company
+S_SEC,SEC EDGAR,regulatory,sec,https://data.sec.gov,high,true,360,Public issuer filings and standardized XBRL facts,company
+S001,OpenAI News,official_company,rss,https://openai.com/news/rss.xml,high,true,360,OpenAI announcements,company
+S002,NVIDIA Blog,official_company,rss,https://blogs.nvidia.com/feed/,high,true,360,NVIDIA announcements,company
+S003,Hugging Face Blog,official_company,rss,https://huggingface.co/blog/feed.xml,high,true,360,AI ecosystem announcements,company
+S004,AWS Machine Learning Blog,official_company,rss,https://aws.amazon.com/blogs/machine-learning/feed/,high,true,360,AWS announcements,company
+S005,Microsoft Azure,official_company,rss,https://azure.microsoft.com/en-us/blog/feed/,high,true,360,Microsoft Azure announcements,company
+S006,Microsoft Official Blog,official_company,rss,https://blogs.microsoft.com/feed/,high,true,360,Microsoft announcements,company
+S007,Google DeepMind,official_company,rss,https://deepmind.google/blog/rss.xml,high,true,360,Google DeepMind announcements,company
+S008,Google AI,official_company,rss,https://blog.google/technology/ai/rss/,high,true,360,Google AI announcements,company
+S009,The Verge,independent_publisher,rss,https://www.theverge.com/rss/index.xml,high,true,180,Independent technology reporting across platforms and AI,company
+S010,TechCrunch,independent_publisher,rss,https://techcrunch.com/feed/,high,true,180,Technology company reporting funding products and partnerships,company
+S011,Ars Technica,independent_publisher,rss,https://feeds.arstechnica.com/arstechnica/index,high,true,180,Technology reporting and technical analysis,company
+S012,MIT Technology Review,independent_publisher,rss,https://www.technologyreview.com/feed/,high,true,180,Independent technology research and industry reporting,company
+S013,CNBC Technology,independent_publisher,rss,https://www.cnbc.com/id/100003114/device/rss/rss.html,high,true,180,Technology business and market reporting,company
+S014,Federal Reserve Press Releases,regulatory,rss,https://www.federalreserve.gov/feeds/press_all.xml,high,true,360,Federal Reserve policy regulation financial stability and macroeconomic developments,market_context
+S015,Federal Reserve Monetary Policy,regulatory,rss,https://www.federalreserve.gov/feeds/press_monetary.xml,high,true,360,Monetary policy decisions statements and implementation,market_context
+S016,EIA Today in Energy,regulatory,rss,https://www.eia.gov/rss/todayinenergy.xml,high,true,360,Energy production consumption electricity oil natural gas and renewables,market_context
+S017,EIA Press Releases,regulatory,rss,https://www.eia.gov/rss/press_rss.xml,high,true,360,Official energy data releases and market developments,market_context
+S018,European Central Bank Press Releases,regulatory,rss,https://www.ecb.europa.eu/rss/press.html,high,true,360,European monetary policy financial stability and macroeconomic developments,market_context
+S019,Bureau of Labor Statistics Latest Numbers,regulatory,rss,https://www.bls.gov/feed/bls_latest.rss,high,true,360,Official labor market inflation productivity and employment statistics,market_context

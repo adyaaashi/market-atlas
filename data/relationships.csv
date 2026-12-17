@@ -28,10 +28,10 @@ R026,C010,T005,develops,OpenAI develops foundation models,Illustrative
 R027,C011,T005,develops,Anthropic develops foundation models,Illustrative
 R028,C003,T005,develops,Alphabet develops foundation models,Illustrative
 R029,C002,T005,develops,Microsoft develops foundation models,Illustrative
-R030,C014,C001,co_develops_memory,SK hynix and NVIDIA announced a multiyear partnership to co-develop next-generation memory for NVIDIA AI platforms,Documented
-R031,C005,C006,manufacturing_partner,TSMC manufactures wafers for AMD microprocessor and GPU products at 7nm and smaller nodes,Documented
+R030,C014,C001,strategic_partnership,SK hynix and NVIDIA announced a multiyear partnership to co-develop next-generation memory for NVIDIA AI platforms,Documented
+R031,C005,C006,manufacturing_or_supply,TSMC manufactures wafers for AMD microprocessor and GPU products at 7nm and smaller nodes,Documented
 R032,C002,C010,strategic_partnership,Microsoft and OpenAI maintain a strategic partnership; Microsoft remains a major investor in OpenAI,Documented
-R033,C004,C011,compute_partnership,Amazon provides AWS compute capacity used by Anthropic to train and deploy Claude,Documented
+R033,C004,C011,compute_or_cloud,Amazon provides AWS compute capacity used by Anthropic to train and deploy Claude,Documented
 R034,C013,C026,competition,Nokia's 2024 Form 20-F identifies Samsung among its main competitors in radio access networks; this is segment-specific competition involving Samsung Networks.,Documented
 R035,C025,C026,competition,Nokia's 2024 Form 20-F identifies Ericsson among its main competitors in radio access networks.,Documented
 R036,C022,C026,competition,Nokia's 2024 Form 20-F identifies Huawei among its main competitors in radio access networks.,Documented
