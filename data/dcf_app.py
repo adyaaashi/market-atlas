@@ -26,7 +26,10 @@ ACTIVE_MODEL_LABELS = {key: value for key, value in _ALL_MODEL_LABELS.items() if
 
 
 def _fetch_nasdaq_latest_quote(symbol: str) -> dict:
-    """Read Nasdaq's public quote-page last-sale field; not a licensed market-data feed."""
+    """Fetch a latest reported price, falling back to Yahoo Finance if Nasdaq times out.
+
+    Both endpoints are public, unofficial interfaces rather than licensed market-data feeds.
+    """
     import math
     import re
     import requests
@@ -34,40 +37,84 @@ def _fetch_nasdaq_latest_quote(symbol: str) -> dict:
     clean_symbol = re.sub(r"[^A-Z0-9.-]", "", str(symbol or "").upper())
     if not clean_symbol:
         raise ValueError("No valid market ticker is mapped.")
+
     headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
         "Accept": "application/json, text/plain, */*",
-        "Origin": "https://www.nasdaq.com",
-        "Referer": "https://www.nasdaq.com/",
     }
-    response = requests.get(
-        f"https://api.nasdaq.com/api/quote/{clean_symbol}/info",
-        params={"assetclass": "stocks"}, headers=headers, timeout=12,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    data = payload.get("data") or {}
-    primary = data.get("primaryData") or {}
-    raw_price = primary.get("lastSalePrice")
-    if isinstance(raw_price, str):
-        raw_price = raw_price.replace("$", "").replace(",", "").strip()
-    try:
-        price = float(raw_price)
-    except (TypeError, ValueError):
-        price = None
-    if price is None or not math.isfinite(price) or price <= 0:
-        raise ValueError(f"Nasdaq did not return a usable last-sale price for {clean_symbol}.")
-    realtime_value = data.get("isRealTime", primary.get("isRealTime"))
-    is_realtime = realtime_value is True or str(realtime_value).strip().casefold() in {"true", "1", "yes"}
-    return {
-        "symbol": clean_symbol,
-        "price": price,
-        "is_realtime": is_realtime,
-        "market_status": data.get("marketStatus") or "Unknown",
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
-        "provider": "Nasdaq quote page",
-    }
+    failures = []
 
+    # Primary source: Nasdaq quote-page endpoint.
+    try:
+        response = requests.get(
+            f"https://api.nasdaq.com/api/quote/{clean_symbol}/info",
+            params={"assetclass": "stocks"},
+            headers={**headers, "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"},
+            timeout=(3.05, 6),
+        )
+        response.raise_for_status()
+        payload = response.json()
+        data = payload.get("data") or {}
+        primary = data.get("primaryData") or {}
+        raw_price = primary.get("lastSalePrice")
+        if isinstance(raw_price, str):
+            raw_price = raw_price.replace("$", "").replace(",", "").strip()
+        price = float(raw_price)
+        if not math.isfinite(price) or price <= 0:
+            raise ValueError("Nasdaq returned no usable last-sale price.")
+        realtime_value = data.get("isRealTime", primary.get("isRealTime"))
+        is_realtime = realtime_value is True or str(realtime_value).strip().casefold() in {"true", "1", "yes"}
+        return {
+            "symbol": clean_symbol,
+            "price": price,
+            "is_realtime": is_realtime,
+            "market_status": data.get("marketStatus") or "Unknown",
+            "retrieved_at": datetime.now(timezone.utc).isoformat(),
+            "provider": "Nasdaq quote page",
+        }
+    except Exception as exc:
+        failures.append(f"Nasdaq: {type(exc).__name__}")
+
+    # Fallback: Yahoo's chart response exposes its latest regular-market price.
+    # Its timestamp is retained so stale data is not presented as a fresh trade.
+    try:
+        response = requests.get(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_symbol}",
+            params={"range": "1d", "interval": "1m"},
+            headers=headers,
+            timeout=(3.05, 8),
+        )
+        response.raise_for_status()
+        chart = (response.json().get("chart") or {})
+        result = (chart.get("result") or [None])[0]
+        if not result:
+            raise ValueError("Yahoo returned no chart data.")
+        meta = result.get("meta") or {}
+        raw_price = meta.get("regularMarketPrice")
+        if raw_price is None:
+            quotes = ((result.get("indicators") or {}).get("quote") or [{}])[0]
+            closes = quotes.get("close") or []
+            raw_price = next((value for value in reversed(closes) if value is not None), None)
+        price = float(raw_price)
+        if not math.isfinite(price) or price <= 0:
+            raise ValueError("Yahoo returned no usable market price.")
+        market_timestamp = meta.get("regularMarketTime")
+        return {
+            "symbol": clean_symbol,
+            "price": price,
+            "is_realtime": False,
+            "market_status": "Yahoo regular-market price; timing not guaranteed",
+            "retrieved_at": (
+                datetime.fromtimestamp(market_timestamp, timezone.utc).isoformat()
+                if isinstance(market_timestamp, (int, float))
+                else datetime.now(timezone.utc).isoformat()
+            ),
+            "provider": "Yahoo Finance chart",
+        }
+    except Exception as exc:
+        failures.append(f"Yahoo Finance: {type(exc).__name__}")
+
+    raise RuntimeError("Quote providers unavailable (" + "; ".join(failures) + ").")
 
 MODEL_DESCRIPTIONS = {
     "fcfe_cost_equity": (
