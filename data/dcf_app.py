@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+import sqlite3
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
@@ -430,6 +431,41 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             st.warning(f"SQLite financial facts could not be loaded; using the legacy dataset: {database_error}")
     snapshot = build_financial_snapshot(company_facts)
     st.caption(f"Financial input source: {financial_data_source} · {len(company_facts):,} eligible source observations")
+
+    # Portfolio-wide coverage makes it possible to judge the DCF module against
+    # the whole archived issuer set rather than a single hand-picked company.
+    if archive_db_path.exists():
+        with st.expander("Portfolio-wide valuation coverage", expanded=False):
+            try:
+                with sqlite3.connect(archive_db_path) as coverage_connection:
+                    issuer_rows = coverage_connection.execute(
+                        "SELECT issuer_id, legal_name FROM dcf_issuers ORDER BY legal_name"
+                    ).fetchall()
+                portfolio_rows = []
+                for issuer_id_row, issuer_name in issuer_rows:
+                    issuer_facts = load_dcf_facts(archive_db_path, issuer_id_row)
+                    issuer_snapshot = build_financial_snapshot(issuer_facts)
+                    portfolio_row = {"Company": issuer_name, "Selected annual period": issuer_snapshot.get("base_period") or "—"}
+                    for portfolio_model in ("fcfe_cost_equity", "owner_earnings"):
+                        suggested = pd.DataFrame(_parameter_rows(portfolio_model, 5, issuer_snapshot))
+                        suggested_assumptions, _, _ = _parse_editor(portfolio_model, suggested, 5)
+                        portfolio_result = calculate_dcf(portfolio_model, issuer_snapshot, suggested_assumptions)
+                        portfolio_row[MODEL_LABELS[portfolio_model]] = (
+                            f"${portfolio_result['value_per_share']:,.2f}"
+                            if portfolio_result.get("status") == "calculated"
+                            else "Blocked: " + "; ".join(portfolio_result.get("errors", [])[:2])
+                        )
+                    portfolio_rows.append(portfolio_row)
+                calculated_fcfe = sum(1 for row in portfolio_rows if row[MODEL_LABELS["fcfe_cost_equity"]].startswith("$"))
+                calculated_owner = sum(1 for row in portfolio_rows if row[MODEL_LABELS["owner_earnings"]].startswith("$"))
+                st.metric("Archived SEC issuers with a calculated per-share value",
+                          f"{calculated_fcfe} FCFE · {calculated_owner} owner earnings",
+                          help=f"Coverage is measured across {len(portfolio_rows)} issuers with resolved SEC CIKs. Values use clearly labelled analyst starting assumptions.")
+                if portfolio_rows:
+                    st.dataframe(portfolio_rows, use_container_width=True, hide_index=True)
+                st.caption("This is a coverage audit, not a recommendation. Forecast and discount-rate assumptions are illustrative starting cases and must be reviewed before relying on any value. The 13 registry companies without resolved SEC CIKs are not included.")
+            except Exception as coverage_error:
+                st.warning(f"Portfolio coverage report could not be built: {coverage_error}")
 
     # Make valuation the first substantive section after company selection.
     # If a user has already calculated a model, show that exact saved-in-session
