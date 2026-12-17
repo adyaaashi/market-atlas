@@ -7,6 +7,10 @@ sentence as an explicit relationship predicate.
 """
 import re
 from itertools import combinations
+try:
+    from .relationship_analytics import evidence_strength_index
+except ImportError:
+    from relationship_analytics import evidence_strength_index
 
 # tuple shape is retained for downstream compatibility:
 # (type, trigger regex, direction class, normalized score weights)
@@ -248,15 +252,27 @@ def _scorer(kind):
 RELATIONSHIP_SCORERS = {kind: _scorer(kind) for kind, *_ in RULES}
 
 def score_relationship(kind, language, role, context, source, corroboration, recency, evidence_text=""):
-    """Return transparent weighted review-priority score and component ledger."""
+    """Return a transparent, relationship-specific evidence-strength index.
+
+    Weighted geometric aggregation deliberately penalizes a critically weak
+    evidence dimension. The result is a review-priority index, not a probability.
+    """
     rule = next((r for r in RULES if r[0] == kind), None)
     weights = rule[3] if rule else (.20,.15,.20,.20,.15,.10)
-    names = ("language", "role_clarity", "context", "source", "corroboration", "recency")
-    values = (language, role, context, source, corroboration, recency)
-    parts = {name: round(max(0, min(1, value))*weight*100, 1) for name, value, weight in zip(names, values, weights)}
+    features = {
+        "language": language,
+        "role_clarity": role,
+        "context": context,
+        "source": source,
+        "corroboration": corroboration,
+        "recency": recency,
+    }
+    score, parts = evidence_strength_index(kind, features, weights)
     adjustment = RELATIONSHIP_SCORERS.get(kind, lambda _: 0)(evidence_text)
+    # Relationship-specific cues adjust the index modestly; they cannot
+    # compensate for missing source quality, role clarity, or corroboration.
+    adjusted = score * (1.0 + max(-18, min(18, adjustment)) / 100.0)
     parts["relationship_specific_adjustment"] = adjustment
-    parts["algorithm"] = kind
+    parts["pre_adjustment_index"] = score
     parts["score_is_probability"] = False
-    score = max(0, min(100, sum(value for key, value in parts.items() if key not in {"relationship_specific_adjustment", "algorithm", "score_is_probability"}) + adjustment))
-    return round(score, 1), parts
+    return round(max(0.0, min(100.0, adjusted)), 1), parts

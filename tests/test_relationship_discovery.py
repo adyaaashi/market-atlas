@@ -56,7 +56,8 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         ])
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["evidence_count"], "2")
-        self.assertEqual(rows[0]["independent_source_count"], "2")
+        # Near-identical syndicated copy is not treated as independent corroboration.
+        self.assertEqual(rows[0]["independent_source_count"], "1")
 
 
     def test_unrelated_negation_in_another_clause_does_not_negate_relationship(self):
@@ -82,6 +83,29 @@ class RelationshipDiscoveryTests(unittest.TestCase):
         self.assertEqual(rows[0]["claim_status"], "uncertain")
         self.assertIn("uncertain", rows[0]["review_status"])
 
+
+    def test_distinct_reporting_with_different_context_can_corroborate(self):
+        rows = discover_from_records(ENTITIES, [
+            {
+                "article_id": "independent-1",
+                "title": "Microsoft announced a multi-year partnership with OpenAI to expand AI cloud capacity.",
+                "summary": "",
+                "source_name": "Reuters",
+                "published": "2026-12-14",
+                "url": "https://reuters.com/partnership-a",
+            },
+            {
+                "article_id": "independent-2",
+                "title": "OpenAI confirmed Microsoft entered into a strategic partnership with OpenAI for training infrastructure and new deployments.",
+                "summary": "",
+                "source_name": "Associated Press",
+                "published": "2026-12-15",
+                "url": "https://apnews.com/partnership-b",
+            },
+        ])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["evidence_count"], "2")
+        self.assertEqual(rows[0]["independent_source_count"], "2")
 
 if __name__ == "__main__":
     unittest.main()
