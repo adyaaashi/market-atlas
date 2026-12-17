@@ -653,8 +653,8 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 status_label = "Provider reports real-time" if market_quote["is_realtime"] else "Delayed or real-time status not confirmed"
                 retrieved = datetime.fromisoformat(market_quote["retrieved_at"]).astimezone().strftime("%b %d, %Y · %I:%M:%S %p %Z")
                 st.caption(f"{ticker} · {status_label} · {market_quote['market_status']}")
-                st.caption(f"Retrieved {retrieved} · Nasdaq quote page")
-                st.caption("Quote refreshes after 15 minutes on the next page rerun, or when manually refreshed. This public endpoint is not a licensed or guaranteed market-data feed.")
+                st.caption(f"Retrieved {retrieved} · {market_quote['provider']}")
+                st.caption("Quote refreshes after 15 minutes on the next page rerun, or when manually refreshed. These public endpoints are not licensed or guaranteed market-data feeds.")
         except Exception as quote_error:
             st.info(f"Current market price unavailable for {ticker}: {quote_error}")
     else:
