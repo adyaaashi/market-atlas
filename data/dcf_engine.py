@@ -32,8 +32,9 @@ BALANCE_METRICS = {
 SHARE_METRICS = {"diluted_shares", "common_shares_outstanding"}
 REQUIRED_BY_MODEL = {
     "fcff_wacc": ("revenue", "operating_income", "depreciation_and_amortization", "capital_expenditures"),
-    "fcfe_cost_equity": ("revenue", "net_income", "depreciation_and_amortization", "capital_expenditures"),
-    "owner_earnings": ("revenue", "net_income", "depreciation_and_amortization", "capital_expenditures"),
+    # CFO already reflects non-cash adjustments, interest, taxes and working capital.
+    "fcfe_cost_equity": ("revenue", "operating_cash_flow", "capital_expenditures"),
+    "owner_earnings": ("revenue", "operating_cash_flow", "capital_expenditures"),
 }
 
 
@@ -281,8 +282,8 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
     metrics = snapshot.get("metrics", {})
     da_item = metrics.get("depreciation_and_amortization", {})
     da_note = str(da_item.get("normalization_note", "")).casefold()
-    if "depreciation-only proxy" in da_note:
-        errors.append("D&A is incomplete: the available SEC fact reports depreciation only, not combined depreciation and amortization. Resolve the amortization component before relying on a DCF valuation.")
+    if model == "fcff_wacc" and "depreciation-only proxy" in da_note:
+        errors.append("D&A is incomplete: the available SEC fact reports depreciation only, not combined depreciation and amortization. Resolve the amortization component before relying on an FCFF valuation.")
     for metric in REQUIRED_BY_MODEL[model]:
         if metric not in metrics:
             errors.append(f"Missing eligible SEC historical input: {metric.replace('_', ' ')}.")
@@ -300,11 +301,11 @@ def validate_assumptions(model: str, snapshot: dict[str, Any], assumptions: dict
         if model == "fcff_wacc":
             required += ["ebit_margin", "da_pct_revenue", "capex_pct_revenue", "nwc_pct_revenue"]
         elif model == "fcfe_cost_equity":
-            required += ["net_income_margin", "da_pct_revenue", "capex_pct_revenue",
-                         "nwc_pct_revenue", "net_borrowing_pct_revenue"]
+            required += ["operating_cash_flow_margin", "capex_pct_revenue",
+                         "net_borrowing_pct_revenue"]
         else:
-            required += ["net_income_margin", "da_pct_revenue", "total_capex_pct_revenue",
-                         "maintenance_capex_share", "nwc_pct_revenue"]
+            required += ["operating_cash_flow_margin", "total_capex_pct_revenue",
+                         "maintenance_capex_share"]
         for key in required:
             value = _number(row.get(key))
             if value is None:
@@ -349,14 +350,15 @@ def _pv(value: float, rate: float, year: int) -> float:
 def _build_forecast(model: str, snapshot: dict[str, Any], assumptions: dict[str, Any]) -> list[dict[str, Any]]:
     m = snapshot["metrics"]
     base_revenue = m["revenue"]["value"]
-    base_da = m["depreciation_and_amortization"]["value"]
-    base_capex = m["capital_expenditures"]["value"]
+    # D&A is only a separately modelled add-back in the FCFF framework.
+    # CFO-based equity models already include non-cash adjustments.
+    base_da = m.get("depreciation_and_amortization", {}).get("value")
     previous_revenue = base_revenue
     rows = []
     for year, a in enumerate(assumptions["forecast"], start=1):
         revenue = previous_revenue * (1 + a["revenue_growth"])
         delta_nwc = (revenue - previous_revenue) * a["nwc_pct_revenue"]
-        da = revenue * a["da_pct_revenue"]
+        da = revenue * a["da_pct_revenue"] if model == "fcff_wacc" else 0.0
         capex_pct = a.get("capex_pct_revenue", a.get("total_capex_pct_revenue"))
         capex = revenue * capex_pct
         tax_rate = a.get("tax_rate")
@@ -370,21 +372,23 @@ def _build_forecast(model: str, snapshot: dict[str, Any], assumptions: dict[str,
             row.update({"ebit": ebit, "ebit_margin": a["ebit_margin"], "nopat": nopat,
                         "fcf": fcff, "formula": "EBIT × (1 − tax rate) + D&A − capital expenditure − change in NWC"})
         elif model == "fcfe_cost_equity":
-            net_income = revenue * a["net_income_margin"]
+            operating_cash_flow = revenue * a["operating_cash_flow_margin"]
             net_borrowing = revenue * a["net_borrowing_pct_revenue"]
-            fcfe = net_income + da - capex - delta_nwc + net_borrowing
-            row.update({"net_income": net_income, "net_income_margin": a["net_income_margin"],
+            fcfe = operating_cash_flow - capex + net_borrowing
+            row.update({"operating_cash_flow": operating_cash_flow,
+                        "operating_cash_flow_margin": a["operating_cash_flow_margin"],
                         "net_borrowing": net_borrowing, "fcf": fcfe,
-                        "formula": "Net income + D&A − capital expenditure − change in NWC + net borrowing"})
+                        "formula": "Cash flow from operations − capital expenditure + net borrowing"})
         else:
-            net_income = revenue * a["net_income_margin"]
+            operating_cash_flow = revenue * a["operating_cash_flow_margin"]
             maintenance_capex = capex * a["maintenance_capex_share"]
-            owner_earnings = net_income + da - maintenance_capex - delta_nwc
-            row.update({"net_income": net_income, "net_income_margin": a["net_income_margin"],
+            owner_earnings = operating_cash_flow - maintenance_capex
+            row.update({"operating_cash_flow": operating_cash_flow,
+                        "operating_cash_flow_margin": a["operating_cash_flow_margin"],
                         "maintenance_capex": maintenance_capex,
                         "maintenance_capex_share": a["maintenance_capex_share"],
                         "fcf": owner_earnings,
-                        "formula": "Net income + D&A − estimated maintenance capex − change in NWC"})
+                        "formula": "Cash flow from operations − estimated maintenance capex"})
         rows.append(row)
         previous_revenue = revenue
     return rows
