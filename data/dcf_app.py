@@ -12,22 +12,20 @@ import pandas as pd
 
 try:
     from .dcf_engine import (
-        MODEL_LABELS, build_financial_snapshot, build_input_audit_rows,
+        ALL_MODEL_LABELS as _ALL_MODEL_LABELS, build_financial_snapshot, build_input_audit_rows,
         build_sensitivity_table, calculate_dcf, save_model_inputs, save_valuation_run,
     )
 except ImportError:
     from dcf_engine import (
-        MODEL_LABELS, build_financial_snapshot, build_input_audit_rows,
+        ACTIVE_MODEL_LABELS, build_financial_snapshot, build_input_audit_rows,
         calculate_dcf, save_model_inputs, save_valuation_run,
     )
 
 
+ACTIVE_MODEL_LABELS = {key: value for key, value in _ALL_MODEL_LABELS.items() if key != 'fcff_wacc'}
+
+
 MODEL_DESCRIPTIONS = {
-    "fcff_wacc": (
-        "Values the operating business using unlevered free cash flow. "
-        "CAPM derives cost of equity; market-value capital weights and the tax shield derive WACC. "
-        "Discounted FCFF produces enterprise value, then the equity bridge is applied."
-    ),
     "fcfe_cost_equity": (
         "Values common equity directly using cash flow available to equity holders: "
         "cash flow from operations − capital expenditure + net borrowing. Operating cash flow already reflects "
@@ -73,9 +71,6 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
     add("risk_free_rate", "Risk-free rate", unit="%")
     add("levered_beta", "Levered beta", unit="x")
     add("equity_risk_premium", "Equity risk premium", unit="%")
-    if model == "fcff_wacc":
-        add("preferred_equity", "Preferred equity adjustment", unit="USD",
-            hint="Defaults to zero. Adjust only if the company has preferred equity or a preferred claim.")
     add("terminal_growth", "Perpetual terminal growth", unit="%")
 
     # Pre-populate a transparent starting case from public SEC history where
@@ -103,10 +98,8 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
     suggestions = {
         "revenue_growth": (growth if growth is not None else 0.05,
                            "Analyst starting case: historical revenue CAGR where available, capped to a conservative -20% to +30% range; otherwise 5% placeholder."),
-        "ebit_margin": (historical_ratio("operating_income"), "Median of recent eligible annual SEC EBIT margins; held flat as a starting case."),
         "net_income_margin": (historical_ratio("net_income"), "Median of recent eligible annual SEC net margins; held flat as a starting case."),
         "operating_cash_flow_margin": (historical_ratio("operating_cash_flow"), "Median of recent eligible annual SEC cash flow from operations / revenue; CFO already reflects working-capital movements."),
-        "da_pct_revenue": (historical_ratio("depreciation_and_amortization"), "Median of recent eligible annual SEC D&A / revenue."),
         "capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
         "total_capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
         "tax_rate": (None, "Use a normalized cash tax rate; historical effective tax can be distorted by one-off items."),
@@ -496,32 +489,26 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                         # retrieves its quote separately; portfolio FCFF is marked
                         # unavailable here until a quote is already available.
                         if portfolio_model == "fcff_wacc":
-                            portfolio_row[MODEL_LABELS[portfolio_model]] = (
+                            portfolio_row[ACTIVE_MODEL_LABELS[portfolio_model]] = (
                                 "Quote deferred — open company for live FCFF"
                             )
                             continue
                         portfolio_result = calculate_dcf(portfolio_model, issuer_snapshot, suggested_assumptions)
-                        portfolio_row[MODEL_LABELS[portfolio_model]] = (
+                        portfolio_row[ACTIVE_MODEL_LABELS[portfolio_model]] = (
                             f"${portfolio_result['value_per_share']:,.2f}"
                             if portfolio_result.get("status") == "calculated"
                             else "Blocked: " + "; ".join(portfolio_result.get("errors", [])[:2])
                         )
                     portfolio_rows.append(portfolio_row)
-                calculated_fcff = sum(1 for row in portfolio_rows if row[MODEL_LABELS["fcff_wacc"]].startswith("$"))
-                calculated_fcfe = sum(1 for row in portfolio_rows if row[MODEL_LABELS["fcfe_cost_equity"]].startswith("$"))
-                calculated_owner = sum(1 for row in portfolio_rows if row[MODEL_LABELS["owner_earnings"]].startswith("$"))
-                coverage_cols = st.columns(3)
+                calculated_fcfe = sum(1 for row in portfolio_rows if row[ACTIVE_MODEL_LABELS["fcfe_cost_equity"]].startswith("$"))
+                calculated_owner = sum(1 for row in portfolio_rows if row[ACTIVE_MODEL_LABELS["owner_earnings"]].startswith("$"))
+                coverage_cols = st.columns(2)
                 coverage_cols[0].metric(
-                    "FCFF / WACC valuations",
-                    f"{calculated_fcff} / {len(portfolio_rows)}",
-                    help="Portfolio FCFF is intentionally deferred to avoid blocking the page on serial quote requests; open a company to retrieve its quote and calculate FCFF."
-                )
-                coverage_cols[1].metric(
                     "FCFE per-share valuations",
                     f"{calculated_fcfe} / {len(portfolio_rows)}",
                     help="Companies with a calculated FCFE value per diluted share, using the current illustrative analyst starting assumptions."
                 )
-                coverage_cols[2].metric(
+                coverage_cols[1].metric(
                     "Owner-earnings per-share valuations",
                     f"{calculated_owner} / {len(portfolio_rows)}",
                     help="Companies with a calculated owner-earnings value per diluted share, using the current illustrative analyst starting assumptions."
@@ -543,7 +530,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     )
     top_results = st.session_state.get("dcf_comparison_results", {})
     preview_results = {}
-    for model_id in MODEL_LABELS:
+    for model_id in ACTIVE_MODEL_LABELS:
         saved_item = top_results.get(model_id, {})
         saved_result = (
             saved_item.get("result", {})
@@ -569,10 +556,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             )
 
     valuation_cols = st.columns(3)
-    for valuation_col, model_id in zip(valuation_cols, MODEL_LABELS):
+    for valuation_col, model_id in zip(valuation_cols, ACTIVE_MODEL_LABELS):
         result, result_label = preview_results[model_id]
         with valuation_col:
-            st.markdown(f"**{MODEL_LABELS[model_id]}**")
+            st.markdown(f"**{ACTIVE_MODEL_LABELS[model_id]}**")
             if result.get("status") == "calculated":
                 st.metric(
                     "Implied value / share",
@@ -593,10 +580,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 if len(errors) > 3:
                     st.caption(f"+ {len(errors) - 3} additional requirements; see the model tab below.")
 
-    st.caption(
-        "Starting-case values are estimates, not recommendations. FCFF/WACC automatically retrieves the latest "
-        "available Nasdaq quote and estimates borrowing cost from SEC interest expense and reported debt where possible."
-    )
+    st.caption("Starting-case values are estimates, not recommendations. Review the assumptions and supporting SEC history before relying on a valuation.")
     if st.button("Refresh legacy SEC CSV dataset", key="dcf_refresh_sec"):
         try:
             from market_data_pipeline import run_pipeline
@@ -617,17 +601,13 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
 
     st.subheader("Model data readiness")
     model_requirements = {
-        "fcff_wacc": ["revenue", "operating_income", "depreciation_and_amortization",
-                      "capital_expenditures", "cash_and_equivalents", "short_term_debt",
-                      "long_term_debt_current", "long_term_debt_noncurrent",
-                      "diluted_shares", "common_shares_outstanding"],
         "fcfe_cost_equity": ["revenue", "operating_cash_flow",
                              "capital_expenditures", "diluted_shares"],
         "owner_earnings": ["revenue", "operating_cash_flow",
                            "capital_expenditures", "diluted_shares"],
     }
-    readiness_cols = st.columns(3)
-    for readiness_col, model_id in zip(readiness_cols, MODEL_LABELS):
+    readiness_cols = st.columns(2)
+    for readiness_col, model_id in zip(readiness_cols, ACTIVE_MODEL_LABELS):
         missing_inputs = [metric for metric in model_requirements[model_id]
                           if metric not in snapshot.get("metrics", {})]
         with readiness_col:
@@ -636,7 +616,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 st.caption(", ".join(metric.replace("_", " ") for metric in missing_inputs))
             else:
                 st.success("SEC base data available")
-    st.caption("FCFE and owner earnings use reported operating cash flow, which already incorporates non-cash add-backs and working-capital movements; only FCFF separately requires D&A. FCFF/WACC also requires market and capital-structure assumptions.")
+    st.caption("Both models use reported operating cash flow, which already incorporates non-cash add-backs and working-capital movements. FCFE includes net borrowing; owner earnings separately estimates maintenance capital expenditure.")
 
     st.subheader("Historical input audit")
     st.caption(
@@ -686,37 +666,22 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         st.subheader("Historical operating record")
         st.caption("Selected annual SEC observations. Ratios are calculated from values in the same fiscal period; use this history to ground forecasts, not as an automatic forecast.")
         st.dataframe(list(reversed(historical_rows[-6:])), use_container_width=True, hide_index=True)
-    required_core = {
-        "revenue", "operating_income", "net_income", "capital_expenditures",
-        "depreciation_and_amortization", "cash_and_equivalents",
-        "short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent",
-        "diluted_shares", "common_shares_outstanding",
-    }
-    missing = sorted(required_core - set(snapshot.get("metrics", {})))
-    if missing:
-        st.caption("Potential full FCFF/WACC coverage gaps (not all are required by every model): " +
-                   ", ".join(x.replace("_", " ") for x in missing) +
-                   ". Availability varies by issuer and SEC taxonomy.")
     with st.expander("What the three valuation models mean"):
-        for model_id, label in MODEL_LABELS.items():
+        for model_id, label in ACTIVE_MODEL_LABELS.items():
             st.markdown(f"**{label}**")
             st.write(MODEL_DESCRIPTIONS[model_id])
-        st.caption(
-            "FCFF and FCFE are not interchangeable: FCFF is discounted at WACC and produces enterprise value; "
-            "FCFE is discounted at the cost of equity and produces equity value directly. Owner earnings is a "
-            "separate equity-cash-flow framework and depends on an explicit maintenance-capex estimate."
-        )
+        st.caption("FCFE discounts cash flow available to equity holders at the cost of equity. Owner earnings is a separate equity-cash-flow framework that depends on an explicit maintenance-capex estimate.")
 
     st.divider()
-    st.subheader("Three-model valuation comparison")
+    st.subheader("Two-model valuation comparison")
     st.caption(
         "Build each framework independently. Each model has its own cash-flow assumptions and discount-rate requirements. "
         "Calculate one, two, or all three; completed valuations remain visible together."
     )
     years = st.selectbox("Explicit forecast horizon", [5, 7, 10], index=0, key="dcf_horizon")
     comparison_results = st.session_state.setdefault("dcf_comparison_results", {})
-    model_tabs = st.tabs([MODEL_LABELS[key] for key in MODEL_LABELS])
-    for tab, model in zip(model_tabs, MODEL_LABELS):
+    model_tabs = st.tabs([ACTIVE_MODEL_LABELS[key] for key in ACTIVE_MODEL_LABELS])
+    for tab, model in zip(model_tabs, ACTIVE_MODEL_LABELS):
         with tab:
             st.write(MODEL_DESCRIPTIONS[model])
             rows = _parameter_rows(model, years, snapshot)
@@ -728,13 +693,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 "your own sourced inputs or documented analyst judgment before calculating."
             )
             editor_frame = pd.DataFrame(rows)
-            if model == "fcff_wacc":
-                st.caption(
-                    "Market price is retrieved automatically from Nasdaq. Pre-tax debt cost is estimated from "
-                    "SEC interest expense / reported debt (6% fallback if no usable interest observation exists). "
-                    "Preferred equity defaults to $0 and is the only FCFF-specific manual capital-structure adjustment; "
-                    "preferred cost is proxied by CAPM cost of equity if an adjustment is entered."
-                )
             edited = st.data_editor(
                 editor_frame, hide_index=True, use_container_width=True, num_rows="fixed",
                 disabled=["Key", "Parameter", "Year", "Unit"],
@@ -742,12 +700,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 key=f"dcf_assumptions_{entity_id}_{model}_{years}",
             )
             assumptions, assumption_sources, metadata_errors = _parse_editor(model, edited, years)
-            if st.button("Calculate " + MODEL_LABELS[model], type="primary", key=f"dcf_calculate_{model}"):
+            if st.button("Calculate " + ACTIVE_MODEL_LABELS[model], type="primary", key=f"dcf_calculate_{model}"):
                 if metadata_errors:
                     st.error("Assumption provenance needs attention:\\n- " + "\\n- ".join(metadata_errors))
                 else:
-                    if model == "fcff_wacc":
-                        assumptions = _apply_fcff_market_inputs(assumptions, snapshot, ticker)
                     result = calculate_dcf(model, snapshot, assumptions)
                     comparison_results[model] = {
                         "company": selected_name, "entity_id": entity_id, "ticker": ticker,
