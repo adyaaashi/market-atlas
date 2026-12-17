@@ -118,6 +118,7 @@ from relationship_lifecycle import build_relationship_lifecycle
 from event_intelligence import build_events
 from market_views import build_sector_view, build_company_view
 from financial_analysis import build_financial_profile
+from dcf_app import render_dcf_page
 from data_quality import build_data_quality_report
 from relationship_taxonomy import normalize_relationship_record
 from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
@@ -429,7 +430,7 @@ with title_col:
 
 NAVIGATION_GROUPS = {
     "Explore": ["Market Map", "Company Explorer", "News Monitor"],
-    "Analyze": ["Stock Similarity"],
+    "Analyze": ["Stock Similarity", "DCF Valuation"],
     "Additional Structure": ["Relationship Tracker", "Ecosystem Graph", "Relationship Evaluation", "About"],
 }
 LEGACY_PAGE_ALIASES = {
@@ -2052,6 +2053,9 @@ elif page == "Stock Similarity":
             )
         elif stock_result:
             st.info("Change the company or period and run the comparison again.")
+
+elif page == "DCF Valuation":
+    render_dcf_page(st, nodes, normalized_financials, DATA_DIR)
 
 elif page == "Relationship Research Queue":
     if st.button("Return to Relationship Tracker", key="close_relationship_queue"):

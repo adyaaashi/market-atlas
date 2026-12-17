@@ -13,11 +13,15 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 RAW_FIELDS = [
-    "fact_id", "entity_id", "company", "ticker", "metric", "value", "unit",
+    "fact_id", "entity_id", "company", "ticker", "metric", "taxonomy_tag", "value", "unit",
     "period_start", "period_end", "filed", "form", "accession", "source_url",
     "collected_at",
 ]
-POINT_IN_TIME_METRICS = {"cash_and_equivalents", "total_assets"}
+POINT_IN_TIME_METRICS = {
+    "cash_and_equivalents", "total_assets", "current_assets", "current_liabilities",
+    "short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent",
+    "common_shares_outstanding",
+}
 
 
 def _date(value: Any) -> date | None:

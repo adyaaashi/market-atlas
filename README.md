@@ -12,6 +12,7 @@ It combines a company-and-sector knowledge graph with source acquisition, eviden
 - **Company research:** Combine broad news collection, company-focused searches, and SEC issuer filings to identify explicit company-to-company claims and unresolved organizations.
 - **Market-context intelligence:** Retain selected macroeconomic, monetary-policy, energy, and statistical releases even when they do not name a tracked company. Curated keyword matches can create sector-level review leads without inventing direct company exposure.
 - **Financial analysis:** Preserve SEC filing observations and normalize selected financial metrics, reporting periods, duplicates, conflicts, and derived standalone quarters.
+- **DCF valuation:** Build source-auditable FCFF/WACC, FCFE/cost-of-equity, and owner-earnings valuations. Persist individual assumption provenance, SEC fact IDs, calculation traces, and sensitivity analysis; unsupported inputs block valuation rather than being silently estimated.
 - **Stock similarity:** Compare tracked companies' historical return patterns over selectable periods. This is a measure of historical co-movement, not business similarity or a forecast.
 - **Research coverage scoring:** Rank company profiles by source depth, independent publisher diversity, freshness, core financial metric breadth, and documented relationships with linked evidence.
 
@@ -51,9 +52,10 @@ streamlit run app.py
 
 - [Relationship intelligence operator guide](docs/relationship-intelligence-operator-guide.md): how to run company searches, review candidates, read coverage, and interpret graph analytics.
 - [Relationship intelligence architecture](docs/relationship-intelligence-architecture.md): registry, extraction, SEC processing, evidence lifecycle, graph methods, and limitations.
+- [DCF methodology](docs/dcf-methodology.md): financial data controls, CAPM/WACC, three valuation frameworks, formulas, provenance, and limitations.
 
 ## Current limitations
 
-Market Atlas is a research prototype, not a production financial terminal. Source coverage depends on public feeds, GDELT availability, SEC issuer mappings, and the limits of the configured collectors. RSS feed health and live source yield must be monitored. Relationship extraction uses deterministic rules and requires human review. Financial coverage is limited to selected metrics and mapped issuers. Stock similarity uses public Nasdaq quote-page endpoints and a limited tracked ticker universe; it is not a licensed, guaranteed-complete market-data service.
+Market Atlas is a research prototype, not a production financial terminal. Source coverage depends on public feeds, GDELT availability, SEC issuer mappings, and the limits of the configured collectors. RSS feed health and live source yield must be monitored. Relationship extraction uses deterministic rules and requires human review. Financial coverage is limited to selected SEC taxonomy tags and mapped issuers. DCF availability depends on issuer-reported cash-flow, debt, share-count and balance-sheet facts; custom taxonomy extensions and some foreign issuers may not be covered. DCF assumptions require analyst review and are not a recommendation. Stock similarity uses public Nasdaq quote-page endpoints and a limited tracked ticker universe; it is not a licensed, guaranteed-complete market-data service.
 
 The coverage score measures the completeness of available evidence, not the quality of a company or the likelihood of an investment outcome.
