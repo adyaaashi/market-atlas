@@ -104,10 +104,10 @@ def _fetch_nasdaq_latest_quote(symbol: str) -> dict:
             "price": price,
             "is_realtime": False,
             "market_status": "Yahoo regular-market price; timing not guaranteed",
-            "retrieved_at": (
+            "retrieved_at": datetime.now(timezone.utc).isoformat(),
+            "market_timestamp": (
                 datetime.fromtimestamp(market_timestamp, timezone.utc).isoformat()
-                if isinstance(market_timestamp, (int, float))
-                else datetime.now(timezone.utc).isoformat()
+                if isinstance(market_timestamp, (int, float)) else None
             ),
             "provider": "Yahoo Finance chart",
         }
