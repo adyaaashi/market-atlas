@@ -174,7 +174,7 @@ For quarterly YoY growth, \(k\) is approximately four quarters; for QoQ, it is a
 
     st.header("5. Discounted cash flow valuation")
     st.markdown("""
-The DCF engine supports three distinct cash-flow definitions. All monetary inputs are USD and rates are decimal fractions (0.10 = 10%). The engine blocks a valuation when required historical inputs or assumptions are missing or invalid. A calculated status means the equations completed under the supplied inputs; it does not mean the assumptions are reasonable or the result is independently validated.
+The calculation engine retains three cash-flow definitions, but the current DCF interface exposes only FCFE and owner earnings. The FCFF/WACC path is a legacy engine model and is not selectable in the current interface; its capital-weighting approach requires a sourced market price, which Market Atlas intentionally does not retrieve or display in DCF. All monetary inputs are USD and rates are decimal fractions (0.10 = 10%). The engine blocks a valuation when required historical inputs or assumptions are missing or invalid. A calculated status means the equations completed under the supplied inputs; it does not mean the assumptions are reasonable or the result is independently validated.
 """)
     _section("5.1 Forecast architecture", """
 Revenue is forecast recursively from the latest selected annual base period:
@@ -185,7 +185,7 @@ Revenue_t=Revenue_{t-1}(1+g_t)
 
 where \(g_t\) is the analyst-entered growth assumption for year \(t\). Each model derives its cash flow using its own accounting basis. Forecast horizon is currently configurable from one to ten years; the portfolio coverage audit uses five-year starter assumptions for FCFE and owner earnings and labels them illustrative.
 """)
-    _section("5.2 Model A — Unlevered free cash flow to firm (FCFF) / WACC", """
+    _section("5.2 Legacy engine model — unlevered free cash flow to firm (FCFF) / WACC (not selectable in the current interface)", """
 FCFF values the operating business before financing cash flows. Forecast operating profit after tax, add back non-cash D&A, and subtract reinvestment:
 
 \[
