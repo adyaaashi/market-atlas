@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import csv
 import json
-import os
 import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -26,13 +25,12 @@ except ImportError:
 ACTIVE_MODEL_LABELS = {key: value for key, value in _ALL_MODEL_LABELS.items() if key != 'fcff_wacc'}
 
 
-def _fetch_market_quote(symbol: str, finnhub_api_key: str = "", fmp_api_key: str = "") -> dict:
-    """Fetch a timestamped quote through a provider chain.
+def _fetch_market_quote(symbol: str) -> dict:
+    """Best-effort public quote lookup; no API keys or authenticated services.
 
-    Priority: authenticated Finnhub (US real-time), authenticated FMP, Yahoo
-    chart endpoints, then Nasdaq's public quote page. Every successful result
-    carries its provider timestamp when the provider supplies one. Public
-    endpoints are best-effort and are not a substitute for licensed feeds.
+    Sources are attempted independently. A retrieved price is never described
+    as current unless its source supplies a market timestamp. Public pages and
+    endpoints can be delayed, blocked, or unavailable.
     """
     import math
     import re
@@ -44,11 +42,11 @@ def _fetch_market_quote(symbol: str, finnhub_api_key: str = "", fmp_api_key: str
 
     headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
-        "Accept": "application/json, text/plain, */*",
+        "Accept": "application/json, text/html, */*",
     }
     failures = []
 
-    def normalized(price_value, provider, timestamp=None, realtime=False, market_status="Unknown"):
+    def normalized(price_value, provider, timestamp=None, market_status="Unknown"):
         price = float(price_value)
         if not math.isfinite(price) or price <= 0:
             raise ValueError("Provider returned no usable positive price.")
@@ -66,52 +64,14 @@ def _fetch_market_quote(symbol: str, finnhub_api_key: str = "", fmp_api_key: str
         return {
             "symbol": clean_symbol,
             "price": price,
-            "is_realtime": bool(realtime),
+            "is_realtime": False,
             "market_status": market_status,
             "retrieved_at": datetime.now(timezone.utc).isoformat(),
             "market_timestamp": quote_time,
             "provider": provider,
         }
 
-    # Authenticated provider: Finnhub documents real-time US stock quotes.
-    if finnhub_api_key:
-        try:
-            response = requests.get(
-                "https://finnhub.io/api/v1/quote",
-                params={"symbol": clean_symbol},
-                headers={"X-Finnhub-Token": finnhub_api_key, **headers},
-                timeout=(3.05, 8),
-            )
-            response.raise_for_status()
-            payload = response.json()
-            if payload.get("c") in (None, 0):
-                raise ValueError("Finnhub returned no current quote for this symbol.")
-            return normalized(payload["c"], "Finnhub", payload.get("t"), True, "US quote feed")
-        except Exception as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            failures.append(f"Finnhub{f' HTTP {status}' if status else ''}: {type(exc).__name__}")
-
-    # Authenticated provider: FMP quote endpoint. Availability depends on plan
-    # and symbol coverage; its exchange timestamp is preserved.
-    if fmp_api_key:
-        try:
-            response = requests.get(
-                "https://financialmodelingprep.com/stable/quote",
-                params={"symbol": clean_symbol, "apikey": fmp_api_key},
-                headers=headers,
-                timeout=(3.05, 8),
-            )
-            response.raise_for_status()
-            payload = response.json()
-            row = payload[0] if isinstance(payload, list) and payload else payload
-            if not isinstance(row, dict) or row.get("price") in (None, 0):
-                raise ValueError("FMP returned no quote for this symbol.")
-            return normalized(row["price"], "Financial Modeling Prep", row.get("timestamp"), True, row.get("exchange") or "Quote feed")
-        except Exception as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            failures.append(f"FMP{f' HTTP {status}' if status else ''}: {type(exc).__name__}")
-
-    # Public fallback: Yahoo chart API, with a second host for availability.
+    # Yahoo's chart endpoint is attempted on both public hosts.
     for host in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
         try:
             response = requests.get(
@@ -134,13 +94,34 @@ def _fetch_market_quote(symbol: str, finnhub_api_key: str = "", fmp_api_key: str
                 price = next((value for value in reversed(closes) if value is not None), None)
             if price is None:
                 raise ValueError("No usable regular-market price returned.")
-            return normalized(price, f"Yahoo Finance ({host})", meta.get("regularMarketTime"), False, "Regular-market quote; verify timestamp")
+            return normalized(price, f"Yahoo Finance ({host})", meta.get("regularMarketTime"), "Yahoo chart quote")
         except Exception as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             failures.append(f"Yahoo {host}{f' HTTP {status}' if status else ''}: {type(exc).__name__}")
 
-    # Last-resort public endpoint. Nasdaq's quote-page payload does not always
-    # expose a reliable trade timestamp, so the UI must not imply freshness.
+    # Google Finance is a separate public-page fallback. Its HTML is not a
+    # stable market-data contract, so the result is explicitly timestamp-unknown.
+    try:
+        response = requests.get(
+            f"https://www.google.com/finance/quote/{clean_symbol}",
+            headers=headers,
+            timeout=(3.05, 8),
+        )
+        response.raise_for_status()
+        page = response.text
+        price_match = re.search(r'<meta[^>]+itemprop=["\']price["\'][^>]+content=["\']([0-9,.]+)["\']', page, re.I)
+        if not price_match:
+            price_match = re.search(r'class=["\'][^"\']*YMlKec[^"\']*["\'][^>]*>\s*([$€£]?\s*[0-9,.]+)', page, re.I)
+        if not price_match:
+            raise ValueError("Google Finance page did not expose a parseable price.")
+        raw_price = re.sub(r"[^0-9.]", "", price_match.group(1))
+        return normalized(raw_price, "Google Finance public page", None, "Market timestamp unavailable")
+    except Exception as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        failures.append(f"Google Finance{f' HTTP {status}' if status else ''}: {type(exc).__name__}")
+
+    # Nasdaq remains a final public fallback, but its page often omits a
+    # verifiable trade timestamp. The UI must disclose that limitation.
     try:
         response = requests.get(
             f"https://api.nasdaq.com/api/quote/{clean_symbol}/info",
@@ -149,19 +130,19 @@ def _fetch_market_quote(symbol: str, finnhub_api_key: str = "", fmp_api_key: str
             timeout=(3.05, 6),
         )
         response.raise_for_status()
-        data = (response.json().get("data") or {})
+        data = response.json().get("data") or {}
         primary = data.get("primaryData") or {}
         raw_price = primary.get("lastSalePrice")
         if isinstance(raw_price, str):
             raw_price = raw_price.replace("$", "").replace(",", "").strip()
-        realtime_value = data.get("isRealTime", primary.get("isRealTime"))
-        realtime = realtime_value is True or str(realtime_value).strip().casefold() in {"true", "1", "yes"}
-        return normalized(raw_price, "Nasdaq quote page", None, realtime, data.get("marketStatus") or "Timestamp unavailable")
+        if raw_price is None:
+            raise ValueError("Nasdaq returned no last-sale price.")
+        return normalized(raw_price, "Nasdaq public quote page", None, data.get("marketStatus") or "Market timestamp unavailable")
     except Exception as exc:
         status = getattr(getattr(exc, "response", None), "status_code", None)
         failures.append(f"Nasdaq{f' HTTP {status}' if status else ''}: {type(exc).__name__}")
 
-    raise RuntimeError("All configured quote providers failed (" + "; ".join(failures) + ").")
+    raise RuntimeError("All public quote sources failed (" + "; ".join(failures) + ").")
 
 MODEL_DESCRIPTIONS = {
     "fcfe_cost_equity": (
@@ -685,25 +666,14 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     st.markdown("**Current market price**")
     if ticker:
         @st.cache_data(ttl=900, show_spinner=False)
-        def _cached_market_quote(symbol, finnhub_key, fmp_key):
-            return _fetch_market_quote(symbol, finnhub_key, fmp_key)
-
-        finnhub_key = os.getenv("FINNHUB_API_KEY", "")
-        fmp_key = os.getenv("FMP_API_KEY", "")
-        try:
-            finnhub_key = finnhub_key or str(st.secrets.get("FINNHUB_API_KEY", ""))
-        except Exception:
-            pass
-        try:
-            fmp_key = fmp_key or str(st.secrets.get("FMP_API_KEY", ""))
-        except Exception:
-            pass
+        def _cached_market_quote(symbol):
+            return _fetch_market_quote(symbol)
 
         refresh_quote = st.button("Refresh market price", key="dcf_refresh_market_quote")
         if refresh_quote:
             _cached_market_quote.clear()
         try:
-            market_quote = _cached_market_quote(ticker, finnhub_key, fmp_key)
+            market_quote = _cached_market_quote(ticker)
             quote_col, quote_meta_col = st.columns([1, 3])
             with quote_col:
                 st.metric("Latest reported sale", f"${market_quote['price']:,.2f}")
