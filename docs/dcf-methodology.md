@@ -8,8 +8,9 @@ All financial facts are stored in USD or shares as reported. Market Atlas does n
 
 ## Historical data controls
 
-- Raw SEC observations remain in `company_facts.csv`.
-- `financial_facts_normalized.csv` retains reported facts, filing accessions, taxonomy tags, source URLs, duplicate/conflict flags, and derived standalone quarters.
+- Raw SEC Company Facts observations and filing-level Inline XBRL facts are archived in the dedicated SQLite financial database; source filing metadata and cached artifacts are retained separately.
+- Normalized facts link back to raw fact IDs, accession numbers, taxonomy concepts, source URLs, periods, units, and transformation notes. Fact selections retain rejected alternatives and selection reasons.
+- Derived standalone quarters retain the IDs of their source observations and the derivation method/version.
 - DCF base-period flow inputs are selected annual observations, not YTD or quarterly values.
 - Balance-sheet facts and common shares outstanding are treated as point-in-time observations.
 - A selected observation must be both `selected_for_analysis` and `analysis_eligible`.
@@ -74,52 +75,49 @@ WACC = E/(E+D+P) × Ke
 
 ## Model 2: Levered FCFE discounted at cost of equity
 
+Market Atlas currently estimates FCFE from cash flow from operations (CFO):
+
 ```
-FCFE = net income attributable to common shareholders
-       + depreciation and amortization
-       − capital expenditure
-       − change in net working capital
-       + net borrowing
-Equity value = PV(explicit FCFE) + PV(terminal value)
+FCFE = cash flow from operations − capital expenditure + net borrowing
+Equity value = Σ FCFE_t / (1 + Ke)^t + PV(terminal value)
 Value per share = Equity value / diluted weighted-average shares
 ```
 
-FCFE is discounted at CAPM cost of equity. It is already an equity cash flow, so Market Atlas does not subtract debt again or add cash in a second equity bridge.
+CFO already incorporates the reported non-cash adjustments, operating working-capital movements, income taxes, and interest classification used by the issuer. Therefore this implementation does **not** add D&A back or subtract a separate change in NWC again. Net borrowing is an explicit forecast assumption. FCFE is an equity cash flow, so Market Atlas does not subtract debt again or add cash in a second equity bridge.
+
+**Classification caveat:** cash-flow statement classification of interest paid can differ across accounting frameworks and issuers. Review the filing's cash-flow classification before comparing FCFE across US-GAAP and IFRS reporters.
 
 ## Model 3: Owner earnings discounted at cost of equity
 
+Market Atlas currently uses a cash-flow-based owner-earnings proxy:
+
 ```
 Maintenance capex = total capital expenditure × analyst-estimated maintenance share
-Owner earnings = net income attributable to common shareholders
-                + depreciation and amortization
-                − maintenance capex
-                − change in net working capital
-Equity value = PV(explicit owner earnings) + PV(terminal value)
+Owner earnings = cash flow from operations − maintenance capex
+Equity value = Σ Owner earnings_t / (1 + Ke)^t + PV(terminal value)
 Value per share = Equity value / diluted weighted-average shares
 ```
 
-Maintenance capex is not directly observable in the standard SEC cash-flow tags collected here. The maintenance share is therefore an explicit analyst estimate with its own rationale and provenance. This model must not be interpreted as though Market Atlas has separated maintenance and growth capex from reported statements.
+CFO already includes non-cash adjustments and operating working-capital movements, so this implementation does not add D&A back or subtract a separate change in NWC. Maintenance capex is not directly observable in standard SEC cash-flow tags. Its share of total capex is an explicit analyst estimate with its own rationale and provenance; it must not be presented as a reported fact.
 
 ## Forecast assumptions and terminal value
 
-Forecast inputs are entered separately for each forecast year. Rates are entered as percentages in the interface and stored as decimal fractions. The change in net working capital is modeled as:
+Forecast inputs are entered separately for each forecast year. Rates are entered as percentages in the interface and stored as decimal fractions. For the FCFF model only, the change in net working capital is modeled as:
 
 ```
 Change in NWC = (current-year revenue − prior-year revenue)
                 × incremental NWC / incremental revenue
 ```
 
+FCFE and owner earnings use CFO, which already reflects working-capital movements; no additional NWC deduction is applied in those models.
+
 Terminal value uses the Gordon growth formula. The perpetual growth rate must be lower than the relevant discount rate. The terminal-year cash flow must be positive. A sensitivity table shows the same forecast under changes in discount rate and terminal growth; it is not a substitute for reviewing the assumptions.
 
 ## Provenance database
 
-Each saved run creates an immutable row in `dcf_valuation_runs.csv` containing:
-- company, ticker, model, base period, methodology version and timestamp;
-- the complete assumption snapshot and each assumption's source metadata;
-- SEC fact IDs used by the calculation;
-- the forecast, discount-rate build-up, valuation bridge and output values.
+The dedicated SQLite archive is the authoritative store for SEC issuer, filing, raw-fact, normalized-fact, selection, alternative, derived-fact, quality-check, refresh-run, and review-queue records. Every selected normalized fact links to its raw source fact and filing where available. A transformation or derivation must retain its method and source IDs.
 
-Each numeric assumption is also stored as an individual row in `dcf_model_inputs.csv`, linked to its valuation run ID and including source name, source URL, source date and rationale. These files are created on first save and are local project data.
+Saved valuation runs additionally record the company, model, base period, methodology version, timestamp, assumptions and their source metadata, fact IDs used, forecast, discount-rate build-up, equity bridge, and outputs. The interface should expose the source filing and transformation trail for every historical input. Analyst assumptions must remain visibly distinct from reported or derived financial facts.
 
 ## Known limitations
 
@@ -145,9 +143,9 @@ To run the app locally:
 python -m streamlit run app.py --server.headless true
 ```
 
-## Dedicated DCF financial-data architecture (next-generation design)
+## Dedicated DCF financial-data architecture (implemented foundation and remaining controls)
 
-The DCF collector must become an independent financial-data subsystem. It must not depend on the general Market Atlas news/event pipeline or on a small, preselected set of facts. Its purpose is to preserve the filing record first, then produce a complete, auditable analytical layer for valuation.
+The DCF collector is implemented as an independent financial-data subsystem. It does not depend on the general Market Atlas news/event pipeline. Its purpose is to preserve available filing records and raw observations first, then produce an auditable analytical layer for valuation. The architecture is a foundation, not a guarantee that every issuer's filings or every financial concept has been resolved.
 
 ### Design principles
 
