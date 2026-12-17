@@ -539,9 +539,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 "Illustrative starting case",
             )
 
-    # Center the two active valuation cards as a balanced pair.
-    valuation_cols = st.columns([1, 2, 2, 1])
-    for valuation_col, model_id in zip(valuation_cols[1:3], ACTIVE_MODEL_LABELS):
+    # Use two equal-width columns, matching the two-column model-readiness layout.
+    valuation_cols = st.columns(2)
+    for valuation_col, model_id in zip(valuation_cols, ACTIVE_MODEL_LABELS):
         result, result_label = preview_results[model_id]
         with valuation_col:
             st.markdown(f"**{ACTIVE_MODEL_LABELS[model_id]}**")
