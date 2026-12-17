@@ -204,47 +204,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     data_dir: str | Path) -> None:
     data_dir = Path(data_dir)
 
-    @st.cache_data(ttl=900, show_spinner=False)
-    def _cached_nasdaq_last_price(symbol: str):
-        if not symbol:
-            return None
-        try:
-            try:
-                from .stock_similarity import fetch_nasdaq_prices
-            except ImportError:
-                from stock_similarity import fetch_nasdaq_prices
-            observations = fetch_nasdaq_prices(symbol, "Month")
-            return observations[-1][1] if observations else None
-        except Exception:
-            return None
-
-    def _apply_fcff_market_inputs(assumptions, issuer_snapshot, symbol):
-        """Populate market/debt inputs from public quote and SEC history."""
-        price = _cached_nasdaq_last_price(symbol)
-        if price is not None and price > 0:
-            assumptions["market_price_per_share"] = float(price)
-
-        metrics = issuer_snapshot.get("metrics", {})
-        debt_keys = ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent")
-        debt = sum(float(metrics.get(key, {}).get("value", 0) or 0) for key in debt_keys)
-        interest_observations = []
-        for period in issuer_snapshot.get("annual_history", [])[-4:]:
-            item = period.get("interest_expense", {})
-            value = item.get("value") if isinstance(item, dict) else None
-            if isinstance(value, (int, float)):
-                interest_observations.append(abs(float(value)))
-        if debt > 0 and interest_observations:
-            # Interest expense / latest reported debt is a transparent proxy;
-            # it is not a bond yield and can differ from marginal borrowing cost.
-            assumptions["pre_tax_cost_of_debt"] = min(
-                0.30, max(0.0, sorted(interest_observations)[len(interest_observations)//2] / debt)
-            )
-        else:
-            # Keep FCFF usable where interest expense is not separately tagged.
-            # Label this fallback explicitly in the valuation diagnostics.
-            assumptions["pre_tax_cost_of_debt"] = 0.06
-        return assumptions
-
     # Preserve the original Deep Ocean page surfaces. Only recolor muted text
     # inside the existing light metric/alert components for sufficient contrast.
     st.markdown("""
@@ -294,7 +253,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     st.markdown('<div class="atlas-kicker">Intrinsic value · source-backed assumptions</div>', unsafe_allow_html=True)
     st.title("DCF Valuation")
     st.caption(
-        "Three distinct equity / enterprise valuation frameworks, built from eligible SEC observations. "
+        "Two equity valuation frameworks, built from eligible SEC observations. "
         "This is an analytical research tool, not an investment recommendation."
     )
     archive_db_path = data_dir / "dcf" / "financial_data.sqlite"
@@ -543,8 +502,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 calculate_dcf(model_id, snapshot, suggested_assumptions),
                 "Illustrative starting case",
             )
-
-    # Current market price intentionally omitted: no reliable public quote source is available without an authenticated feed.
 
     # Use two equal-width columns, matching the two-column model-readiness layout.
     valuation_cols = st.columns(2)
