@@ -4,7 +4,7 @@ from __future__ import annotations
 import csv
 import json
 import sqlite3
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -23,6 +23,50 @@ except ImportError:
 
 
 ACTIVE_MODEL_LABELS = {key: value for key, value in _ALL_MODEL_LABELS.items() if key != 'fcff_wacc'}
+
+
+def _fetch_nasdaq_latest_quote(symbol: str) -> dict:
+    """Read Nasdaq's public quote-page last-sale field; not a licensed market-data feed."""
+    import math
+    import re
+    import requests
+
+    clean_symbol = re.sub(r"[^A-Z0-9.\\-]", "", str(symbol or "").upper())
+    if not clean_symbol:
+        raise ValueError("No valid market ticker is mapped.")
+    headers = {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Origin": "https://www.nasdaq.com",
+        "Referer": "https://www.nasdaq.com/",
+    }
+    response = requests.get(
+        f"https://api.nasdaq.com/api/quote/{clean_symbol}/info",
+        params={"assetclass": "stocks"}, headers=headers, timeout=12,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    data = payload.get("data") or {}
+    primary = data.get("primaryData") or {}
+    raw_price = primary.get("lastSalePrice")
+    if isinstance(raw_price, str):
+        raw_price = raw_price.replace("$", "").replace(",", "").strip()
+    try:
+        price = float(raw_price)
+    except (TypeError, ValueError):
+        price = None
+    if price is None or not math.isfinite(price) or price <= 0:
+        raise ValueError(f"Nasdaq did not return a usable last-sale price for {clean_symbol}.")
+    realtime_value = data.get("isRealTime", primary.get("isRealTime"))
+    is_realtime = realtime_value is True or str(realtime_value).strip().casefold() in {"true", "1", "yes"}
+    return {
+        "symbol": clean_symbol,
+        "price": price,
+        "is_realtime": is_realtime,
+        "market_status": data.get("marketStatus") or "Unknown",
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "provider": "Nasdaq quote page",
+    }
 
 
 MODEL_DESCRIPTIONS = {
@@ -542,6 +586,32 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 calculate_dcf(model_id, snapshot, suggested_assumptions),
                 "Illustrative starting case",
             )
+
+    # Cached market quote: at most one provider request per symbol per 15-minute window.
+    st.markdown("**Current market price**")
+    if ticker:
+        @st.cache_data(ttl=900, show_spinner=False)
+        def _cached_market_quote(symbol):
+            return _fetch_nasdaq_latest_quote(symbol)
+
+        refresh_quote = st.button("Refresh market price", key="dcf_refresh_market_quote")
+        if refresh_quote:
+            _cached_market_quote.clear()
+        try:
+            market_quote = _cached_market_quote(ticker)
+            quote_col, quote_meta_col = st.columns([1, 3])
+            with quote_col:
+                st.metric("Latest reported sale", f"${market_quote['price']:,.2f}")
+            with quote_meta_col:
+                status_label = "Provider reports real-time" if market_quote["is_realtime"] else "Delayed or real-time status not confirmed"
+                retrieved = datetime.fromisoformat(market_quote["retrieved_at"]).astimezone().strftime("%b %d, %Y · %I:%M:%S %p %Z")
+                st.caption(f"{ticker} · {status_label} · {market_quote['market_status']}")
+                st.caption(f"Retrieved {retrieved} · Nasdaq quote page")
+                st.caption("Quote refreshes after 15 minutes on the next page rerun, or when manually refreshed. This public endpoint is not a licensed or guaranteed market-data feed.")
+        except Exception as quote_error:
+            st.info(f"Current market price unavailable for {ticker}: {quote_error}")
+    else:
+        st.info("No market ticker is mapped for this company, so a current market price cannot be displayed.")
 
     # Use two equal-width columns, matching the two-column model-readiness layout.
     valuation_cols = st.columns(2)
