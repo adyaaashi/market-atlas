@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+import sqlite3
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
@@ -29,12 +30,14 @@ MODEL_DESCRIPTIONS = {
     ),
     "fcfe_cost_equity": (
         "Values common equity directly using cash flow available to equity holders: "
-        "net income + D&A − capital expenditure − change in working capital + net borrowing. "
+        "cash flow from operations − capital expenditure + net borrowing. Operating cash flow already reflects "
+        "non-cash adjustments, interest, taxes and working-capital movements. "
         "Discount at CAPM cost of equity; do not subtract debt a second time."
     ),
     "owner_earnings": (
-        "Values equity using owner earnings: net income + D&A − estimated maintenance capex "
-        "− change in working capital. Discount at CAPM cost of equity. Maintenance capex is an explicit analyst estimate, "
+        "Values equity using owner earnings: cash flow from operations − estimated maintenance capex. "
+        "Operating cash flow already reflects non-cash adjustments and working-capital movements. "
+        "Discount at CAPM cost of equity. Maintenance capex is an explicit analyst estimate, "
         "not something Market Atlas pretends it can observe directly in SEC statements."
     ),
 }
@@ -59,17 +62,13 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
             add("capex_pct_revenue", "Capital expenditure / revenue", year)
             add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
         elif model == "fcfe_cost_equity":
-            add("net_income_margin", "Net income margin", year)
-            add("da_pct_revenue", "D&A / revenue", year)
+            add("operating_cash_flow_margin", "Operating cash flow margin", year)
             add("capex_pct_revenue", "Capital expenditure / revenue", year)
-            add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
             add("net_borrowing_pct_revenue", "Net borrowing / revenue", year)
         else:
-            add("net_income_margin", "Net income margin", year)
-            add("da_pct_revenue", "D&A / revenue", year)
+            add("operating_cash_flow_margin", "Operating cash flow margin", year)
             add("total_capex_pct_revenue", "Total capital expenditure / revenue", year)
             add("maintenance_capex_share", "Maintenance share of total capex", year)
-            add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
 
     add("risk_free_rate", "Risk-free rate", unit="%")
     add("levered_beta", "Levered beta", unit="x")
@@ -111,6 +110,7 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
                            "Analyst starting case: historical revenue CAGR where available, capped to a conservative -20% to +30% range; otherwise 5% placeholder."),
         "ebit_margin": (historical_ratio("operating_income"), "Median of recent eligible annual SEC EBIT margins; held flat as a starting case."),
         "net_income_margin": (historical_ratio("net_income"), "Median of recent eligible annual SEC net margins; held flat as a starting case."),
+        "operating_cash_flow_margin": (historical_ratio("operating_cash_flow"), "Median of recent eligible annual SEC cash flow from operations / revenue; CFO already reflects working-capital movements."),
         "da_pct_revenue": (historical_ratio("depreciation_and_amortization"), "Median of recent eligible annual SEC D&A / revenue."),
         "capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
         "total_capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
@@ -216,12 +216,138 @@ def _parse_editor(model: str, edited: pd.DataFrame, years: int):
 def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     data_dir: str | Path) -> None:
     data_dir = Path(data_dir)
+    # Preserve the original Deep Ocean page surfaces. Only recolor muted text
+    # inside the existing light metric/alert components for sufficient contrast.
+    st.markdown("""
+    <style>
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"] {
+      color: #DCEBE8 !important;
+    }
+    [data-testid="stAlert"] {
+      background: rgba(21, 57, 61, 0.82) !important;
+      border: 1px solid rgba(111, 157, 151, 0.42) !important;
+      border-radius: 12px !important;
+      color: #E2EFEC !important;
+    }
+    [data-testid="stAlert"] p,
+    [data-testid="stAlert"] span,
+    [data-testid="stAlert"] label,
+    [data-testid="stAlert"] svg {
+      color: #E2EFEC !important;
+      fill: #E2EFEC !important;
+    }
+    [data-testid="stMetric"] {
+      background: rgba(16, 48, 53, 0.58);
+      border: 1px solid rgba(111, 157, 151, 0.30);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+    .atlas-dcf-blocker {
+      background: rgba(18, 48, 52, 0.92);
+      border: 1px solid rgba(111, 157, 151, 0.48);
+      border-left: 3px solid #79AAA1;
+      border-radius: 10px;
+      color: #DCEBE8;
+      padding: 0.8rem 0.9rem;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      min-height: 3.4rem;
+      display: flex;
+      align-items: center;
+    }
+    </style>
+    """, unsafe_allow_html=True)
     st.markdown('<div class="atlas-kicker">Intrinsic value · source-backed assumptions</div>', unsafe_allow_html=True)
     st.title("DCF Valuation")
     st.caption(
         "Three distinct equity / enterprise valuation frameworks, built from eligible SEC observations. "
         "This is an analytical research tool, not an investment recommendation."
     )
+    archive_db_path = data_dir / "dcf" / "financial_data.sqlite"
+    with st.expander("SEC financial archive · coverage and review", expanded=False):
+        st.caption(
+            "Dedicated DCF archive. This is separate from the Market Atlas news pipeline. "
+            "It preserves filing history and raw SEC facts, then normalizes a 10-year analytical window."
+        )
+        if archive_db_path.exists():
+            try:
+                try:
+                    from .dcf_database import table_counts, dcf_database, initialize_database
+                except ImportError:
+                    from dcf_database import table_counts, dcf_database, initialize_database
+                initialize_database(archive_db_path)
+                archive_counts = table_counts(archive_db_path)
+                count_cols = st.columns(4)
+                for col, label, key in zip(
+                    count_cols,
+                    ["Issuers", "Filings", "Raw facts", "Normalized facts"],
+                    ["dcf_issuers", "dcf_filings", "dcf_raw_facts", "dcf_normalized_facts"],
+                ):
+                    col.metric(label, f"{archive_counts.get(key, 0):,}")
+                review_cols = st.columns(2)
+                with dcf_database(archive_db_path) as review_count_connection:
+                    open_concept_count = review_count_connection.execute(
+                        "SELECT COUNT(*) FROM dcf_review_queue WHERE status='open'"
+                    ).fetchone()[0]
+                    open_issuer_count = review_count_connection.execute(
+                        "SELECT COUNT(*) FROM dcf_issuer_resolution_queue WHERE status='open'"
+                    ).fetchone()[0]
+                review_cols[0].metric("Open financial-data reviews", f"{open_concept_count:,}")
+                review_cols[1].metric("Issuer identity reviews", f"{open_issuer_count:,}")
+                with dcf_database(archive_db_path) as archive_connection:
+                    open_reviews = archive_connection.execute(
+                        "SELECT company_name, ticker, reason FROM dcf_issuer_resolution_queue WHERE status='open' ORDER BY company_name"
+                    ).fetchall()
+                    if open_reviews:
+                        st.markdown("**Companies needing SEC issuer identification**")
+                        st.dataframe([dict(row) for row in open_reviews], use_container_width=True, hide_index=True)
+                    concept_reviews = archive_connection.execute(
+                        """SELECT i.legal_name AS company, q.review_type, q.canonical_metric,
+                                  q.taxonomy, q.concept, q.period_end, q.candidate_value, q.reason
+                           FROM dcf_review_queue q JOIN dcf_issuers i USING (issuer_id)
+                           WHERE q.status='open' ORDER BY i.legal_name, q.priority LIMIT 100"""
+                    ).fetchall()
+                    if concept_reviews:
+                        with st.expander("Open concept-mapping review items"):
+                            st.dataframe([dict(row) for row in concept_reviews], use_container_width=True, hide_index=True)
+            except Exception as archive_error:
+                st.warning(f"Could not read the DCF archive yet: {archive_error}")
+        else:
+            st.info("The dedicated SEC archive has not been initialized yet.")
+        if st.button("Build / refresh complete SEC financial archive", type="primary", key="dcf_archive_refresh"):
+            try:
+                try:
+                    from .dcf_sec_pipeline import refresh_all
+                except ImportError:
+                    from dcf_sec_pipeline import refresh_all
+                with st.spinner(
+                    "Discovering full filing histories, archiving recent financial filings, parsing Inline XBRL "
+                    "and ingesting SEC Company Facts for every Market Atlas company. This may take several minutes."
+                ):
+                    archive_result = refresh_all(archive_db_path, analysis_years=10)
+                st.success(
+                    f"Archive refresh finished: {archive_result['companies_refreshed']} companies refreshed; "
+                    f"{archive_result['filings_discovered']:,} filings discovered; "
+                    f"{archive_result['filing_documents_retrieved']:,} filing documents archived; "
+                    f"{archive_result['facts_ingested']:,} raw facts ingested; "
+                    f"{archive_result['selected_fact_periods']:,} fact periods selected; "
+                    f"{archive_result['derived_quarters']:,} standalone quarters derived; "
+                    f"{archive_result['review_items_created']:,} items queued for review."
+                )
+                if archive_result["errors"]:
+                    st.warning(f"{len(archive_result['errors'])} issuer refreshes need investigation.")
+                    st.dataframe(archive_result["errors"], use_container_width=True, hide_index=True)
+                st.rerun()
+            except Exception as archive_error:
+                st.error(f"SEC archive refresh could not complete: {archive_error}")
+                if "SEC_USER_AGENT" in str(archive_error):
+                    st.info(
+                        "Configure SEC_USER_AGENT with a real contact string before running SEC acquisition."
+                    )
+                    st.code('export SEC_USER_AGENT="Market Atlas Research your-real-email@example.com"')
+    st.divider()
     companies = sorted(
         [node for node in nodes if node.get("entity_type") == "Company"],
         key=lambda item: item.get("name", "").casefold(),
@@ -244,8 +370,110 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     company = next(item for item in companies if item["name"] == selected_name)
     entity_id = company["entity_id"]
     ticker = ticker_by_id.get(entity_id, "")
+    if archive_db_path.exists():
+        try:
+            try:
+                from .dcf_database import dcf_database
+            except ImportError:
+                from dcf_database import dcf_database
+            with dcf_database(archive_db_path) as coverage_connection:
+                filing_coverage = coverage_connection.execute(
+                    """SELECT COUNT(*) AS filings,
+                              SUM(CASE WHEN retrieval_status='retrieved' THEN 1 ELSE 0 END) AS retrieved,
+                              MIN(report_period_end) AS earliest_period,
+                              MAX(report_period_end) AS latest_period
+                       FROM dcf_filings WHERE issuer_id=?""",
+                    (entity_id,),
+                ).fetchone()
+                metric_coverage = coverage_connection.execute(
+                    """SELECT canonical_metric, COUNT(DISTINCT fiscal_year) AS years_covered,
+                              MIN(fiscal_year) AS first_year, MAX(fiscal_year) AS latest_year,
+                              COUNT(*) AS selected_periods
+                       FROM dcf_fact_selections
+                       WHERE issuer_id=? AND selection_status='selected'
+                         AND rule_version='selection-v2'
+                       GROUP BY canonical_metric ORDER BY canonical_metric""",
+                    (entity_id,),
+                ).fetchall()
+                open_concept_count = coverage_connection.execute(
+                    "SELECT COUNT(*) FROM dcf_review_queue WHERE issuer_id=? AND status='open'",
+                    (entity_id,),
+                ).fetchone()[0]
+            with st.expander(f"{selected_name} · financial-data coverage", expanded=False):
+                coverage_cols = st.columns(4)
+                coverage_cols[0].metric("Filings catalogued", f"{filing_coverage['filings'] or 0:,}")
+                coverage_cols[1].metric("Documents retrieved", f"{filing_coverage['retrieved'] or 0:,}")
+                coverage_cols[2].metric("Selected fact periods", f"{sum(row['selected_periods'] for row in metric_coverage):,}")
+                coverage_cols[3].metric("Open concept reviews", f"{open_concept_count:,}")
+                st.caption(
+                    f"Filing period coverage: {filing_coverage['earliest_period'] or '—'} "
+                    f"through {filing_coverage['latest_period'] or '—'}."
+                )
+                if metric_coverage:
+                    st.dataframe([dict(row) for row in metric_coverage], use_container_width=True, hide_index=True)
+                else:
+                    st.info("No selected SQLite financial facts exist for this company yet.")
+        except Exception as coverage_error:
+            st.caption(f"Company-level archive coverage is not available yet: {coverage_error}")
     company_facts = [row for row in normalized_financials if row.get("entity_id") == entity_id]
+    financial_data_source = "legacy normalized CSV"
+    if archive_db_path.exists():
+        try:
+            try:
+                from .dcf_database import load_dcf_facts
+            except ImportError:
+                from dcf_database import load_dcf_facts
+            sqlite_facts = load_dcf_facts(archive_db_path, entity_id)
+            if sqlite_facts:
+                company_facts = sqlite_facts
+                financial_data_source = "dedicated SEC SQLite archive"
+        except Exception as database_error:
+            st.warning(f"SQLite financial facts could not be loaded; using the legacy dataset: {database_error}")
     snapshot = build_financial_snapshot(company_facts)
+    st.caption(f"Financial input source: {financial_data_source} · {len(company_facts):,} eligible source observations")
+
+    # Portfolio-wide coverage makes it possible to judge the DCF module against
+    # the whole archived issuer set rather than a single hand-picked company.
+    if archive_db_path.exists():
+        with st.expander("Portfolio-wide valuation coverage", expanded=True):
+            try:
+                with sqlite3.connect(archive_db_path) as coverage_connection:
+                    issuer_rows = coverage_connection.execute(
+                        "SELECT issuer_id, legal_name FROM dcf_issuers ORDER BY legal_name"
+                    ).fetchall()
+                portfolio_rows = []
+                for issuer_id_row, issuer_name in issuer_rows:
+                    issuer_facts = load_dcf_facts(archive_db_path, issuer_id_row)
+                    issuer_snapshot = build_financial_snapshot(issuer_facts)
+                    portfolio_row = {"Company": issuer_name, "Selected annual period": issuer_snapshot.get("base_period") or "—"}
+                    for portfolio_model in ("fcfe_cost_equity", "owner_earnings"):
+                        suggested = pd.DataFrame(_parameter_rows(portfolio_model, 5, issuer_snapshot))
+                        suggested_assumptions, _, _ = _parse_editor(portfolio_model, suggested, 5)
+                        portfolio_result = calculate_dcf(portfolio_model, issuer_snapshot, suggested_assumptions)
+                        portfolio_row[MODEL_LABELS[portfolio_model]] = (
+                            f"${portfolio_result['value_per_share']:,.2f}"
+                            if portfolio_result.get("status") == "calculated"
+                            else "Blocked: " + "; ".join(portfolio_result.get("errors", [])[:2])
+                        )
+                    portfolio_rows.append(portfolio_row)
+                calculated_fcfe = sum(1 for row in portfolio_rows if row[MODEL_LABELS["fcfe_cost_equity"]].startswith("$"))
+                calculated_owner = sum(1 for row in portfolio_rows if row[MODEL_LABELS["owner_earnings"]].startswith("$"))
+                coverage_cols = st.columns(2)
+                coverage_cols[0].metric(
+                    "FCFE per-share valuations",
+                    f"{calculated_fcfe} / {len(portfolio_rows)}",
+                    help="Companies with a calculated FCFE value per diluted share, using the current illustrative analyst starting assumptions."
+                )
+                coverage_cols[1].metric(
+                    "Owner-earnings per-share valuations",
+                    f"{calculated_owner} / {len(portfolio_rows)}",
+                    help="Companies with a calculated owner-earnings value per diluted share, using the current illustrative analyst starting assumptions."
+                )
+                if portfolio_rows:
+                    st.dataframe(portfolio_rows, use_container_width=True, hide_index=True)
+                st.caption("This is a coverage audit, not a recommendation. Forecast and discount-rate assumptions are illustrative starting cases and must be reviewed before relying on any value. The 13 registry companies without resolved SEC CIKs are not included.")
+            except Exception as coverage_error:
+                st.warning(f"Portfolio coverage report could not be built: {coverage_error}")
 
     # Make valuation the first substantive section after company selection.
     # If a user has already calculated a model, show that exact saved-in-session
@@ -295,15 +523,20 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 st.caption(result_label)
             else:
                 st.metric("Implied value / share", "—")
-                st.warning("Needs inputs before a valuation can be calculated")
+                st.markdown(
+                    '<div class="atlas-dcf-blocker">Needs inputs before a valuation can be calculated</div>',
+                    unsafe_allow_html=True,
+                )
                 errors = result.get("errors") or ["Required public financial data is unavailable."]
-                st.caption(errors[0])
+                st.caption(" · ".join(errors[:3]))
+                if len(errors) > 3:
+                    st.caption(f"+ {len(errors) - 3} additional requirements; see the model tab below.")
 
     st.caption(
         "Starting-case values are estimates, not recommendations. Review the assumptions below; "
         "the FCFF/WACC model also needs a current publicly sourced share price to calculate market-value WACC."
     )
-    if st.button("Refresh SEC financial data for all mapped companies", key="dcf_refresh_sec"):
+    if st.button("Refresh legacy SEC CSV dataset", key="dcf_refresh_sec"):
         try:
             from market_data_pipeline import run_pipeline
             with st.spinner("Collecting updated SEC XBRL facts. This can take several minutes."):
@@ -327,9 +560,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                       "capital_expenditures", "cash_and_equivalents", "short_term_debt",
                       "long_term_debt_current", "long_term_debt_noncurrent",
                       "diluted_shares", "common_shares_outstanding"],
-        "fcfe_cost_equity": ["revenue", "net_income", "depreciation_and_amortization",
+        "fcfe_cost_equity": ["revenue", "operating_cash_flow",
                              "capital_expenditures", "diluted_shares"],
-        "owner_earnings": ["revenue", "net_income", "depreciation_and_amortization",
+        "owner_earnings": ["revenue", "operating_cash_flow",
                            "capital_expenditures", "diluted_shares"],
     }
     readiness_cols = st.columns(3)
@@ -342,7 +575,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 st.caption(", ".join(metric.replace("_", " ") for metric in missing_inputs))
             else:
                 st.success("SEC base data available")
-    st.caption("This checks historical SEC inputs only. Each model still requires its own forecast assumptions and, for FCFF/WACC, market and capital-structure assumptions.")
+    st.caption("FCFE and owner earnings use reported operating cash flow, which already incorporates non-cash add-backs and working-capital movements; only FCFF separately requires D&A. FCFF/WACC also requires market and capital-structure assumptions.")
 
     st.subheader("Historical input audit")
     st.caption(

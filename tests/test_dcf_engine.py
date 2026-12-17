@@ -41,12 +41,10 @@ def forecast_row(model):
         return {"revenue_growth": .10, "ebit_margin": .30, "tax_rate": .20,
                 "da_pct_revenue": .05, "capex_pct_revenue": .06, "nwc_pct_revenue": .02}
     if model == "fcfe_cost_equity":
-        return {"revenue_growth": .10, "net_income_margin": .20,
-                "da_pct_revenue": .05, "capex_pct_revenue": .06,
-                "nwc_pct_revenue": .02, "net_borrowing_pct_revenue": .01}
-    return {"revenue_growth": .10, "net_income_margin": .20,
-            "da_pct_revenue": .05, "total_capex_pct_revenue": .06,
-            "maintenance_capex_share": .60, "nwc_pct_revenue": .02}
+        return {"revenue_growth": .10, "operating_cash_flow_margin": .22,
+                "capex_pct_revenue": .06, "net_borrowing_pct_revenue": .01}
+    return {"revenue_growth": .10, "operating_cash_flow_margin": .22,
+            "total_capex_pct_revenue": .06, "maintenance_capex_share": .60}
 
 
 def assumptions(model):
@@ -163,13 +161,38 @@ class DCFEngineTests(unittest.TestCase):
         result = calculate_dcf("fcfe_cost_equity", self.snapshot, assumptions("fcfe_cost_equity"))
         self.assertEqual(result["status"], "calculated")
         self.assertIsNone(result["enterprise_value"])
-        self.assertAlmostEqual(result["forecast"][0]["fcf"], 218.0, places=6)
+        self.assertAlmostEqual(result["forecast"][0]["fcf"], 187.0, places=6)
+        expected_ids = {
+            self.snapshot["metrics"][key]["fact_id"]
+            for key in ("revenue", "operating_cash_flow", "capital_expenditures", "diluted_shares")
+        }
+        self.assertEqual(set(result["source_fact_ids"]), expected_ids)
 
     def test_owner_earnings_uses_explicit_maintenance_capex_share(self):
         result = calculate_dcf("owner_earnings", self.snapshot, assumptions("owner_earnings"))
         self.assertEqual(result["status"], "calculated")
         self.assertAlmostEqual(result["forecast"][0]["maintenance_capex"], 39.6, places=6)
-        self.assertAlmostEqual(result["forecast"][0]["fcf"], 233.4, places=6)
+        self.assertAlmostEqual(result["forecast"][0]["fcf"], 202.4, places=6)
+
+    def test_cfo_models_calculate_without_a_separate_da_fact(self):
+        rows = [row for row in sample_facts()
+                if row["metric"] != "depreciation_and_amortization"]
+        snapshot = build_financial_snapshot(rows)
+        for model in ("fcfe_cost_equity", "owner_earnings"):
+            result = calculate_dcf(model, snapshot, assumptions(model))
+            self.assertEqual(result["status"], "calculated", result.get("errors"))
+        self.assertEqual(calculate_dcf("fcff_wacc", snapshot, assumptions("fcff_wacc"))["status"], "blocked")
+
+    def test_depreciation_only_proxy_blocks_only_fcff(self):
+        rows = sample_facts()
+        da = next(row for row in rows if row["metric"] == "depreciation_and_amortization")
+        da["normalization_note"] = "Depreciation-only proxy; intangible amortization may be separately reported and is not included."
+        snapshot = build_financial_snapshot(rows)
+        self.assertEqual(calculate_dcf("fcfe_cost_equity", snapshot, assumptions("fcfe_cost_equity"))["status"], "calculated")
+        self.assertEqual(calculate_dcf("owner_earnings", snapshot, assumptions("owner_earnings"))["status"], "calculated")
+        fcff = calculate_dcf("fcff_wacc", snapshot, assumptions("fcff_wacc"))
+        self.assertEqual(fcff["status"], "blocked")
+        self.assertTrue(any("D&A is incomplete" in error for error in fcff["errors"]))
 
     def test_missing_inputs_block_valuation_instead_of_becoming_zero(self):
         incomplete = build_financial_snapshot([fact("revenue", 1000)])
