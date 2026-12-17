@@ -29,12 +29,14 @@ MODEL_DESCRIPTIONS = {
     ),
     "fcfe_cost_equity": (
         "Values common equity directly using cash flow available to equity holders: "
-        "net income + D&A − capital expenditure − change in working capital + net borrowing. "
+        "cash flow from operations − capital expenditure + net borrowing. Operating cash flow already reflects "
+        "non-cash adjustments, interest, taxes and working-capital movements. "
         "Discount at CAPM cost of equity; do not subtract debt a second time."
     ),
     "owner_earnings": (
-        "Values equity using owner earnings: net income + D&A − estimated maintenance capex "
-        "− change in working capital. Discount at CAPM cost of equity. Maintenance capex is an explicit analyst estimate, "
+        "Values equity using owner earnings: cash flow from operations − estimated maintenance capex. "
+        "Operating cash flow already reflects non-cash adjustments and working-capital movements. "
+        "Discount at CAPM cost of equity. Maintenance capex is an explicit analyst estimate, "
         "not something Market Atlas pretends it can observe directly in SEC statements."
     ),
 }
