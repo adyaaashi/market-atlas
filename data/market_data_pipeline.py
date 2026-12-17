@@ -312,7 +312,7 @@ def collect_sec(source,entities,session):
     tickers={
         row["entity_id"]:(row.get("ticker","").strip().upper(),row.get("cik","").strip().zfill(10))
         for row in read_csv(TICKERS)
-        if row.get("enabled","").lower()=="true" and row.get("cik","").strip()
+        if row.get("sec_enabled", row.get("enabled","")).lower()=="true" and row.get("cik","").strip()
     }
     by_id={entity["entity_id"]:entity for entity in entities}; docs=[]; facts=[]; sec_filings={row.get("accession"):row for row in read_csv(SEC_FILINGS) if row.get("accession")}
     for entity_id,(ticker,cik) in tickers.items():
