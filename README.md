@@ -52,6 +52,10 @@ streamlit run app.py
 
 The DCF page intentionally does not display a current market price. Public quote endpoints and scraped finance pages proved unreliable or rate-limited in testing, and the project does not currently use a licensed/authenticated market-data feed. DCF valuations therefore remain focused on the calculated intrinsic-value outputs and their underlying financial assumptions. No API key is required for the DCF module.
 
+## Project audit
+
+- [Phase 1 baseline audit](docs/phase-1-baseline-audit.md): tracked data snapshot, feature review, test results, reproducibility limits, and prioritized findings.
+
 ## Relationship intelligence documentation
 
 - [Relationship intelligence operator guide](docs/relationship-intelligence-operator-guide.md): how to run company searches, review candidates, read coverage, and interpret graph analytics.
