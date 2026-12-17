@@ -74,14 +74,9 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
     add("levered_beta", "Levered beta", unit="x")
     add("equity_risk_premium", "Equity risk premium", unit="%")
     if model == "fcff_wacc":
-        add("market_price_per_share", "Current share price", unit="USD / share")
-        add("pre_tax_cost_of_debt", "Pre-tax cost of debt", unit="%")
-        add("preferred_cost", "Cost of preferred equity (if applicable)", unit="%")
+        add("preferred_equity", "Preferred equity adjustment", unit="USD",
+            hint="Defaults to zero. Adjust only if the company has preferred equity or a preferred claim.")
     add("terminal_growth", "Perpetual terminal growth", unit="%")
-    if model == "fcff_wacc":
-        add("minority_interest", "Non-controlling interest", unit="USD")
-        add("preferred_equity", "Preferred equity market value / claim", unit="USD")
-        add("other_claims", "Other senior claims", unit="USD")
 
     # Pre-populate a transparent starting case from public SEC history where
     # possible. These are analyst forecasts, not reported SEC facts.
@@ -121,13 +116,8 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
         "risk_free_rate": (0.04, "Illustrative analyst starting input only; replace with a current government-bond yield and record its source."),
         "levered_beta": (1.0, "Neutral beta placeholder only; replace with a sourced company/peer beta."),
         "equity_risk_premium": (0.05, "Illustrative analyst starting input only; replace with the chosen market ERP source."),
-        "pre_tax_cost_of_debt": (0.06, "Illustrative analyst starting input only; replace with a current borrowing yield or debt-cost estimate."),
-        "preferred_cost": (None, "Only required if preferred equity is non-zero; use a sourced estimate."),
+        "preferred_equity": (0.0, "Default zero; adjust only for a known preferred-equity claim."),
         "terminal_growth": (0.025, "Illustrative long-run nominal growth assumption; keep below the discount rate."),
-        "minority_interest": (0.0, "Starting placeholder only: verify the latest filing for non-controlling interests."),
-        "preferred_equity": (0.0, "Starting placeholder only: verify whether preferred equity exists."),
-        "other_claims": (0.0, "Starting placeholder only: verify leases, pensions and other senior claims."),
-        "market_price_per_share": (None, "Enter a current publicly quoted share price and cite the market-data source; this is not insider information."),
     }
     for row in rows:
         key = row["Key"]
@@ -148,9 +138,7 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
             row["Value"] = round(value * 100, 2) if row["Unit"] == "%" else round(value, 4)
             row["Source name"] = "Analyst assumption"
             row["Rationale"] = rationale
-        elif key in {"market_price_per_share", "preferred_cost"}:
-            row["Source name"] = ""
-            row["Rationale"] = rationale
+
     return rows
 
 
@@ -210,12 +198,65 @@ def _parse_editor(model: str, edited: pd.DataFrame, years: int):
                 metadata_errors.append(f"{row.get('Parameter', key)}: invalid forecast year.")
                 continue
             assumptions["forecast"][int(year_value) - 1][key] = value / 100.0
+    if model == "fcff_wacc":
+        # Preferred equity cost is not a separate analyst input: use CAPM cost
+        # of equity as a transparent proxy only when a preferred claim is entered.
+        if assumptions.get("preferred_equity", 0) > 0:
+            assumptions["preferred_cost"] = (
+                assumptions.get("risk_free_rate", 0.04)
+                + assumptions.get("levered_beta", 1.0)
+                * assumptions.get("equity_risk_premium", 0.05)
+            )
+        assumptions.setdefault("minority_interest", 0.0)
+        assumptions.setdefault("other_claims", 0.0)
     return assumptions, sources, metadata_errors
 
 
 def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     data_dir: str | Path) -> None:
     data_dir = Path(data_dir)
+
+    @st.cache_data(ttl=900, show_spinner=False)
+    def _cached_nasdaq_last_price(symbol: str):
+        if not symbol:
+            return None
+        try:
+            try:
+                from .stock_similarity import fetch_nasdaq_prices
+            except ImportError:
+                from stock_similarity import fetch_nasdaq_prices
+            observations = fetch_nasdaq_prices(symbol, "Day")
+            return observations[-1][1] if observations else None
+        except Exception:
+            return None
+
+    def _apply_fcff_market_inputs(assumptions, issuer_snapshot, symbol):
+        """Populate market/debt inputs from public quote and SEC history."""
+        price = _cached_nasdaq_last_price(symbol)
+        if price is not None and price > 0:
+            assumptions["market_price_per_share"] = float(price)
+
+        metrics = issuer_snapshot.get("metrics", {})
+        debt_keys = ("short_term_debt", "long_term_debt_current", "long_term_debt_noncurrent")
+        debt = sum(float(metrics.get(key, {}).get("value", 0) or 0) for key in debt_keys)
+        interest_observations = []
+        for period in issuer_snapshot.get("annual_history", [])[-4:]:
+            item = period.get("interest_expense", {})
+            value = item.get("value") if isinstance(item, dict) else None
+            if isinstance(value, (int, float)) and value >= 0:
+                interest_observations.append(float(value))
+        if debt > 0 and interest_observations:
+            # Interest expense / latest reported debt is a transparent proxy;
+            # it is not a bond yield and can differ from marginal borrowing cost.
+            assumptions["pre_tax_cost_of_debt"] = min(
+                0.30, max(0.0, sorted(interest_observations)[len(interest_observations)//2] / debt)
+            )
+        else:
+            # Keep FCFF usable where interest expense is not separately tagged.
+            # Label this fallback explicitly in the valuation diagnostics.
+            assumptions["pre_tax_cost_of_debt"] = 0.06
+        return assumptions
+
     # Preserve the original Deep Ocean page surfaces. Only recolor muted text
     # inside the existing light metric/alert components for sufficient contrast.
     st.markdown("""
@@ -446,9 +487,14 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     issuer_facts = load_dcf_facts(archive_db_path, issuer_id_row)
                     issuer_snapshot = build_financial_snapshot(issuer_facts)
                     portfolio_row = {"Company": issuer_name, "Selected annual period": issuer_snapshot.get("base_period") or "—"}
-                    for portfolio_model in ("fcfe_cost_equity", "owner_earnings"):
+                    issuer_ticker = ticker_by_id.get(issuer_id_row, "")
+                    for portfolio_model in ("fcff_wacc", "fcfe_cost_equity", "owner_earnings"):
                         suggested = pd.DataFrame(_parameter_rows(portfolio_model, 5, issuer_snapshot))
                         suggested_assumptions, _, _ = _parse_editor(portfolio_model, suggested, 5)
+                        if portfolio_model == "fcff_wacc":
+                            suggested_assumptions = _apply_fcff_market_inputs(
+                                suggested_assumptions, issuer_snapshot, issuer_ticker
+                            )
                         portfolio_result = calculate_dcf(portfolio_model, issuer_snapshot, suggested_assumptions)
                         portfolio_row[MODEL_LABELS[portfolio_model]] = (
                             f"${portfolio_result['value_per_share']:,.2f}"
@@ -456,15 +502,21 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                             else "Blocked: " + "; ".join(portfolio_result.get("errors", [])[:2])
                         )
                     portfolio_rows.append(portfolio_row)
+                calculated_fcff = sum(1 for row in portfolio_rows if row[MODEL_LABELS["fcff_wacc"]].startswith("$"))
                 calculated_fcfe = sum(1 for row in portfolio_rows if row[MODEL_LABELS["fcfe_cost_equity"]].startswith("$"))
                 calculated_owner = sum(1 for row in portfolio_rows if row[MODEL_LABELS["owner_earnings"]].startswith("$"))
-                coverage_cols = st.columns(2)
+                coverage_cols = st.columns(3)
                 coverage_cols[0].metric(
+                    "FCFF / WACC valuations",
+                    f"{calculated_fcff} / {len(portfolio_rows)}",
+                    help="Companies with a calculated FCFF value per share using SEC facts and automatically retrieved market inputs."
+                )
+                coverage_cols[1].metric(
                     "FCFE per-share valuations",
                     f"{calculated_fcfe} / {len(portfolio_rows)}",
                     help="Companies with a calculated FCFE value per diluted share, using the current illustrative analyst starting assumptions."
                 )
-                coverage_cols[1].metric(
+                coverage_cols[2].metric(
                     "Owner-earnings per-share valuations",
                     f"{calculated_owner} / {len(portfolio_rows)}",
                     help="Companies with a calculated owner-earnings value per diluted share, using the current illustrative analyst starting assumptions."
@@ -502,6 +554,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             suggested_assumptions, _, _ = _parse_editor(
                 model_id, suggested_frame, 5
             )
+            if model_id == "fcff_wacc":
+                suggested_assumptions = _apply_fcff_market_inputs(
+                    suggested_assumptions, snapshot, ticker
+                )
             preview_results[model_id] = (
                 calculate_dcf(model_id, snapshot, suggested_assumptions),
                 "Illustrative starting case",
@@ -533,8 +589,8 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     st.caption(f"+ {len(errors) - 3} additional requirements; see the model tab below.")
 
     st.caption(
-        "Starting-case values are estimates, not recommendations. Review the assumptions below; "
-        "the FCFF/WACC model also needs a current publicly sourced share price to calculate market-value WACC."
+        "Starting-case values are estimates, not recommendations. FCFF/WACC automatically retrieves the latest "
+        "available Nasdaq quote and estimates borrowing cost from SEC interest expense and reported debt where possible."
     )
     if st.button("Refresh legacy SEC CSV dataset", key="dcf_refresh_sec"):
         try:
@@ -667,6 +723,13 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 "your own sourced inputs or documented analyst judgment before calculating."
             )
             editor_frame = pd.DataFrame(rows)
+            if model == "fcff_wacc":
+                st.caption(
+                    "Market price is retrieved automatically from Nasdaq. Pre-tax debt cost is estimated from "
+                    "SEC interest expense / reported debt (6% fallback if no usable interest observation exists). "
+                    "Preferred equity defaults to $0 and is the only FCFF-specific manual capital-structure adjustment; "
+                    "preferred cost is proxied by CAPM cost of equity if an adjustment is entered."
+                )
             edited = st.data_editor(
                 editor_frame, hide_index=True, use_container_width=True, num_rows="fixed",
                 disabled=["Key", "Parameter", "Year", "Unit"],
@@ -678,6 +741,8 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 if metadata_errors:
                     st.error("Assumption provenance needs attention:\\n- " + "\\n- ".join(metadata_errors))
                 else:
+                    if model == "fcff_wacc":
+                        assumptions = _apply_fcff_market_inputs(assumptions, snapshot, ticker)
                     result = calculate_dcf(model, snapshot, assumptions)
                     comparison_results[model] = {
                         "company": selected_name, "entity_id": entity_id, "ticker": ticker,
