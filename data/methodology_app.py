@@ -312,6 +312,38 @@ The sensitivity table revalues the same explicit forecast across discount-rate s
 A robust analyst review should also test: lower/higher revenue growth; margin normalization; capex intensity; working-capital intensity (FCFF); maintenance-capex share (owner earnings); net borrowing (FCFE); beta and ERP; cost of debt; terminal growth; and share-count dilution. A single point estimate conceals model uncertainty.
 """)
 
+    st.markdown("**Illustrative DCF sensitivity surface**")
+    st.caption("Synthetic five-year FCFF example; USD per share; 100 million diluted shares. This is a teaching example, not a Market Atlas company valuation.")
+    example_cashflows = [100.0, 110.0, 120.0, 130.0, 140.0]
+    rate_grid = [0.08, 0.09, 0.10, 0.11, 0.12]
+    growth_grid = [0.01, 0.02, 0.03, 0.04, 0.05]
+    sensitivity_values = []
+    for rate in rate_grid:
+        row = []
+        for growth in growth_grid:
+            pv_explicit = sum(cf / ((1 + rate) ** year)
+                              for year, cf in enumerate(example_cashflows, start=1))
+            terminal = example_cashflows[-1] * (1 + growth) / (rate - growth)
+            pv_terminal = terminal / ((1 + rate) ** len(example_cashflows))
+            row.append((pv_explicit + pv_terminal) / 100.0)
+        sensitivity_values.append(row)
+    heatmap = go.Figure(go.Heatmap(
+        z=sensitivity_values,
+        x=[f"{value:.0%}" for value in growth_grid],
+        y=[f"{value:.0%}" for value in rate_grid],
+        colorscale=[[0, "#173B43"], [0.5, "#477F83"], [1, "#A5C0B4"]],
+        colorbar=dict(title="USD / share"),
+        hovertemplate="WACC: %{y}<br>Terminal growth: %{x}<br>Value: $%{z:.2f}<extra></extra>",
+    ))
+    heatmap.update_layout(
+        height=360, margin=dict(l=8,r=8,t=18,b=8),
+        xaxis_title="Terminal growth rate",
+        yaxis_title="Discount rate / WACC",
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#DCE7E1"),
+    )
+    st.plotly_chart(heatmap, use_container_width=True, config={"displayModeBar": False})
+
     st.header("6. Relationship intelligence and evidence evaluation")
     _section("6.1 Extraction and taxonomy", """
 Relationship extraction operates on text with resolved entity mentions and relationship-specific lexical/predicate rules. The supported direct company relationship families include acquisitions, strategic partnerships, investments, manufacturing/supply, compute/cloud, customers/deployments, technology integration, research collaboration, licensing, and competition. Predicate-specific role resolvers attempt to assign source/target direction (for example, acquirer versus acquired, supplier versus customer).
@@ -372,6 +404,43 @@ Company-network metrics use documented/verified direct company relationships onl
     st.latex(r"H_{norm}(v)=\frac{-\sum_j p_j\ln p_j}{\ln K}")
     st.markdown("""
 where \(p_j\) is the share of the node's verified relationship records of type \(j\), and \(K\) is the number of distinct types observed. These measures describe the recorded evidence graph, not the complete real-world economy. Sparse coverage can make centrality rankings unstable.
+""")
+    st.markdown("**Illustrative verified-company graph**")
+    st.caption("Synthetic topology for explaining the metrics below; node labels and edges are not claims about real companies.")
+    graph_nodes = {
+        "A": (0.0, 1.0), "B": (1.0, 1.0), "C": (2.0, 1.0),
+        "D": (1.0, 0.0), "E": (3.0, 1.0),
+    }
+    graph_edges = [("A","B"),("B","C"),("B","D"),("C","E")]
+    edge_x, edge_y = [], []
+    for left, right in graph_edges:
+        edge_x += [graph_nodes[left][0], graph_nodes[right][0], None]
+        edge_y += [graph_nodes[left][1], graph_nodes[right][1], None]
+    network_fig = go.Figure()
+    network_fig.add_trace(go.Scatter(
+        x=edge_x, y=edge_y, mode="lines",
+        line=dict(width=2, color="#72958A"),
+        hoverinfo="none", showlegend=False,
+    ))
+    network_fig.add_trace(go.Scatter(
+        x=[graph_nodes[node][0] for node in graph_nodes],
+        y=[graph_nodes[node][1] for node in graph_nodes],
+        mode="markers+text", text=list(graph_nodes.keys()),
+        textposition="top center",
+        marker=dict(size=[24,34,24,24,24], color=["#70B6C8","#A5C0B4","#70B6C8","#70B6C8","#70B6C8"],
+                    line=dict(width=1,color="#E8EFEB")),
+        hovertemplate="Illustrative company %{text}<extra></extra>",
+        showlegend=False,
+    ))
+    network_fig.update_layout(
+        height=330, margin=dict(l=8,r=8,t=12,b=8),
+        xaxis=dict(visible=False), yaxis=dict(visible=False),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#DCE7E1"),
+    )
+    st.plotly_chart(network_fig, use_container_width=True, config={"displayModeBar": False})
+    st.markdown("""
+In this toy graph, B has the highest degree (three direct neighbors). B also lies on the shortest paths connecting A to C/E and D to C/E, so it acts as a structural bridge. C links the B side to E. These interpretations depend entirely on which edges have passed the evidence gate. If a candidate edge is unverified, it is excluded from the network metrics and this graph changes.
 """)
     _section("8.2 Company–technology bipartite structure", """
 The bipartite analysis accepts verified company-to-technology/product edges only. It reports company degree, technology degree, and pairs of companies sharing one or more technology nodes. Shared technology is a structural overlap lead; it is not itself proof of partnership, competition, supplier status, or direct interaction.
