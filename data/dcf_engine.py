@@ -357,7 +357,10 @@ def _build_forecast(model: str, snapshot: dict[str, Any], assumptions: dict[str,
     rows = []
     for year, a in enumerate(assumptions["forecast"], start=1):
         revenue = previous_revenue * (1 + a["revenue_growth"])
-        delta_nwc = (revenue - previous_revenue) * a["nwc_pct_revenue"]
+        delta_nwc = (
+            (revenue - previous_revenue) * a["nwc_pct_revenue"]
+            if model == "fcff_wacc" else 0.0
+        )
         da = revenue * a["da_pct_revenue"] if model == "fcff_wacc" else 0.0
         capex_pct = a.get("capex_pct_revenue", a.get("total_capex_pct_revenue"))
         capex = revenue * capex_pct
