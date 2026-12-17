@@ -4,6 +4,19 @@ import json
 def _humanize(value):
     return " ".join(part.capitalize() for part in str(value or "relationship").replace("_", " ").split())
 
+def _direction_label(record):
+    raw = record.get("direction_semantics", "")
+    try:
+        schema = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, json.JSONDecodeError):
+        schema = {}
+    if isinstance(schema, dict) and schema.get("source_role") and schema.get("target_role"):
+        if schema.get("direction") == "undirected":
+            return "Undirected · " + schema["source_role"] + " ↔ " + schema["target_role"]
+        return schema["source_role"] + " → " + schema["target_role"]
+    return record.get("direction", "")
+
+
 def _safe_json_list(value):
     if not value:
         return []
@@ -38,7 +51,7 @@ def build_relationship_explanations(relationships, candidates, evidence, entitie
             "relationship_label": _humanize(rel.get("relationship_type", "relationship")),
             "status": status, "raw_status": raw,
             "explanation": (rel.get("description") or "").strip(),
-            "direction": rel.get("direction", ""), "confidence": "", "confidence_label": "",
+            "direction": _direction_label(rel), "confidence": "", "confidence_label": "",
             "review_status": "", "scope": rel.get("relationship_scope", ""),
             "evidence": [{
                 "title": x.get("source_title", ""), "publisher": x.get("source_name", ""),
@@ -83,7 +96,7 @@ def build_relationship_explanations(relationships, candidates, evidence, entitie
             "relationship_label": _humanize(candidate.get("relationship_type", "relationship")),
             "status": status, "raw_status": candidate.get("review_status", ""),
             "explanation": (candidate.get("discovery_reason") or "").strip(),
-            "direction": candidate.get("direction", ""),
+            "direction": _direction_label(candidate),
             "confidence": "" if score is None else f"{score:.1f}", "confidence_label": score_label,
             "review_status": candidate.get("review_status", ""),
             "scope": candidate.get("relationship_scope", ""), "evidence": evidence_rows,

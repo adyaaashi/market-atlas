@@ -8,8 +8,10 @@ from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode
 import feedparser,requests
 try:
     from .financial_normalization import normalize_company_facts
+    from .entity_registry import aliases_for_entity, load_alias_rows
 except ImportError:
     from financial_normalization import normalize_company_facts
+    from entity_registry import aliases_for_entity, load_alias_rows
 ROOT=Path(__file__).resolve().parent.parent; DATA=ROOT/"data"
 REGISTRY=DATA/"source_registry.csv"; ENTITIES=DATA/"entities.csv"; TICKERS=DATA/"company_tickers.csv"
 DOCS=DATA/"collected_documents.csv"; FACTS=DATA/"company_facts.csv"; SIGNALS=DATA/"intelligence_signals.csv"; RUNS=DATA/"collection_runs.csv"; NORMALIZED_FACTS=DATA/"financial_facts_normalized.csv"; SOURCE_STATE=DATA/"source_state.csv"; SEC_FILINGS=DATA/"sec_filings.csv"
@@ -18,7 +20,6 @@ FACT_FIELDS=["fact_id","entity_id","company","ticker","metric","value","unit","p
 SIGNAL_FIELDS=["signal_id","entity_id","company","signal_type","title","excerpt","published","source_name","source_url","quality_score","confidence_score","confidence_label","conclusion","review_status"]
 RUN_FIELDS=["run_id","source_id","source_name","started_at","finished_at","status","records_found","records_accepted","records_needs_review","records_refreshed","records_rejected","error"]
 SEC_FILING_FIELDS=["entity_id","company_name","form","filing_date","accession","filing_url","text","collected_at"]
-ALIASES={"C001":["Nvidia","NVIDIA Corporation"],"C002":["Microsoft Corporation"],"C003":["Google","Google LLC","Alphabet Inc."],"C004":["Amazon.com","Amazon Web Services","AWS"],"C005":["Advanced Micro Devices"],"C006":["Taiwan Semiconductor Manufacturing Company","Taiwan Semiconductor"],"C007":["Broadcom Inc."],"C008":["ASML Holding"],"C009":["Intel Corporation"],"C010":["OpenAI, Inc."],"C011":["Anthropic PBC"],"C012":["Qualcomm Incorporated"],"C013":["Samsung","Samsung Electronics Co."],"C014":["SK Hynix","SK hynix Inc."],"C015":["Micron"],"C016":["Applied Materials, Inc."],"C017":["Lam Research Corporation"],"C018":["Tokyo Electron Limited"],"C019":["Oracle Corporation"],"C020":["Alibaba"],"C021":["Tencent Holdings"],"C022":["Huawei Technologies"],"C023":["International Business Machines"],"C024":["Cisco Systems"],"C027":["Salesforce.com"],"C034":["Apple Inc."],"C035":["Sony"]}
 EVENTS=[("acquisition_or_merger",r"\b(acquir(?:e|es|ed|ing)|acquisition|merger|merges with|buyout)\b"),("partnership_or_collaboration",r"\b(partner(?:ship|s|ed)?|collaborat(?:e|es|ed|ion)|joint venture|alliance)\b"),("investment_or_funding",r"\b(invest(?:s|ed|ment|ing)|fund(?:s|ed|ing)|financing|capital expenditure)\b"),("product_or_technology_launch",r"\b(launch(?:es|ed)?|unveil(?:s|ed)?|introduc(?:es|ed)|releases?|debut(?:s|ed)?)\b"),("capacity_or_expansion",r"\b(expan(?:d|ds|ded|sion)|build(?:s|ing)?|production capacity|data cent(?:er|re))\b"),("earnings_or_financial_update",r"\b(quarterly results|earnings|revenue|net income|guidance|fiscal year)\b"),("regulation_or_legal",r"\b(regulat(?:ion|ory)|antitrust|export control|sanction|lawsuit|investigation|fine|settlement)\b"),("supply_chain_or_customer",r"\b(supplier|supply chain|customer|orders?|contract|selected as|deployment)\b"),("risk_or_disruption",r"\b(shortage|disruption|recall|delay|shutdown|cyberattack|breach|warning)\b")]
 METRICS={"revenue":["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"],"net_income":["NetIncomeLoss"],"total_assets":["Assets"],"cash_and_equivalents":["CashAndCashEquivalentsAtCarryingValue","CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],"operating_income":["OperatingIncomeLoss"],"research_and_development":["ResearchAndDevelopmentExpense"]}
 FORMS={"10-K","10-Q","20-F","40-F","6-K","8-K"}
@@ -67,8 +68,11 @@ def parse_date(value):
     except ValueError: return None
 def load_entities():
     out=[]
+    alias_rows=load_alias_rows()
     for e in read_csv(ENTITIES):
-        if e.get("entity_type")=="Company": e["aliases"]=[x for x in [e.get("name","")]+ALIASES.get(e.get("entity_id",""),[]) if x]; out.append(e)
+        if e.get("entity_type")=="Company":
+            e["aliases"]=aliases_for_entity(e,alias_rows)
+            out.append(e)
     return out
 def identify_entities(text,entities):
     found=[]

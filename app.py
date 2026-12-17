@@ -106,6 +106,13 @@ NEWS_FILE = DATA_DIR / "collected_documents.csv"
 SOURCES_FILE = DATA_DIR / "source_registry.csv"
 EVIDENCE_FILE = DATA_DIR / "relationship_evidence.csv"
 CANDIDATES_FILE = DATA_DIR / "relationship_candidates.csv"
+CO_MENTION_LEADS_FILE = DATA_DIR / "co_mention_leads.csv"
+LINK_PREDICTION_LEADS_FILE = DATA_DIR / "relationship_link_prediction_leads.csv"
+COMPETITION_REJECTIONS_FILE = DATA_DIR / "competition_scope_rejections.csv"
+RELATIONSHIP_COVERAGE_FILE = DATA_DIR / "relationship_coverage.csv"
+REVIEW_DECISIONS_FILE = DATA_DIR / "relationship_review_decisions.csv"
+RELATIONSHIP_BENCHMARK_FILE = DATA_DIR / "relationship_benchmark.csv"
+RELATIONSHIP_HISTORY_FILE = DATA_DIR / "relationship_history.csv"
 sys.path.insert(0, str(DATA_DIR))
 from relationship_lifecycle import build_relationship_lifecycle
 from event_intelligence import build_events
@@ -118,6 +125,15 @@ from network_analysis import analyze_company_network
 from relationship_analytics import rank_entity_matches
 from relationship_explanations import build_relationship_explanations
 from stock_similarity import PERIODS as STOCK_SIMILARITY_PERIODS, rank_similar_companies
+from relationship_promotion import apply_review_decision, persist_review_decision, validate_candidate_for_acceptance
+from relationship_verification import evaluate_candidate
+from relationship_ontology import direction_schema
+from relationship_taxonomy import CANONICAL_RELATIONSHIP_TYPES, STRUCTURAL_RELATIONSHIP_TYPES
+from ecosystem_graph import build_ecosystem_graph, graph_coverage_summary
+from graph_embeddings import build_random_walk_embeddings, rank_embedding_similarity
+from bipartite_analysis import analyze_company_technology_bipartite
+from temporal_graph import build_temporal_relationship_summary
+from relationship_evaluation import evaluate_benchmark
 
 COLORS = {
     "Company": "#27B89A",
@@ -217,6 +233,19 @@ def safe_text(value, fallback="Not provided"):
     return value if value else fallback
 
 
+def relationship_direction_label(record):
+    raw = record.get("direction_semantics", "")
+    try:
+        schema = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, json.JSONDecodeError):
+        schema = {}
+    if isinstance(schema, dict) and schema.get("source_role") and schema.get("target_role"):
+        if schema.get("direction") == "undirected":
+            return schema["source_role"] + " ↔ " + schema["target_role"] + " (undirected)"
+        return schema["source_role"] + " → " + schema["target_role"]
+    return record.get("direction", "Unspecified")
+
+
 try:
     nodes = load_csv(ENTITIES_FILE)
     relationships = [normalize_relationship_record(row) for row in load_csv(RELATIONSHIPS_FILE)]
@@ -250,18 +279,26 @@ valid_relationships = [
     if r.get("source_id") in node_lookup and r.get("target_id") in node_lookup
 ]
 documented_relationships = [r for r in valid_relationships if r.get("evidence_status", "").casefold() in {"documented", "verified"}]
+current_verified_relationships = [
+    r for r in documented_relationships
+    if (r.get("claim_status") or "asserted").casefold() not in {"planned", "uncertain", "ended", "disputed", "rejected", "not_established"}
+    and not r.get("valid_to")
+]
 
 # Optional data files.
 articles = load_csv(NEWS_FILE)
 sources = load_csv(SOURCES_FILE)
 relationship_evidence = load_csv(EVIDENCE_FILE)
-try:
-    from discover_relationships import discover_relationships
-    discovered_candidates = discover_relationships()
-except Exception as discovery_error:
-    discovered_candidates = load_csv(CANDIDATES_FILE)
-    st.warning(f"Relationship discovery is temporarily unavailable: {discovery_error}")
+# Candidate discovery is an offline data-pipeline task, not a page-render task.
+# The pipeline writes relationship_candidates.csv; loading that persisted output
+# keeps Streamlit startup responsive and avoids rescanning the full article/SEC
+# corpus on every widget interaction or browser refresh.
+discovered_candidates = load_csv(CANDIDATES_FILE)
 discovered_candidates = [normalize_relationship_record(row) for row in discovered_candidates]
+co_mention_leads = load_csv(CO_MENTION_LEADS_FILE)
+link_prediction_leads = load_csv(LINK_PREDICTION_LEADS_FILE)
+competition_rejections = load_csv(COMPETITION_REJECTIONS_FILE)
+ecosystem_candidates = load_csv(DATA_DIR / "ecosystem_relationship_candidates.csv")
 def intelligence_fingerprint():
     watched_files = [
         ENTITIES_FILE, NEWS_FILE, RELATIONSHIPS_FILE, EVIDENCE_FILE
@@ -278,11 +315,18 @@ def load_article_intelligence(fingerprint):
     return build_intelligence()
 
 
-try:
-    intelligence = load_article_intelligence(intelligence_fingerprint())
-except Exception as intelligence_error:
+# Article-level NLP scans the full collected-document corpus. It is only
+# needed on Source Intelligence, so do not run it while opening the map or
+# other pages. Streamlit reruns this script for every widget interaction.
+active_page_for_intelligence = st.session_state.get("atlas_navigation", "Market Map")
+if active_page_for_intelligence in {"Source Intelligence", "Trend Explorer"}:
+    try:
+        intelligence = load_article_intelligence(intelligence_fingerprint())
+    except Exception as intelligence_error:
+        intelligence = {"findings": [], "topics": [], "entity_topics": [], "summary": {}}
+        st.warning(f"Article intelligence is temporarily unavailable: {intelligence_error}")
+else:
     intelligence = {"findings": [], "topics": [], "entity_topics": [], "summary": {}}
-    st.warning(f"Article intelligence is temporarily unavailable: {intelligence_error}")
 
 findings_by_entity = {}
 for finding in intelligence.get("findings", []):
@@ -304,6 +348,8 @@ if "atlas_nav_open" not in st.session_state:
     st.session_state.atlas_nav_open = False
 if "atlas_navigation" not in st.session_state:
     st.session_state.atlas_navigation = "Market Map"
+if st.session_state.atlas_navigation == "Relationship Review":
+    st.session_state.atlas_navigation = "Relationship Research Queue"
 if st.session_state.atlas_navigation in {"Sector View", "Company View"}:
     st.session_state.atlas_navigation = "Market Map"
 
@@ -364,7 +410,7 @@ with title_col:
 if st.session_state.atlas_nav_open:
     st.radio(
         "Navigate the atlas",
-        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "About"],
+        ["Market Map", "Entity Directory", "News Monitor", "Source Intelligence", "Trend Explorer", "Stock Similarity", "Relationship Research Queue", "Verified Relationships", "Ecosystem Graph", "Relationship Coverage", "Relationship Evaluation", "Temporal Network Analysis", "About"],
         horizontal=True,
         key="atlas_navigation",
         label_visibility="collapsed",
@@ -408,7 +454,7 @@ for research_doc in company_research_documents:
         known_company_document_keys.add(research_key)
 normalized_financials = load_csv(DATA_DIR / "financial_facts_normalized.csv")
 relationship_lifecycle_candidates = [
-    row for row in discovered_candidates
+    row for row in discovered_candidates + ecosystem_candidates
     if row.get("relationship_type") != "market_overlap"
 ]
 lifecycle_records = build_relationship_lifecycle(
@@ -418,6 +464,14 @@ lifecycle_records = build_relationship_lifecycle(
 )
 lifecycle_candidates = [row for row in lifecycle_records if row.get("record_kind") == "candidate"]
 lifecycle_recorded = [row for row in lifecycle_records if row.get("record_kind") == "recorded_relationship"]
+lifecycle_status_by_id = {
+    row.get("relationship_id"): row.get("lifecycle_status")
+    for row in lifecycle_recorded if row.get("relationship_id")
+}
+current_verified_relationships = [
+    row for row in documented_relationships
+    if lifecycle_status_by_id.get(row.get("relationship_id")) == "active_evidence"
+]
 signal_rows = load_csv(DATA_DIR / "intelligence_signals.csv")
 source_state_rows = load_csv(DATA_DIR / "source_state.csv")
 collection_run_rows = load_csv(DATA_DIR / "collection_runs.csv")
@@ -471,7 +525,7 @@ if page == "Market Map":
         selected_status = st.selectbox("Evidence", statuses, key="map_evidence_filter")
     with filter_cols[2]:
         company_ids = {n["entity_id"] for n in nodes if n.get("entity_type") == "Company"}
-        company_relationships = [r for r in valid_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
+        company_relationships = [r for r in current_verified_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
         relationship_types = ["All relationship types"] + sorted({r.get("relationship_type", "Other") for r in company_relationships})
         selected_relationship_type = st.selectbox("Relationship", relationship_types, key="map_relationship_filter")
     with filter_cols[3]:
@@ -479,7 +533,7 @@ if page == "Market Map":
 
     company_nodes = sorted([n for n in nodes if n.get("entity_type") == "Company"], key=lambda n: n.get("name", "").casefold())
     company_ids = {n["entity_id"] for n in company_nodes}
-    company_relationships = [r for r in valid_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
+    company_relationships = [r for r in current_verified_relationships if r.get("source_id") in company_ids and r.get("target_id") in company_ids]
     network_summary = analyze_company_network(company_nodes, company_relationships)
     network_metrics = network_summary["metrics"]
     candidate_rows = []
@@ -561,10 +615,46 @@ if page == "Market Map":
                 "connections. Select any node to inspect its profile and evidence."
             )
 
+        # In the full ecosystem, searching for a company should reveal its
+        # immediate recorded connections as well as the matching company.
+        # Previously the name filter removed every counterparty, leaving an
+        # isolated focal node and hiding the very relationships being searched.
+        search_context_ids = set()
+        if search and scope == "Entire ecosystem":
+            matched_ids = {
+                n["entity_id"] for n in company_nodes
+                if search.casefold() in n.get("name", "").casefold()
+            }
+            search_context_ids.update(matched_ids)
+            for relationship in company_relationships:
+                if (
+                    relationship.get("source_id") in matched_ids
+                    or relationship.get("target_id") in matched_ids
+                ):
+                    search_context_ids.update(
+                        [relationship.get("source_id"), relationship.get("target_id")]
+                    )
+            for candidate in graph_candidates:
+                if (
+                    candidate.get("source_id") in matched_ids
+                    or candidate.get("target_id") in matched_ids
+                ):
+                    search_context_ids.update(
+                        [candidate.get("source_id"), candidate.get("target_id")]
+                    )
+            search_context_ids.discard(None)
+
         visible_nodes = [
             n for n in company_nodes
             if n["entity_id"] in visible_positions
-            and (not search or search.casefold() in n["name"].casefold())
+            and (
+                not search
+                or (
+                    n["entity_id"] in search_context_ids
+                    if scope == "Entire ecosystem"
+                    else search.casefold() in n.get("name", "").casefold()
+                )
+            )
         ]
         visible_ids = {n["entity_id"] for n in visible_nodes}
         visible_relationships = [
@@ -716,6 +806,63 @@ if page == "Market Map":
                 reverse=True,
             )
             st.dataframe(network_rows, use_container_width=True, hide_index=True)
+        with st.expander("Relationship research queue · not confirmed connections", expanded=False):
+            st.caption(
+                "These are ranked research leads, not graph edges. Link prediction uses "
+                "documented/verified company-company topology, subsector overlap, and "
+                "independent co-mentions. No relationship type is inferred from similarity."
+            )
+            def belongs_to_focal(row):
+                return not focal_id or focal_id in {row.get("source_id"), row.get("target_id")}
+            visible_link_leads = [row for row in link_prediction_leads if belongs_to_focal(row)]
+            visible_mention_leads = [row for row in co_mention_leads if belongs_to_focal(row)]
+            visible_rejections = [row for row in competition_rejections if belongs_to_focal(row)]
+            queue_cols = st.columns(3)
+            queue_cols[0].metric("Ranked leads", len(visible_link_leads))
+            queue_cols[1].metric("Repeated co-mentions", len(visible_mention_leads))
+            queue_cols[2].metric("Competition claims rejected", len(visible_rejections))
+            st.markdown("**Graph link prediction**")
+            if visible_link_leads:
+                st.dataframe(
+                    [{
+                        "Company A": row.get("source_name", ""),
+                        "Company B": row.get("target_name", ""),
+                        "Priority score": row.get("investigative_score", ""),
+                        "Shared subsectors": row.get("shared_subsectors", ""),
+                        "Common neighbors": row.get("common_neighbors", ""),
+                        "Jaccard": row.get("jaccard", ""),
+                        "Adamic–Adar": row.get("adamic_adar", ""),
+                        "Reason": row.get("reason", ""),
+                    } for row in visible_link_leads[:30]],
+                    use_container_width=True, hide_index=True,
+                )
+            else:
+                st.info("No graph or taxonomy research leads meet the current criteria.")
+            st.markdown("**Repeated company co-mentions**")
+            if visible_mention_leads:
+                st.dataframe(
+                    [{
+                        "Company A": row.get("source_name", ""),
+                        "Company B": row.get("target_name", ""),
+                        "Articles": row.get("distinct_article_count", ""),
+                        "Independent domains": row.get("distinct_domain_count", ""),
+                        "Domains": row.get("domains", ""),
+                    } for row in visible_mention_leads[:30]],
+                    use_container_width=True, hide_index=True,
+                )
+            else:
+                st.info("No repeated multi-source co-mention leads meet the current criteria.")
+            if visible_rejections:
+                st.markdown("**Suppressed competition claims · audit**")
+                st.dataframe(
+                    [{
+                        "Company A": row.get("source_name", ""),
+                        "Company B": row.get("target_name", ""),
+                        "Reason": row.get("rejection_reason", ""),
+                        "Source": row.get("article_url", ""),
+                    } for row in visible_rejections[:30]],
+                    use_container_width=True, hide_index=True,
+                )
         if scope == "Entire ecosystem":
             st.caption("All registered companies are plotted. Solid lines are recorded relationships; dashed gold lines are review leads from article evidence or shared market-segment inference. Node size reflects evidence-backed network centrality and observed events.")
     else:
@@ -1029,10 +1176,13 @@ elif page == "Entity Directory":
                         source_url = evidence.get("source_url", "")
                         if source_url.startswith(("https://", "http://")):
                             st.markdown(f"[{source_title}]({source_url})")
-                        st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')}")
+                        st.caption(
+                            f"{evidence.get('source_name', 'Source')} · "
+                            f"{evidence.get('publication_date', 'Date unavailable')} · "
+                            f"{evidence.get('evidence_type', 'Source')}"
+                        )
                 else:
                     st.caption("No linked source record is available for this relationship.")
-                    st.caption(f"{evidence.get('source_name', 'Source')} · {evidence.get('publication_date', 'Date unavailable')} · {evidence.get('evidence_type', 'Source')}")
 
 elif page == "News Monitor":
     st.markdown('<div class="atlas-kicker">Signals from the world</div>', unsafe_allow_html=True)
@@ -1179,6 +1329,14 @@ elif page == "Source Intelligence":
         if data_quality["companies_without_documents"]:
             st.warning("No collected documents currently match: " +
                        ", ".join(data_quality["companies_without_documents"]))
+
+    with st.expander("Canonical entity alias collisions"):
+        alias_collisions = load_csv(DATA_DIR / "entity_alias_collisions.csv")
+        if alias_collisions:
+            st.warning("These normalized aliases belong to more than one company and are excluded from automatic exact-name matching.")
+            st.dataframe(alias_collisions, use_container_width=True, hide_index=True)
+        else:
+            st.caption("No cross-company alias collisions were detected in the current registry.")
 
     with st.expander("Relationship taxonomy and classification quality"):
         recorded_audit = data_quality["relationship_type_audit"]
@@ -1737,6 +1895,443 @@ elif page == "Stock Similarity":
             )
         elif stock_result:
             st.info("Change the company or period and run the comparison again.")
+
+elif page == "Relationship Research Queue":
+    st.markdown('<div class="atlas-kicker">Evidence triage · classification · human verification</div>', unsafe_allow_html=True)
+    st.title("Relationship Research Queue")
+    st.caption(
+        "The verifier checks source traceability, entity resolution, predicate wording, "
+        "source quality, claim status and recency. Its score is a review-priority index, "
+        "not a probability. Nothing is promoted automatically."
+    )
+    decisions = {row.get("candidate_id"): row for row in load_csv(REVIEW_DECISIONS_FILE)}
+    all_candidates = discovered_candidates + ecosystem_candidates
+    pending = [
+        row for row in all_candidates
+        if decisions.get(row.get("candidate_id", ""), {}).get("decision")
+        not in {"accepted", "rejected", "superseded"}
+    ]
+    evaluated = [(row, evaluate_candidate(row, nodes)) for row in pending]
+    evaluated.sort(key=lambda pair: pair[1]["triage_score"], reverse=True)
+    strong_count = sum(result["recommendation"] == "strong_candidate_for_human_review" for _, result in evaluated)
+    lead_count = sum(result["recommendation"] == "investigative_lead" for _, result in evaluated)
+    blocked_count = sum(result["recommendation"] == "blocked" for _, result in evaluated)
+    review_cols = st.columns(4)
+    review_cols[0].metric("Awaiting review", len(pending))
+    review_cols[1].metric("Strong review candidates", strong_count)
+    review_cols[2].metric("Investigative leads", lead_count)
+    review_cols[3].metric("Blocked / incomplete", blocked_count)
+
+    if not pending:
+        st.info("No unreviewed relationship candidates are currently available.")
+    else:
+        search_term = st.text_input("Search companies or candidate IDs", key="relationship_queue_search").casefold().strip()
+        type_options = ["All types"] + sorted({str(row.get("relationship_type", "unclassified")) for row in pending})
+        selected_filter = st.selectbox("Filter by discovered type", type_options, key="relationship_queue_type")
+        filtered = [
+            (row, result) for row, result in evaluated
+            if (selected_filter == "All types" or row.get("relationship_type") == selected_filter)
+            and (not search_term or search_term in " ".join([
+                row.get("source_name", ""), row.get("target_name", ""),
+                row.get("candidate_id", ""), row.get("relationship_type", "")
+            ]).casefold())
+        ]
+        st.subheader("Candidate triage")
+        st.dataframe([{
+            "Candidate": row.get("candidate_id", ""),
+            "From": row.get("source_name", row.get("source_id", "")),
+            "To": row.get("target_name", row.get("target_id", "")),
+            "Discovered type": row.get("relationship_type", ""),
+            "Suggested type": result["suggested_type"],
+            "Triage index": result["triage_score"],
+            "Recommendation": result["recommendation"].replace("_", " "),
+        } for row, result in filtered], use_container_width=True, hide_index=True)
+        if not filtered:
+            st.info("No candidates match these filters.")
+        else:
+            options = {
+                f"{row.get('source_name', row.get('source_id'))} → {row.get('target_name', row.get('target_id'))} · {row.get('relationship_type')} · {row.get('candidate_id')}": (row, result)
+                for row, result in filtered
+            }
+            selected_label = st.selectbox("Inspect a candidate", list(options), key="relationship_review_candidate")
+            candidate, verification = options[selected_label]
+            st.divider()
+            st.subheader(f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}")
+            st.write(
+                f"**Discovered type:** {candidate.get('relationship_type', 'Unclassified')}  "
+                f"· **Suggested classification:** {verification['suggested_type']}"
+            )
+            st.caption(verification["classification_reason"])
+            st.write(
+                f"**Claim status:** {candidate.get('claim_status', 'Unknown')} "
+                f"· **Extracted endpoint roles:** {relationship_direction_label(candidate)}"
+            )
+            st.write(candidate.get("discovery_reason", "No discovery explanation supplied."))
+            if candidate.get("evidence_excerpt"):
+                st.markdown("**Evidence excerpt**")
+                st.write("> " + candidate["evidence_excerpt"])
+            evidence_items = []
+            try:
+                evidence_items = json.loads(candidate.get("evidence_items") or "[]")
+            except (TypeError, ValueError):
+                evidence_items = []
+            if not evidence_items and candidate.get("article_url"):
+                evidence_items = [{
+                    "url": candidate.get("article_url", ""),
+                    "title": candidate.get("article_title", ""),
+                    "publisher": candidate.get("source_name_publication", ""),
+                    "published": candidate.get("published", ""),
+                    "excerpt": candidate.get("evidence_excerpt", ""),
+                }]
+            for index, item in enumerate(evidence_items):
+                with st.expander(f"Evidence source {index + 1} · {item.get('title') or item.get('publisher') or 'Open source'}"):
+                    st.caption(f"{item.get('publisher', item.get('source_name', 'Source'))} · {item.get('published', item.get('publication_date', 'Date unavailable'))}")
+                    st.write(item.get("excerpt", item.get("evidence_summary", "No excerpt recorded.")))
+                    url = item.get("url", item.get("source_url", ""))
+                    if url.startswith(("https://", "http://")):
+                        st.markdown(f"[Open original source]({url})")
+            st.markdown("**Verification checklist**")
+            st.dataframe([{
+                "Check": item["check"],
+                "Passed": "Yes" if item["passed"] else "Review",
+                "Finding": item["detail"],
+            } for item in verification["checks"]], use_container_width=True, hide_index=True)
+            st.metric("Evidence-completeness triage index", f"{verification['triage_score']}/100")
+            st.caption(
+                f"Source tier: {verification['source_tier']} · "
+                f"Distinct corroborating domains: {verification['corroborating_domains']}. "
+                "This index prioritizes inspection; it does not prove a relationship."
+            )
+            if verification["hard_failures"]:
+                st.error("Acceptance is blocked: " + " ".join(verification["hard_failures"]))
+            if verification["recommendation"] == "investigative_lead":
+                st.info(
+                    "This is a sector/subsector overlap lead. It is useful for directing research, "
+                    "but it is not a direct relationship and cannot be promoted to the company graph."
+                )
+
+            source_node = node_lookup.get(candidate.get("source_id"), {})
+            target_node = node_lookup.get(candidate.get("target_id"), {})
+            source_type = str(source_node.get("entity_type", "")).casefold()
+            target_type = str(target_node.get("entity_type", "")).casefold()
+            if source_type == "company" and target_type == "company":
+                classification_choices = list(CANONICAL_RELATIONSHIP_TYPES)
+            else:
+                classification_choices = sorted(STRUCTURAL_RELATIONSHIP_TYPES)
+            suggested = verification["suggested_type"]
+            current = verification["current_type"]
+            default_type = suggested if suggested in classification_choices else (
+                current if current in classification_choices else None
+            )
+            if default_type is None:
+                selected_type = ""
+                st.info(
+                    "No supported relationship classification is established by the excerpt. "
+                    "This remains a research lead until explicit relationship wording is available."
+                )
+            else:
+                selected_type = st.selectbox(
+                    "Classify relationship",
+                    classification_choices,
+                    index=classification_choices.index(default_type),
+                    key=f"relationship_queue_classification_{candidate.get('candidate_id', 'selected')}",
+                )
+
+            if selected_type in CANONICAL_RELATIONSHIP_TYPES:
+                direction_info = direction_schema(selected_type)
+            elif selected_type in STRUCTURAL_RELATIONSHIP_TYPES:
+                raw_direction = candidate.get("direction_semantics", "")
+                if isinstance(raw_direction, str):
+                    try:
+                        raw_direction = json.loads(raw_direction)
+                    except (TypeError, ValueError):
+                        raw_direction = {}
+                direction_info = dict(raw_direction) if isinstance(raw_direction, dict) else {}
+                direction_info.setdefault("direction", candidate.get("direction") or "unknown")
+                direction_info.setdefault("source_role", "source entity")
+                direction_info.setdefault("target_role", "target entity")
+            else:
+                direction_info = {"direction": "unknown", "source_role": "unknown", "target_role": "unknown"}
+
+            direction_choice = "Direction not resolved"
+            if direction_info["direction"] == "directed" and selected_type in CANONICAL_RELATIONSHIP_TYPES:
+                direction_choice = st.radio(
+                    "Confirm endpoint direction",
+                    [
+                        f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}",
+                        f"{candidate.get('target_name', candidate.get('target_id'))} → {candidate.get('source_name', candidate.get('source_id'))}",
+                    ],
+                    horizontal=True,
+                    key=f"relationship_queue_direction_{candidate.get('candidate_id', 'selected')}",
+                )
+            elif direction_info["direction"] == "directed":
+                direction_choice = f"{candidate.get('source_name', candidate.get('source_id'))} → {candidate.get('target_name', candidate.get('target_id'))}"
+                st.caption(f"Extracted structural direction: {direction_choice} · {direction_info.get('source_role')} → {direction_info.get('target_role')}")
+            elif direction_info["direction"] == "undirected":
+                direction_choice = "Undirected relationship"
+                st.caption("This relationship type is undirected; neither endpoint is treated as the provider or recipient.")
+            else:
+                st.warning("Endpoint direction is unresolved. This candidate cannot be promoted until direction is established.")
+
+            confirmed = st.checkbox(
+                "I inspected the source and confirm that it supports this relationship, classification, and endpoint direction.",
+                key=f"relationship_queue_human_confirmation_{candidate.get('candidate_id', 'selected')}",
+            )
+            reason = st.text_area("Review note (optional)", key=f"relationship_review_note_{candidate.get('candidate_id', 'selected')}")
+            candidate_for_review = dict(candidate)
+            if selected_type:
+                candidate_for_review["relationship_type"] = selected_type
+                candidate_for_review["direction"] = direction_info["direction"]
+                candidate_for_review["direction_semantics"] = direction_info
+            if source_type == "company" and target_type == "company":
+                candidate_for_review["relationship_scope"] = "direct"
+            elif (source_type == "company") != (target_type == "company"):
+                candidate_for_review["relationship_scope"] = "ecosystem_structural"
+            if (
+                direction_info["direction"] == "directed"
+                and selected_type in CANONICAL_RELATIONSHIP_TYPES
+                and direction_choice.startswith(f"{candidate.get('target_name', candidate.get('target_id'))} →")
+            ):
+                candidate_for_review["source_id"], candidate_for_review["target_id"] = candidate.get("target_id"), candidate.get("source_id")
+                candidate_for_review["source_name"], candidate_for_review["target_name"] = candidate.get("target_name"), candidate.get("source_name")
+            validation_errors = validate_candidate_for_acceptance(candidate_for_review, nodes)
+            has_predicate = bool(verification["detected_predicates"])
+            if not has_predicate:
+                validation_errors.append("The excerpt does not contain a recognized relationship predicate; keep this as a research lead.")
+            if direction_info["direction"] not in {"directed", "undirected"}:
+                validation_errors.append("Endpoint direction is unresolved.")
+            if not selected_type:
+                validation_errors.append("No supported classification is available for this candidate.")
+            if verification["recommendation"] == "investigative_lead":
+                validation_errors.append("Taxonomy overlap alone cannot be promoted to a direct relationship.")
+            if validation_errors:
+                st.warning("This candidate cannot be accepted yet:")
+                for error in dict.fromkeys(validation_errors):
+                    st.write("• " + error)
+            accept_col, reject_col = st.columns(2)
+            with accept_col:
+                if st.button(
+                    "Verify and add to graph",
+                    type="primary",
+                    disabled=bool(validation_errors) or not confirmed,
+                    key="accept_relationship_candidate",
+                ):
+                    try:
+                        result = apply_review_decision(
+                            candidate_for_review, "accepted", nodes,
+                            relationships, relationship_evidence, reason=reason,
+                        )
+                        persist_review_decision(result, DATA_DIR)
+                        st.success("Human-verified relationship and evidence saved to the canonical graph.")
+                        st.rerun()
+                    except Exception as error:
+                        st.error(f"Could not accept candidate: {error}")
+            with reject_col:
+                if st.button("Reject candidate", key="reject_relationship_candidate"):
+                    result = apply_review_decision(
+                        candidate, "rejected", nodes,
+                        relationships, relationship_evidence, reason=reason,
+                    )
+                    persist_review_decision(result, DATA_DIR)
+                    st.success("Candidate rejection recorded. No graph edge was created.")
+                    st.rerun()
+
+elif page == "Verified Relationships":
+    st.markdown('<div class="atlas-kicker">Human-verified · evidence-backed network</div>', unsafe_allow_html=True)
+    st.title("Verified Relationships")
+    st.caption(
+        "Only documented relationships with linked source evidence are shown. Lifecycle status distinguishes "
+        "currently active evidence from stale, ended, disputed or unknown records. Research leads and unreviewed "
+        "candidates are excluded; non-current records remain visible here for audit but are not drawn in the current graph."
+    )
+    verified = [
+        row for row in documented_relationships
+        if any(item.get("relationship_id") == row.get("relationship_id") for item in relationship_evidence)
+    ]
+    verified_cols = st.columns(4)
+    verified_cols[0].metric("Evidence-backed relationships", len(verified))
+    verified_cols[1].metric("Currently active", sum(lifecycle_status_by_id.get(row.get("relationship_id")) == "active_evidence" for row in verified))
+    verified_cols[2].metric("Relationship types represented", len({row.get("relationship_type") for row in verified}))
+    verified_cols[3].metric("Linked evidence records", sum(
+        len([item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")])
+        for row in verified
+    ))
+    if not verified:
+        st.info("No currently verified relationships are available. Review and accept candidates in the Relationship Research Queue.")
+    else:
+        type_filter = st.selectbox(
+            "Relationship type",
+            ["All types"] + sorted({row.get("relationship_type", "") for row in verified}),
+            key="verified_relationship_type_filter",
+        )
+        entity_names = {row.get("entity_id"): row.get("name", row.get("entity_id")) for row in nodes}
+        filtered_verified = [
+            row for row in verified
+            if type_filter == "All types" or row.get("relationship_type") == type_filter
+        ]
+        st.dataframe([{
+            "From": entity_names.get(row.get("source_id"), row.get("source_id")),
+            "Relationship": row.get("relationship_type", "").replace("_", " "),
+            "To": entity_names.get(row.get("target_id"), row.get("target_id")),
+            "Direction": relationship_direction_label(row),
+            "Evidence status": row.get("evidence_status", ""),
+            "Lifecycle status": lifecycle_status_by_id.get(row.get("relationship_id"), "unknown"),
+            "Last confirmed": row.get("last_confirmed", ""),
+            "Sources": len([item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")]),
+        } for row in filtered_verified], use_container_width=True, hide_index=True)
+        st.subheader("Relationship evidence and explanations")
+        for row in filtered_verified:
+            source_name = entity_names.get(row.get("source_id"), row.get("source_id"))
+            target_name = entity_names.get(row.get("target_id"), row.get("target_id"))
+            linked = [item for item in relationship_evidence if item.get("relationship_id") == row.get("relationship_id")]
+            with st.expander(f"{source_name} · {row.get('relationship_type', '').replace('_', ' ')} · {target_name}"):
+                st.write(row.get("description", "No explanation recorded."))
+                st.caption(f"{relationship_direction_label(row)} · Lifecycle: {row.get('current_validity', 'active evidence')}")
+                if linked:
+                    for item in linked:
+                        st.markdown(f"**{item.get('source_name', 'Source')}** · {item.get('publication_date', 'Date unavailable')}")
+                        st.write(item.get("evidence_summary", "No evidence excerpt stored."))
+                        if item.get("source_url", "").startswith(("https://", "http://")):
+                            st.markdown(f"[Open source]({item['source_url']})")
+                elif row.get("source_url", "").startswith(("https://", "http://")):
+                    st.markdown(f"[Open source]({row['source_url']})")
+
+elif page == "Ecosystem Graph":
+    st.markdown('<div class="atlas-kicker">Companies, technologies and infrastructure</div>', unsafe_allow_html=True)
+    st.title("Ecosystem Graph")
+    st.caption("A separate multi-entity view. Only documented or verified relationships are shown; illustrative sector links and predicted leads are excluded.")
+    ecosystem = build_ecosystem_graph(nodes, current_verified_relationships)
+    summary = graph_coverage_summary(ecosystem)
+    graph_cols = st.columns(3)
+    graph_cols[0].metric("Registered entities", summary["nodes"])
+    graph_cols[1].metric("Evidence-backed edges", summary["edges"])
+    graph_cols[2].metric("Isolated entities", len(ecosystem["isolated_entity_ids"]))
+    if not ecosystem["edges"]:
+        st.info("No evidence-backed multi-entity edges are currently available. This is a coverage gap, not proof that the entities have no real-world relationships.")
+    else:
+        positions = {}
+        type_order = ["Company", "Technology", "Product", "Industry", "Market Driver", "Event"]
+        for entity_type in type_order:
+            group = [node for node in ecosystem["nodes"] if node.get("entity_type") == entity_type]
+            for index, node in enumerate(group):
+                positions[node["id"]] = (type_order.index(entity_type) * 2.4,
+                    index - (len(group) - 1) / 2)
+        edge_x, edge_y = [], []
+        for edge in ecosystem["edges"]:
+            x1, y1 = positions[edge["source_id"]]
+            x2, y2 = positions[edge["target_id"]]
+            edge_x.extend([x1, x2, None]); edge_y.extend([y1, y2, None])
+        figure = go.Figure()
+        figure.add_trace(go.Scatter(x=edge_x, y=edge_y, mode="lines",
+            line={"width": 1.5}, hoverinfo="skip", name="Verified relationships"))
+        for entity_type in type_order:
+            group = [node for node in ecosystem["nodes"] if node.get("entity_type") == entity_type]
+            if not group:
+                continue
+            figure.add_trace(go.Scatter(
+                x=[positions[node["id"]][0] for node in group],
+                y=[positions[node["id"]][1] for node in group],
+                mode="markers+text", text=[node["label"] for node in group],
+                textposition="top center", name=entity_type,
+                customdata=[[node["id"], node.get("subsector", ""), node.get("degree", 0)] for node in group],
+                hovertemplate="%{text}<br>ID: %{customdata[0]}<br>Subsector: %{customdata[1]}<br>Verified degree: %{customdata[2]}<extra></extra>",
+                marker={"size": 16},
+            ))
+        figure.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(7,26,34,.55)", xaxis={"visible": False}, yaxis={"visible": False},
+            legend={"orientation": "h"}, margin={"l": 20, "r": 20, "t": 35, "b": 20},
+            height=650, hovermode="closest")
+        st.plotly_chart(figure, use_container_width=True)
+        st.dataframe([{
+            "From": next(node["label"] for node in ecosystem["nodes"] if node["id"] == edge["source_id"]),
+            "Relationship": edge["relationship_type"],
+            "To": next(node["label"] for node in ecosystem["nodes"] if node["id"] == edge["target_id"]),
+            "Scope": edge["relationship_scope"], "Evidence": edge["evidence_status"],
+            "Source": edge["source_url"],
+        } for edge in ecosystem["edges"]], use_container_width=True, hide_index=True)
+    st.caption("The graph does not manufacture product nodes. A product or technology appears as a connected node only after it is registered and an evidence-backed edge is accepted.")
+    st.subheader("Structural similarity research leads")
+    embeddings = build_random_walk_embeddings(nodes, current_verified_relationships)
+    embedding_leads = rank_embedding_similarity(embeddings, top_n=20)
+    lead_names = {node["entity_id"]: node["name"] for node in nodes}
+    if embedding_leads:
+        st.caption("Random-walk co-occurrence embeddings use documented/verified edges only. These scores identify structural similarity, not direct relationships.")
+        st.dataframe([{
+            "Company / entity A": lead_names.get(row["source_id"], row["source_id"]),
+            "Company / entity B": lead_names.get(row["target_id"], row["target_id"]),
+            "Cosine similarity": row["embedding_similarity"],
+            "Status": "Research lead only",
+        } for row in embedding_leads], use_container_width=True, hide_index=True)
+    else:
+        st.info("The verified graph is currently too sparse to produce positive embedding-similarity leads.")
+    bipartite = analyze_company_technology_bipartite(nodes, current_verified_relationships)
+    st.subheader("Company ↔ technology structure")
+    st.metric("Verified company–technology links", bipartite["verified_bipartite_edge_count"])
+    if bipartite["shared_technology_leads"]:
+        st.dataframe([{
+            "Company A": lead_names.get(row["company_a"], row["company_a"]),
+            "Company B": lead_names.get(row["company_b"], row["company_b"]),
+            "Shared technologies": "; ".join(lead_names.get(value, value) for value in row["shared_technology_ids"]),
+            "Count": row["shared_technology_count"],
+        } for row in bipartite["shared_technology_leads"]], use_container_width=True, hide_index=True)
+    else:
+        st.caption("No verified company-to-technology edges are recorded yet. Illustrative sector links are deliberately excluded.")
+
+elif page == "Relationship Coverage":
+    st.markdown('<div class="atlas-kicker">Where evidence exists — and where it does not</div>', unsafe_allow_html=True)
+    st.title("Relationship Coverage")
+    st.caption("Coverage describes what Market Atlas has searched and extracted. An empty category is not evidence that no real-world relationship exists.")
+    coverage_rows = load_csv(RELATIONSHIP_COVERAGE_FILE)
+    if not coverage_rows:
+        st.info("No relationship coverage report has been generated yet. Run relationship discovery after company-specific research searches.")
+    else:
+        counts = {status: sum(row.get("search_status") == status for row in coverage_rows)
+                  for status in ("evidence_found", "searched_no_candidate", "search_failed", "not_searched")}
+        coverage_cols = st.columns(4)
+        coverage_cols[0].metric("Categories with candidates", counts["evidence_found"])
+        coverage_cols[1].metric("Searched, no candidate", counts["searched_no_candidate"])
+        coverage_cols[2].metric("Search failed", counts["search_failed"])
+        coverage_cols[3].metric("Not searched", counts["not_searched"])
+        selected_company = st.selectbox("Company", ["All companies"] + sorted({row.get("company", "") for row in coverage_rows}), key="relationship_coverage_company")
+        filtered_coverage = coverage_rows if selected_company == "All companies" else [row for row in coverage_rows if row.get("company") == selected_company]
+        st.dataframe(filtered_coverage, use_container_width=True, hide_index=True)
+
+elif page == "Relationship Evaluation":
+    st.markdown('<div class="atlas-kicker">Measured algorithm performance</div>', unsafe_allow_html=True)
+    st.title("Relationship Evaluation")
+    st.caption("Precision, recall and F1 are calculated only against manually reviewed benchmark labels. No accuracy is claimed from the number of candidates discovered.")
+    benchmark_rows = load_csv(RELATIONSHIP_BENCHMARK_FILE)
+    if not benchmark_rows:
+        st.info("The benchmark template is ready, but it has no reviewed examples yet. Add manually labelled positive and negative examples before interpreting performance metrics.")
+        st.caption("Template: data/relationship_benchmark_template.csv. Copy reviewed rows into data/relationship_benchmark.csv.")
+    else:
+        metrics = evaluate_benchmark(benchmark_rows)
+        st.write("One-vs-rest metrics by relationship type")
+        st.dataframe([{"Relationship type": kind, **values} for kind, values in sorted(metrics.items())],
+                     use_container_width=True, hide_index=True)
+        st.caption("Support is the number of human-labelled examples for each type. Small samples produce unstable metrics; review false positives and false negatives before adjusting thresholds.")
+
+elif page == "Temporal Network Analysis":
+    st.markdown('<div class="atlas-kicker">How the evidence-backed network changes</div>', unsafe_allow_html=True)
+    st.title("Temporal Network Analysis")
+    st.caption("This view summarizes recorded lifecycle transitions. It does not infer a relationship start or end date from a news article's publication date.")
+    history_rows = load_csv(RELATIONSHIP_HISTORY_FILE)
+    temporal = build_temporal_relationship_summary(valid_relationships, history_rows)
+    temporal_cols = st.columns(3)
+    temporal_cols[0].metric("Lifecycle transitions", sum(temporal["transition_counts_by_month"].values()))
+    temporal_cols[1].metric("Recorded relationships", len(temporal["relationship_records"]))
+    temporal_cols[2].metric("Unknown validity dates", temporal["unknown_validity_date_count"])
+    if temporal["transition_counts_by_month"]:
+        st.subheader("Observed lifecycle transitions by month")
+        st.dataframe([{"Month": month, "Transitions": count}
+                      for month, count in temporal["transition_counts_by_month"].items()],
+                     use_container_width=True, hide_index=True)
+    else:
+        st.info("No lifecycle transition history has been recorded yet. The first lifecycle build will establish observation history.")
+    if temporal["relationship_records"]:
+        st.subheader("Relationship date coverage")
+        st.dataframe(temporal["relationship_records"], use_container_width=True, hide_index=True)
+    st.caption("Unknown valid_from and valid_to fields remain unknown. First observed and last confirmed describe Market Atlas's evidence history, not the legal start or termination of a contract.")
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
