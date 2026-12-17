@@ -17,7 +17,7 @@ try:
     )
 except ImportError:
     from dcf_engine import (
-        ACTIVE_MODEL_LABELS, build_financial_snapshot, build_input_audit_rows,
+        MODEL_LABELS as _ALL_MODEL_LABELS, build_financial_snapshot, build_input_audit_rows,
         calculate_dcf, save_model_inputs, save_valuation_run,
     )
 
@@ -53,13 +53,7 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
 
     for year in range(1, years + 1):
         add("revenue_growth", "Revenue growth", year)
-        if model == "fcff_wacc":
-            add("ebit_margin", "EBIT margin", year)
-            add("tax_rate", "Cash tax rate", year)
-            add("da_pct_revenue", "D&A / revenue", year)
-            add("capex_pct_revenue", "Capital expenditure / revenue", year)
-            add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
-        elif model == "fcfe_cost_equity":
+        if model == "fcfe_cost_equity":
             add("operating_cash_flow_margin", "Operating cash flow margin", year)
             add("capex_pct_revenue", "Capital expenditure / revenue", year)
             add("net_borrowing_pct_revenue", "Net borrowing / revenue", year)
@@ -481,18 +475,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     issuer_snapshot = build_financial_snapshot(issuer_facts)
                     portfolio_row = {"Company": issuer_name, "Selected annual period": issuer_snapshot.get("base_period") or "—"}
                     issuer_ticker = ticker_by_id.get(issuer_id_row, "")
-                    for portfolio_model in ("fcff_wacc", "fcfe_cost_equity", "owner_earnings"):
+                    for portfolio_model in ACTIVE_MODEL_LABELS:
                         suggested = pd.DataFrame(_parameter_rows(portfolio_model, 5, issuer_snapshot))
                         suggested_assumptions, _, _ = _parse_editor(portfolio_model, suggested, 5)
-                        # Do not make the portfolio audit wait on one external
-                        # Nasdaq request per issuer. The selected-company valuation
-                        # retrieves its quote separately; portfolio FCFF is marked
-                        # unavailable here until a quote is already available.
-                        if portfolio_model == "fcff_wacc":
-                            portfolio_row[ACTIVE_MODEL_LABELS[portfolio_model]] = (
-                                "Quote deferred — open company for live FCFF"
-                            )
-                            continue
                         portfolio_result = calculate_dcf(portfolio_model, issuer_snapshot, suggested_assumptions)
                         portfolio_row[ACTIVE_MODEL_LABELS[portfolio_model]] = (
                             f"${portfolio_result['value_per_share']:,.2f}"
@@ -546,10 +531,6 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             suggested_assumptions, _, _ = _parse_editor(
                 model_id, suggested_frame, 5
             )
-            if model_id == "fcff_wacc":
-                suggested_assumptions = _apply_fcff_market_inputs(
-                    suggested_assumptions, snapshot, ticker
-                )
             preview_results[model_id] = (
                 calculate_dcf(model_id, snapshot, suggested_assumptions),
                 "Illustrative starting case",
