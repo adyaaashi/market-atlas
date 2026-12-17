@@ -235,7 +235,7 @@ def rank_similar_companies(target_entity_id, entities, ticker_rows, period,
         row.get("entity_id"): row.get("ticker", "").strip().upper()
         for row in ticker_rows
         if row.get("ticker", "").strip()
-        and str(row.get("enabled", "true")).strip().casefold() in {"true", "1", "yes"}
+        and str(row.get("market_enabled", row.get("enabled", "true"))).strip().casefold() in {"true", "1", "yes"}
     }
     target = entity_by_id.get(target_entity_id)
     target_ticker = ticker_by_id.get(target_entity_id)
