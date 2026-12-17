@@ -50,21 +50,15 @@ streamlit run app.py
 
 ## DCF market quotes
 
-The DCF page uses a timestamp-aware provider chain for the selected company's latest available market quote:
+The DCF page uses best-effort public quote sources and does not require API keys:
 
-1. Finnhub authenticated quote endpoint (when `FINNHUB_API_KEY` is configured; documented real-time US-stock coverage).
-2. Financial Modeling Prep quote endpoint (when `FMP_API_KEY` is configured; symbol and plan coverage apply).
-3. Yahoo Finance chart endpoints as best-effort public fallbacks.
-4. Nasdaq's public quote-page endpoint as a final fallback.
+1. Yahoo Finance chart endpoints (two public hosts).
+2. Google Finance public quote page as an independent HTML fallback.
+3. Nasdaq's public quote-page endpoint as a final fallback.
 
-Configure keys as environment variables or in Streamlit secrets; never commit real keys:
+Public endpoints and pages are not guaranteed market-data services. They can be delayed, rate-limited, blocked, incomplete, or unavailable for particular exchanges and symbols. Google Finance and Nasdaq fallback results may not include a verifiable trade timestamp. Market Atlas displays the provider and timestamp status separately from retrieval time; a recent retrieval does not mean the underlying quote is recent. The 15-minute cache limits repeated requests but does not make a quote real-time. If every source fails, the app reports that the quote is unavailable rather than inventing a value.
 
-```toml
-FINNHUB_API_KEY = "your_finnhub_key"
-FMP_API_KEY = "your_fmp_key"
-```
-
-The app caches quotes for up to 15 minutes and displays the provider's market timestamp separately from retrieval time. A recent retrieval does not mean the underlying quote is recent. OTC symbols such as ABBNY may not be covered by providers whose free market-data plans focus on US-listed securities; the app reports provider failures rather than fabricating a quote. Check each provider's current plan, exchange coverage, licensing and display terms before relying on its data.
+No Finnhub or Financial Modeling Prep account, API key, or paid subscription is required for this best-effort mode. OTC symbols and some international listings may not be covered reliably.
 
 ## Relationship intelligence documentation
 
@@ -74,6 +68,6 @@ The app caches quotes for up to 15 minutes and displays the provider's market ti
 
 ## Current limitations
 
-Market Atlas is a research prototype, not a production financial terminal. Source coverage depends on public feeds, GDELT availability, SEC issuer mappings, and the limits of the configured collectors. RSS feed health and live source yield must be monitored. Relationship extraction uses deterministic rules and requires human review. Financial coverage is limited to selected SEC taxonomy tags and mapped issuers. DCF availability depends on issuer-reported cash-flow, debt, share-count and balance-sheet facts; custom taxonomy extensions and some foreign issuers may not be covered. DCF assumptions require analyst review and are not a recommendation. Stock similarity uses public Nasdaq historical-price endpoints and a limited tracked ticker universe; it is not a licensed, guaranteed-complete market-data service. DCF quotes use a provider chain with optional authenticated market-data keys and public best-effort fallbacks; quote availability and freshness depend on provider coverage and licensing.
+Market Atlas is a research prototype, not a production financial terminal. Source coverage depends on public feeds, GDELT availability, SEC issuer mappings, and the limits of the configured collectors. RSS feed health and live source yield must be monitored. Relationship extraction uses deterministic rules and requires human review. Financial coverage is limited to selected SEC taxonomy tags and mapped issuers. DCF availability depends on issuer-reported cash-flow, debt, share-count and balance-sheet facts; custom taxonomy extensions and some foreign issuers may not be covered. DCF assumptions require analyst review and are not a recommendation. Stock similarity uses public Nasdaq historical-price endpoints and a limited tracked ticker universe; it is not a licensed, guaranteed-complete market-data service. DCF quotes use public best-effort sources without API keys; quote availability and freshness are not guaranteed and depend on the source, exchange, and symbol.
 
 The coverage score measures the completeness of available evidence, not the quality of a company or the likelihood of an investment outcome.
