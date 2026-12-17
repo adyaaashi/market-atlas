@@ -225,7 +225,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 from .stock_similarity import fetch_nasdaq_prices
             except ImportError:
                 from stock_similarity import fetch_nasdaq_prices
-            observations = fetch_nasdaq_prices(symbol, "Day")
+            observations = fetch_nasdaq_prices(symbol, "Month")
             return observations[-1][1] if observations else None
         except Exception:
             return None
