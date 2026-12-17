@@ -31,7 +31,7 @@ def _fetch_nasdaq_latest_quote(symbol: str) -> dict:
     import re
     import requests
 
-    clean_symbol = re.sub(r"[^A-Z0-9.\\-]", "", str(symbol or "").upper())
+    clean_symbol = re.sub(r"[^A-Z0-9.-]", "", str(symbol or "").upper())
     if not clean_symbol:
         raise ValueError("No valid market ticker is mapped.")
     headers = {
