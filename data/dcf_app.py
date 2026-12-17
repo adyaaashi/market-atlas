@@ -435,7 +435,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     # Portfolio-wide coverage makes it possible to judge the DCF module against
     # the whole archived issuer set rather than a single hand-picked company.
     if archive_db_path.exists():
-        with st.expander("Portfolio-wide valuation coverage", expanded=False):
+        with st.expander("Portfolio-wide valuation coverage", expanded=True):
             try:
                 with sqlite3.connect(archive_db_path) as coverage_connection:
                     issuer_rows = coverage_connection.execute(
@@ -458,9 +458,17 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     portfolio_rows.append(portfolio_row)
                 calculated_fcfe = sum(1 for row in portfolio_rows if row[MODEL_LABELS["fcfe_cost_equity"]].startswith("$"))
                 calculated_owner = sum(1 for row in portfolio_rows if row[MODEL_LABELS["owner_earnings"]].startswith("$"))
-                st.metric("Archived SEC issuers with a calculated per-share value",
-                          f"{calculated_fcfe} FCFE · {calculated_owner} owner earnings",
-                          help=f"Coverage is measured across {len(portfolio_rows)} issuers with resolved SEC CIKs. Values use clearly labelled analyst starting assumptions.")
+                coverage_cols = st.columns(2)
+                coverage_cols[0].metric(
+                    "FCFE per-share valuations",
+                    f"{calculated_fcfe} / {len(portfolio_rows)}",
+                    help="Companies with a calculated FCFE value per diluted share, using the current illustrative analyst starting assumptions."
+                )
+                coverage_cols[1].metric(
+                    "Owner-earnings per-share valuations",
+                    f"{calculated_owner} / {len(portfolio_rows)}",
+                    help="Companies with a calculated owner-earnings value per diluted share, using the current illustrative analyst starting assumptions."
+                )
                 if portfolio_rows:
                     st.dataframe(portfolio_rows, use_container_width=True, hide_index=True)
                 st.caption("This is a coverage audit, not a recommendation. Forecast and discount-rate assumptions are illustrative starting cases and must be reviewed before relying on any value. The 13 registry companies without resolved SEC CIKs are not included.")
