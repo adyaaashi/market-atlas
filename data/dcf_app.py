@@ -253,6 +253,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     [data-testid="stMetricDelta"] {
       color: #DCEBE8 !important;
     }
+    [data-testid="stExpander"] summary p {
+      color: #102F3B !important;
+    }
     [data-testid="stAlert"] {
       background: rgba(21, 57, 61, 0.82) !important;
       border: 1px solid rgba(111, 157, 151, 0.42) !important;
