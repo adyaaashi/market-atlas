@@ -26,7 +26,7 @@ except ImportError:
 ACTIVE_MODEL_LABELS = {key: value for key, value in _ALL_MODEL_LABELS.items() if key != 'fcff_wacc'}
 
 
-def _fetch_nasdaq_latest_quote(symbol: str, finnhub_api_key: str = "", fmp_api_key: str = "") -> dict:
+def _fetch_market_quote(symbol: str, finnhub_api_key: str = "", fmp_api_key: str = "") -> dict:
     """Fetch a timestamped quote through a provider chain.
 
     Priority: authenticated Finnhub (US real-time), authenticated FMP, Yahoo
@@ -686,7 +686,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
     if ticker:
         @st.cache_data(ttl=900, show_spinner=False)
         def _cached_market_quote(symbol, finnhub_key, fmp_key):
-            return _fetch_nasdaq_latest_quote(symbol, finnhub_key, fmp_key)
+            return _fetch_market_quote(symbol, finnhub_key, fmp_key)
 
         finnhub_key = os.getenv("FINNHUB_API_KEY", "")
         fmp_key = os.getenv("FMP_API_KEY", "")
