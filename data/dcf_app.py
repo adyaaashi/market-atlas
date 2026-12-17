@@ -243,8 +243,8 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         for period in issuer_snapshot.get("annual_history", [])[-4:]:
             item = period.get("interest_expense", {})
             value = item.get("value") if isinstance(item, dict) else None
-            if isinstance(value, (int, float)) and value >= 0:
-                interest_observations.append(float(value))
+            if isinstance(value, (int, float)):
+                interest_observations.append(abs(float(value)))
         if debt > 0 and interest_observations:
             # Interest expense / latest reported debt is a transparent proxy;
             # it is not a bond yield and can differ from marginal borrowing cost.
