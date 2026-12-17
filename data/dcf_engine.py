@@ -491,8 +491,7 @@ def calculate_dcf(model: str, snapshot: dict[str, Any], assumptions: dict[str, A
             ("revenue", "operating_income", "depreciation_and_amortization", "capital_expenditures",
              "cash_and_equivalents", "short_term_debt", "long_term_debt_current",
              "long_term_debt_noncurrent", "diluted_shares") if model == "fcff_wacc" else
-            ("revenue", "net_income", "depreciation_and_amortization",
-             "capital_expenditures", "diluted_shares")
+            ("revenue", "operating_cash_flow", "capital_expenditures", "diluted_shares")
         ) if key in m and m[key].get("fact_id")}),
         "methodology_version": METHODOLOGY_VERSION,
     }
