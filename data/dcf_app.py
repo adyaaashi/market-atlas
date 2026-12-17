@@ -491,10 +491,15 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                     for portfolio_model in ("fcff_wacc", "fcfe_cost_equity", "owner_earnings"):
                         suggested = pd.DataFrame(_parameter_rows(portfolio_model, 5, issuer_snapshot))
                         suggested_assumptions, _, _ = _parse_editor(portfolio_model, suggested, 5)
+                        # Do not make the portfolio audit wait on one external
+                        # Nasdaq request per issuer. The selected-company valuation
+                        # retrieves its quote separately; portfolio FCFF is marked
+                        # unavailable here until a quote is already available.
                         if portfolio_model == "fcff_wacc":
-                            suggested_assumptions = _apply_fcff_market_inputs(
-                                suggested_assumptions, issuer_snapshot, issuer_ticker
+                            portfolio_row[MODEL_LABELS[portfolio_model]] = (
+                                "Quote deferred — open company for live FCFF"
                             )
+                            continue
                         portfolio_result = calculate_dcf(portfolio_model, issuer_snapshot, suggested_assumptions)
                         portfolio_row[MODEL_LABELS[portfolio_model]] = (
                             f"${portfolio_result['value_per_share']:,.2f}"
@@ -509,7 +514,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 coverage_cols[0].metric(
                     "FCFF / WACC valuations",
                     f"{calculated_fcff} / {len(portfolio_rows)}",
-                    help="Companies with a calculated FCFF value per share using SEC facts and automatically retrieved market inputs."
+                    help="Portfolio FCFF is intentionally deferred to avoid blocking the page on serial quote requests; open a company to retrieve its quote and calculate FCFF."
                 )
                 coverage_cols[1].metric(
                     "FCFE per-share valuations",
