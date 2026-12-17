@@ -162,6 +162,11 @@ class DCFEngineTests(unittest.TestCase):
         self.assertEqual(result["status"], "calculated")
         self.assertIsNone(result["enterprise_value"])
         self.assertAlmostEqual(result["forecast"][0]["fcf"], 187.0, places=6)
+        expected_ids = {
+            self.snapshot["metrics"][key]["fact_id"]
+            for key in ("revenue", "operating_cash_flow", "capital_expenditures", "diluted_shares")
+        }
+        self.assertEqual(set(result["source_fact_ids"]), expected_ids)
 
     def test_owner_earnings_uses_explicit_maintenance_capex_share(self):
         result = calculate_dcf("owner_earnings", self.snapshot, assumptions("owner_earnings"))
