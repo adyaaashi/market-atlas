@@ -119,6 +119,7 @@ from event_intelligence import build_events
 from market_views import build_sector_view, build_company_view
 from financial_analysis import build_financial_profile
 from dcf_app import render_dcf_page
+from methodology_app import render_methodology_page
 from data_quality import build_data_quality_report
 from relationship_taxonomy import normalize_relationship_record
 from map_visualization import company_ecosystem_positions, sector_graph_data, sector_node_positions, relationship_color
@@ -431,7 +432,7 @@ with title_col:
 NAVIGATION_GROUPS = {
     "Explore": ["Market Map", "Company Explorer", "News Monitor"],
     "Analyze": ["Stock Similarity", "DCF Valuation"],
-    "Additional Structure": ["Relationship Tracker", "Ecosystem Graph", "Relationship Evaluation", "About"],
+    "Additional Structure": ["Relationship Tracker", "Ecosystem Graph", "Relationship Evaluation", "Methodology", "About"],
 }
 LEGACY_PAGE_ALIASES = {
     "Company View": "Company Explorer",
@@ -2502,6 +2503,9 @@ elif page == "Relationship Evaluation":
         st.dataframe([{"Relationship type": kind, **values} for kind, values in sorted(metrics.items())],
                      use_container_width=True, hide_index=True)
         st.caption("Support is the number of human-labelled examples for each type. Small samples produce unstable metrics; review false positives and false negatives before adjusting thresholds.")
+
+elif page == "Methodology":
+    render_methodology_page()
 
 elif page == "About":
     st.markdown('<div class="atlas-kicker">Our cartography</div>', unsafe_allow_html=True)
