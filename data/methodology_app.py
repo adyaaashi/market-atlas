@@ -534,19 +534,22 @@ For every valuation or derived metric, the audit record should preserve:
 - Network centrality depends on graph coverage and the accepted-edge policy.
 - Stock similarity is historical co-movement, not predictive or causal, and the current quote endpoint is not a licensed feed.
 """)
-    _section("10.4 Analyst review checklist", """
-Before relying on an output, ask:
+    _section("10.4 Interpretation and validation standards", """
+Market Atlas outputs should be interpreted according to the evidentiary status of their inputs and the transformation that produced them. Validation is therefore layered rather than represented by one universal confidence score.
 
-- Is the entity identity correct, including subsidiary/parent and ticker history?
-- Is the source primary, traceable, current, and independent where corroboration is claimed?
-- Does the filing context represent consolidated company results rather than a segment or dimension?
-- Are unit, currency, duration/instant period, fiscal year, and amendment/restatement status correct?
-- Are derived values reproducible from the cited raw facts?
-- Are assumptions clearly separated from reported data and supported by dated rationale?
-- Does the model's cash-flow definition match the discount rate and equity/enterprise bridge?
-- Is terminal value economically plausible and sensitivity disclosed?
-- Does a relationship excerpt explicitly support the claimed predicate, direction, and current status?
-- Are graph and similarity results being interpreted only within their documented evidence boundary?
+**Identity validation** establishes that source records, filings, tickers, subsidiaries, and canonical company entities refer to the intended issuer. Ambiguous identity resolution remains unresolved until supported by authoritative reference evidence.
+
+**Source and observation validation** establishes that a source is traceable and that the extracted observation retains its original unit, currency, reporting period, context, dimensions, publication or filing date, and source reference. Primary-source status improves traceability but does not by itself eliminate reporting error.
+
+**Transformation validation** establishes that mappings, unit conversions (where explicitly supported), period derivations, aggregations, and calculated ratios are reproducible from preserved inputs. A derived value inherits limitations from its inputs and transformation rules.
+
+**Model validation** evaluates whether equations are internally consistent, required inputs are available, assumptions are explicit, and the model is appropriate for the question being analyzed. Sensitivity analysis characterizes how selected assumptions affect outputs; it does not establish that the assumptions are probable.
+
+**Claim validation** applies to extracted relationships and events. The evidence must support the specific entities, predicate, direction, time status, and scope asserted. Automated extraction and scoring prioritize review; they do not replace source interpretation or human acceptance.
+
+**Analytical interpretation** must remain within the method's scope. Coverage measures describe information availability; network metrics describe the recorded graph; return correlations describe historical co-movement; and DCF values describe model-implied outcomes under stated assumptions. None should be interpreted as a standalone prediction, causal finding, or investment recommendation.
+
+Where a validation layer fails or remains incomplete, the output should be withheld, qualified, or explicitly marked for review rather than silently treated as reliable.
 """)
 
     st.markdown("---")
