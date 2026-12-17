@@ -397,6 +397,10 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
         for row in ticker_rows
         if row.get("market_enabled", row.get("enabled", "")).casefold() in {"true", "1", "yes"}
     }
+    sec_enabled_by_id = {
+        row.get("entity_id", ""): row.get("sec_enabled", row.get("enabled", "")).casefold() in {"true", "1", "yes"}
+        for row in ticker_rows
+    }
     selected_name = st.selectbox("Company", [item["name"] for item in companies], key="dcf_company")
     company = next(item for item in companies if item["name"] == selected_name)
     entity_id = company["entity_id"]
@@ -623,8 +627,11 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
             st.json(snapshot.get("raw_metric_counts", {}))
             st.write("Stored period classifications:")
             st.json(snapshot.get("period_class_counts", {}))
-            if not ticker:
-                st.error("This company has no enabled SEC ticker/CIK mapping. Add or correct its mapping before refreshing SEC facts.")
+            if not sec_enabled_by_id.get(entity_id, False):
+                st.info(
+                    "A public-market ticker is mapped, but this issuer is not enabled for live SEC collection. "
+                    "Market-data eligibility and SEC filing eligibility are tracked separately."
+                )
             elif not company_facts:
                 st.error("No SEC observations are stored for this company. Run the SEC refresh and verify the ticker/CIK mapping.")
             else:
