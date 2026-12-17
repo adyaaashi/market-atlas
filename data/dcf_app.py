@@ -61,17 +61,13 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
             add("capex_pct_revenue", "Capital expenditure / revenue", year)
             add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
         elif model == "fcfe_cost_equity":
-            add("net_income_margin", "Net income margin", year)
-            add("da_pct_revenue", "D&A / revenue", year)
+            add("operating_cash_flow_margin", "Operating cash flow margin", year)
             add("capex_pct_revenue", "Capital expenditure / revenue", year)
-            add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
             add("net_borrowing_pct_revenue", "Net borrowing / revenue", year)
         else:
-            add("net_income_margin", "Net income margin", year)
-            add("da_pct_revenue", "D&A / revenue", year)
+            add("operating_cash_flow_margin", "Operating cash flow margin", year)
             add("total_capex_pct_revenue", "Total capital expenditure / revenue", year)
             add("maintenance_capex_share", "Maintenance share of total capex", year)
-            add("nwc_pct_revenue", "Incremental NWC / incremental revenue", year)
 
     add("risk_free_rate", "Risk-free rate", unit="%")
     add("levered_beta", "Levered beta", unit="x")
@@ -113,6 +109,7 @@ def _parameter_rows(model: str, years: int = 5, snapshot: dict | None = None) ->
                            "Analyst starting case: historical revenue CAGR where available, capped to a conservative -20% to +30% range; otherwise 5% placeholder."),
         "ebit_margin": (historical_ratio("operating_income"), "Median of recent eligible annual SEC EBIT margins; held flat as a starting case."),
         "net_income_margin": (historical_ratio("net_income"), "Median of recent eligible annual SEC net margins; held flat as a starting case."),
+        "operating_cash_flow_margin": (historical_ratio("operating_cash_flow"), "Median of recent eligible annual SEC cash flow from operations / revenue; CFO already reflects working-capital movements."),
         "da_pct_revenue": (historical_ratio("depreciation_and_amortization"), "Median of recent eligible annual SEC D&A / revenue."),
         "capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
         "total_capex_pct_revenue": (historical_ratio("capital_expenditures"), "Median of recent eligible annual SEC capex / revenue."),
@@ -519,9 +516,9 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                       "capital_expenditures", "cash_and_equivalents", "short_term_debt",
                       "long_term_debt_current", "long_term_debt_noncurrent",
                       "diluted_shares", "common_shares_outstanding"],
-        "fcfe_cost_equity": ["revenue", "net_income", "depreciation_and_amortization",
+        "fcfe_cost_equity": ["revenue", "operating_cash_flow",
                              "capital_expenditures", "diluted_shares"],
-        "owner_earnings": ["revenue", "net_income", "depreciation_and_amortization",
+        "owner_earnings": ["revenue", "operating_cash_flow",
                            "capital_expenditures", "diluted_shares"],
     }
     readiness_cols = st.columns(3)
@@ -534,7 +531,7 @@ def render_dcf_page(st, nodes: list[dict], normalized_financials: list[dict],
                 st.caption(", ".join(metric.replace("_", " ") for metric in missing_inputs))
             else:
                 st.success("SEC base data available")
-    st.caption("This checks historical SEC inputs only. Each model still requires its own forecast assumptions and, for FCFF/WACC, market and capital-structure assumptions.")
+    st.caption("FCFE and owner earnings use reported operating cash flow, which already incorporates non-cash add-backs and working-capital movements; only FCFF separately requires D&A. FCFF/WACC also requires market and capital-structure assumptions.")
 
     st.subheader("Historical input audit")
     st.caption(
