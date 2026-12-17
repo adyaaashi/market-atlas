@@ -2,8 +2,6 @@ name: DCF financial data tests
 
 on:
   pull_request:
-    branches:
-      - feature/dcf-valuation-engine
   push:
     branches:
       - feature/dcf-financial-data-architecture
@@ -12,6 +10,8 @@ jobs:
   dcf-tests:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git for SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
       - name: Check out repository
         uses: actions/checkout@v4
         with:
