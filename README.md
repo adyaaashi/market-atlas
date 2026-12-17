@@ -48,17 +48,9 @@ Launch the application:
 streamlit run app.py
 ```
 
-## DCF market quotes
+## DCF market pricing
 
-The DCF page uses best-effort public quote sources and does not require API keys:
-
-1. Yahoo Finance chart endpoints (two public hosts).
-2. Google Finance public quote page as an independent HTML fallback.
-3. Nasdaq's public quote-page endpoint as a final fallback.
-
-Public endpoints and pages are not guaranteed market-data services. They can be delayed, rate-limited, blocked, incomplete, or unavailable for particular exchanges and symbols. Google Finance and Nasdaq fallback results may not include a verifiable trade timestamp. Market Atlas displays the provider and timestamp status separately from retrieval time; a recent retrieval does not mean the underlying quote is recent. The 15-minute cache limits repeated requests but does not make a quote real-time. If every source fails, the app reports that the quote is unavailable rather than inventing a value.
-
-No Finnhub or Financial Modeling Prep account, API key, or paid subscription is required for this best-effort mode. OTC symbols and some international listings may not be covered reliably.
+The DCF page intentionally does not display a current market price. Public quote endpoints and scraped finance pages proved unreliable or rate-limited in testing, and the project does not currently use a licensed/authenticated market-data feed. DCF valuations therefore remain focused on the calculated intrinsic-value outputs and their underlying financial assumptions. No API key is required for the DCF module.
 
 ## Relationship intelligence documentation
 
