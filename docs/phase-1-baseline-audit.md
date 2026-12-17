@@ -6,7 +6,7 @@
 
 ## Executive result
 
-The repository has a substantial working analytical foundation and a broad automated test suite. The latest pre-audit baseline CI run completed successfully: **236 unittest tests and 18 pytest tests passed (254 total)**. The suite also compiled `app.py` and all Python modules under `data/`.
+The repository has a substantial working analytical foundation and a broad automated test suite. The final Phase 1 CI run completed successfully on commit `3d34841`: **237 unittest tests and 18 pytest tests passed (255 total)**. This includes a Streamlit `AppTest` smoke test that rendered all ten visible navigation pages without exceptions on the tracked seed data. The suite also compiled `app.py` and all Python modules under `data/`.
 
 This is a code-and-repository audit, not a claim that the live Streamlit app was launched or that the user's local generated datasets were refreshed. The GitHub repository does not contain several runtime-generated data files and the dedicated DCF SQLite archive is intentionally ignored. Consequently, a clean checkout can load the UI with empty optional data, but cannot reproduce the user's full local data state from tracked files alone.
 
@@ -101,17 +101,18 @@ The dedicated DCF archive at `data/dcf/financial_data.sqlite` is intentionally i
 
 ## 4. Automated test baseline
 
-The latest successful GitHub Actions run inspected during the audit executed:
+The final successful GitHub Actions run for commit `3d34841` executed:
 
-- `python -m unittest discover -s tests -v`: **236 passed**
+- `python -m unittest discover -s tests -v`: **237 passed**
 - `python -m pytest tests/test_market_data_pipeline.py -q`: **18 passed**
+- Streamlit `AppTest`: Market Map, Company Explorer, News Monitor, Stock Similarity, DCF Valuation, Relationship Tracker, Ecosystem Graph, Relationship Evaluation, Methodology, and About all rendered without exceptions on seed data.
 - Source syntax test: `app.py` and every Python module under `data/` compiled successfully.
 
 The tests cover relationship discovery and semantic extraction, entity registry, relationship evidence and promotion, lifecycle, event intelligence, market views, data-quality calculations, financial analysis, SEC/DCF data acquisition and storage, stock similarity, and pipeline scheduling.
 
 ### What this does not test
 
-- A real browser session through every Streamlit page.
+- A real browser session, browser layout, or manual interaction through every Streamlit page; the smoke test uses Streamlit's in-process AppTest runner.
 - Rendering against the user's local generated CSV files and DCF archive.
 - Whether live RSS, GDELT, SEC, or Nasdaq endpoints are currently available.
 - Whether current source data is sufficiently broad, fresh, or relevant.
@@ -158,7 +159,7 @@ The historical stock-similarity module still uses public Nasdaq price history; t
 ## 7. Phase 1 conclusion
 
 **Repository/code audit:** completed.  
-**Automated test baseline:** successful at the inspected commit (254 passing).  
+**Automated test baseline:** successful on commit `3d34841` (255 passing, including all-page Streamlit smoke coverage).  
 **Documentation reconciliation:** completed and committed.  
 **Live runtime and local-data verification:** outstanding because the required generated files and local DCF archive are not available through the tracked repository snapshot, and no local Codespace execution was performed.
 
